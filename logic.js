@@ -45,6 +45,7 @@
     pickCd: level.pickCd != null ? level.pickCd : 10000 + 3000 * LEVELS.indexOf(level),
     readyValue: level.readyValue, targetMin: level.targetMin, social: level.social || 1,
     catReward: level.catReward, infReward: level.infReward, infViralSec: level.infViralSec,
+    tap: level.tap != null ? level.tap : 0.35,
     goal: level.goal || level.cats[0],
   }));
 
@@ -538,7 +539,9 @@
   }
 
   function tapGain(state) {
-    return Math.max(0.12, income(state) * (0.35 + upLevel(state, "clerk") * 0.06));
+    const st = STAGES[Math.max(0, Math.min(MAX_STAGE - 1, (state.stage || 1) - 1))];
+    const tap = (st && st.tap) || 0.35;
+    return Math.max(0.12, income(state) * (tap + upLevel(state, "clerk") * 0.06));
   }
 
   function applyTap(state) {
@@ -900,8 +903,13 @@
       state.money = STAGES[stage - 1].grant + stars * 10;
     }
     const boosts = STAGE_BOOSTS[stage] || STAGE_BOOSTS[1];
-    const boost = boosts.find((b) => b.id === boostId) || boosts[0];
-    applyStageBoost(state, boost);
+    if (boostId === "none") {
+      state.pendingBoost = false;
+      state.stageBoost = defaultBoost();
+    } else {
+      const boost = boosts.find((b) => b.id === boostId) || boosts[0];
+      applyStageBoost(state, boost);
+    }
     let t = 0;
     let lastTap = -tapEvery;
     let buys = 0;

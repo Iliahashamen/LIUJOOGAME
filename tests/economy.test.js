@@ -35,6 +35,16 @@ describe("headless economy simulator", () => {
     for (let i = 1; i < casual.levels.length; i++) {
       expect(casual.levels[i].min).toBeGreaterThan(casual.levels[i - 1].min * 0.85);
     }
+    expect(casual.levels[3].min).toBeGreaterThan(6.2);
+    expect(casual.levels[3].min).toBeLessThan(8.2);
+    expect(casual.levels[4].min).toBeGreaterThan(7.2);
+    expect(casual.levels[4].min).toBeLessThan(9.2);
+    for (const lv of casual.levels.slice(2)) {
+      expect(lv.share.boosts).toBeGreaterThan(8);
+      expect(lv.share.sales).toBeGreaterThan(5);
+      expect(lv.share.cat).toBeGreaterThan(8);
+      expect(lv.share.influencers).toBeGreaterThan(12);
+    }
     expect(idle.earned.offline).toBeGreaterThan(0);
     expect(idle.share.offline).toBeGreaterThan(0);
     expect(idle.totalMin).toBeGreaterThan(casual.totalMin);

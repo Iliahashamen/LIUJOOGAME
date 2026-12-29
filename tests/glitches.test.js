@@ -149,6 +149,17 @@ describe("money glitches", () => {
     expect(L.pickReady(loaded, 1500)).toBe(false);
   });
 
+  it("sells mall and flagship overflow when an old save still holds the larger slot counts", () => {
+    const owned = [];
+    for (let i = 0; i < 6; i++) owned.push(L.makeItem("socks", i, 4, i, 0));
+    for (let i = 0; i < 4; i++) owned.push(L.makeItem("jackets", i, 4, i, 0));
+    const loaded = L.migrateSave({ v: 2, money: 40, stage: 4, owned, pendingBoost: false }, 1);
+    expect(L.slotCount(loaded, "socks")).toBe(L.slotCap(loaded, "socks"));
+    expect(L.slotCount(loaded, "jackets")).toBe(L.slotCap(loaded, "jackets"));
+    expect(loaded.owned.length).toBeLessThan(owned.length);
+    expect(loaded.money).toBeGreaterThan(40);
+  });
+
   it("refuses a free or negative listing price", () => {
     const state = started();
     expect(L.buyItem(state, { cat: "shirts", cost: 0, value: 20, income: 0.1 }, 0)).toBe(false);
