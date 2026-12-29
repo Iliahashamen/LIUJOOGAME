@@ -130,6 +130,8 @@ h2, h3, p { margin: 0; }
 }
 [data-level="2"] .plate b { background: linear-gradient(180deg, #9af3e6, #2fb5b0 58%, #178589 60%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .75), 0 0 0 2.5px #0c4a55; text-shadow: 0 1.5px 0 #0c4a55; }
 [data-level="3"] .plate b { background: linear-gradient(180deg, #ffe9a0, #ffbb2b 58%, #e58a12 60%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .75), 0 0 0 2.5px #803a06; text-shadow: 0 1.5px 0 #803a06; }
+[data-level="4"] .plate b { background: linear-gradient(180deg, #b8f3ff, #3ec4d6 58%, #1d8ea0 60%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .75), 0 0 0 2.5px #0d5462; text-shadow: 0 1.5px 0 #0d5462; }
+[data-level="5"] .plate b { background: linear-gradient(180deg, #ffe9a0, #e0b24a 58%, #b07a18 60%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .75), 0 0 0 2.5px #6a4810; text-shadow: 0 1.5px 0 #6a4810; }
 .goal {
   position: relative; flex: 1; min-width: 0; height: 32px; padding: 0 10px 0 28px; display: flex; align-items: center; justify-content: center; border-radius: 14px;
   font-size: 14px; color: #fff; background: linear-gradient(180deg, #5a2450, #3c1234);
@@ -354,11 +356,14 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 3px s
 .spr { --w: 48px; display: block; width: var(--w); height: var(--w); background: 0 0 / calc(var(--n, 4) * 100%) 100% no-repeat; image-rendering: pixelated; animation: spr calc(var(--n, 4) * .16s) steps(var(--n, 4), jump-none) infinite; }
 @keyframes spr { to { background-position: 100% 0; } }
 .album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; padding: 4px 2px; }
+@media (min-width: 420px) { .album-grid { grid-template-columns: repeat(5, 1fr); } }
 .album-cell { padding: 7px 7px 11px; border-radius: 14px; text-align: center; }
 .album-cell:nth-child(1) { transform: rotate(-2deg); } .album-cell:nth-child(3) { transform: rotate(2deg); }
 .album-pic { position: relative; height: 104px; overflow: hidden; border-radius: 9px; background: radial-gradient(ellipse at 50% 96%, #c8754a 0 34%, transparent 35%), linear-gradient(180deg, #ffe3a8, #ffb37d); box-shadow: inset 0 2px 5px rgba(80, 20, 40, .35); }
 .album-cell:nth-child(2) .album-pic { background: radial-gradient(ellipse at 50% 96%, #a5593a 0 34%, transparent 35%), linear-gradient(180deg, #a9efe4, #3fb3ae); }
 .album-cell:nth-child(3) .album-pic { background: radial-gradient(ellipse at 50% 96%, #f0cfa4 0 34%, transparent 35%), linear-gradient(180deg, #d9a5e0, #7d3f86); }
+.album-cell:nth-child(4) .album-pic { background: radial-gradient(ellipse at 50% 96%, #7eb8c4 0 34%, transparent 35%), linear-gradient(180deg, #c8f4fb, #4eb8c8); }
+.album-cell:nth-child(5) .album-pic { background: radial-gradient(ellipse at 50% 96%, #d4b06a 0 34%, transparent 35%), linear-gradient(180deg, #ffe7b0, #c4922e); }
 .album-pic .spr { --w: 96px; position: absolute; left: 50%; bottom: 6px; margin-left: -48px; }
 .album-cell:not(.met) .spr { filter: brightness(0) opacity(.55); animation: none; }
 .album-pic .ico { position: absolute; right: 4px; top: 4px; width: 26px; height: 26px; }
@@ -390,6 +395,8 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 3px s
 .phone { position: relative; flex: none; width: 236px; height: 178px; margin: 0 0 12px; overflow: hidden; border-radius: 24px; background: linear-gradient(180deg, #ffe3a8, #ffb37d); box-shadow: inset 0 0 0 7px #2f0c29, inset 0 0 0 9px #8a5673, 0 0 0 3px #1d0518, 0 6px 0 3px #1d0518, 0 14px 18px rgba(60, 10, 40, .35); }
 .phone[data-l="2"] { background: linear-gradient(180deg, #a9efe4, #3fb3ae); }
 .phone[data-l="3"] { background: linear-gradient(180deg, #d9a5e0, #7d3f86); }
+.phone[data-l="4"] { background: linear-gradient(180deg, #c8f4fb, #4eb8c8); }
+.phone[data-l="5"] { background: linear-gradient(180deg, #ffe7b0, #c4922e); }
 .phone::after { content: ""; position: absolute; inset: 7px; border-radius: 17px; background: linear-gradient(115deg, rgba(255, 255, 255, .42) 0 16%, transparent 16.5% 24%, rgba(255, 255, 255, .2) 24.5% 30%, transparent 30.5%); pointer-events: none; }
 .phone-room { position: absolute; left: 7px; right: 7px; bottom: 7px; height: 38px; border-radius: 0 0 17px 17px; background: repeating-linear-gradient(90deg, #a85a34 0 30px, #b8683e 30px 60px); box-shadow: inset 0 4px 0 #e0986a; }
 .phone .spr { --w: 144px; position: absolute; left: 42px; bottom: 22px; }

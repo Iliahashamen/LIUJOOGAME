@@ -228,7 +228,7 @@
     state.infBonus = +((state.infBonus || 0) + 0.04 + id * 0.018 + state.stage * 0.012 + (together ? 0.04 : 0)).toFixed(2);
     state.viralLeft = (180 + id * 8) * 1000;
     state.infMet |= 1 << (id - 1);
-    if (!state.infAllBonus && (state.infMet & 7) === 7) state.infAllBonus = 0.35 + state.stage * 0.04;
+    if (!state.infAllBonus && (state.infMet & ((1 << L.MAX_STAGE) - 1)) === ((1 << L.MAX_STAGE) - 1)) state.infAllBonus = 0.35 + state.stage * 0.04;
     if (together) state.catBonus = +((state.catBonus || 0) + 0.03).toFixed(2);
     visit.phase = "posted";
     visit.t = 0;

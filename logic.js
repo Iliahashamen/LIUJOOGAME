@@ -33,6 +33,9 @@
     earrings: { name: "Earrings", hue: 48, income: 0.12, cost: 18, value: 28, level: 3 },
     jewelry: { name: "Jewelry", hue: 42, income: 0.15, cost: 24, value: 36, level: 3 },
     bags: { name: "Bags", hue: 28, income: 0.14, cost: 22, value: 33, level: 3 },
+    shoes: { name: "Shoes", hue: 24, income: 0.16, cost: 28, value: 42, level: 4 },
+    jackets: { name: "Jackets", hue: 214, income: 0.17, cost: 32, value: 48, level: 4 },
+    watches: { name: "Watches", hue: 46, income: 0.2, cost: 40, value: 60, level: 5 },
   };
 
   const STAGES = LEVELS.map((level) => ({
@@ -61,6 +64,9 @@
     earrings: ["Hoop earrings", "Pearl earrings", "Star earrings", "Drop earrings"],
     jewelry: ["Fine chain", "Gold bracelet", "Soft ring", "Jewelry set"],
     bags: ["Cloth bag", "Side bag", "Evening bag", "Leather bag"],
+    shoes: ["City sneakers", "Block heels", "Soft loafers", "Ankle boots", "Court shoes"],
+    jackets: ["Denim jacket", "Wool coat", "Crop jacket", "Trench coat", "Puffer jacket"],
+    watches: ["Gold watch", "Slim watch", "Sport watch", "Dress watch"],
   };
 
   const OFFLINE_CAP_SEC = CONFIG.offlineCapSec;
@@ -871,7 +877,7 @@
 
   function simulateRun(opts) {
     const options = opts || {};
-    const boosts = options.boosts || ["mom", "loan", "window"];
+    const boosts = options.boosts || LEVELS.map((level) => level.boosts[0].id);
     const levels = LEVELS.map((level, i) => simulateStage({ stage: level.id, boostId: boosts[i], stars: options.stars || 0, turn: options.turn }));
     const totalMin = levels.reduce((n, lv) => n + lv.min, 0);
     return { levels, totalMin, ready: levels.every((lv) => lv.ready) };

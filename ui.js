@@ -8,7 +8,7 @@
     ["Serve a customer whenever you want some quick cash.", "tapSell"],
     ["Fill every spot, then swap in better pieces. Sell the store when you're ready to move up!", "sellBtn"],
   ];
-  const SHEETS = { 1: [3, 6], 2: [6, 6], 3: [4, 4] }; // visit id: [sprite folder, frames in Special.png]
+  const SHEETS = { 1: [3, 6], 2: [6, 6], 3: [4, 4], 4: [2, 4], 5: [10, 6] }; // visit id: [sprite folder, frames in Special.png]
   const modals = document.getElementsByClassName("modal");
   let G = null, L = null;
   let filter = "all", bell = false, wasBusy = false, slow = 0, cash = null, drawnCards = "", boosting = false;
@@ -580,11 +580,11 @@
       setTimeout(confetti, 900);
       $("celeModal").firstElementChild.classList.toggle("ending", ending);
       $("celeIcon").setAttribute("href", ending ? "#i-trophy" : "#i-star");
-      put($("celeTitle"), ending ? "Boutique complete" : "Store sold!");
+      put($("celeTitle"), ending ? L.STAGES[L.MAX_STAGE - 1].name + " complete" : "Store sold!");
       countUp($("celeCash"), proceeds, L.fmt);
       put($("celeStars"), "+" + stars);
       put($("celeBody"), "Sold for " + L.fmt(proceeds) + ". " + (ending
-        ? "From a small bedroom to a glamorous boutique. Your stars stay and make the next run faster!"
+        ? "From a small bedroom to the flagship store. Your stars stay and make the next run faster!"
         : "Next stop: " + L.STAGES[stage].name + ". Bigger room, better pieces!"));
       put($("celeOk"), ending ? "Play again" : "Move in");
       open("celeModal");

@@ -1,7 +1,7 @@
 // The playable levels, in unlock order. logic.js reads this list, so the level count is LEVELS.length.
-// To add level 4: append one entry with the next id, name, look, cats, slots, boosts, and pacing;
-// add room4.js, a CAST/LIGHT visitor in actors.js, the album sheet in ui.js, and the room file in sw.js.
-// Keep the three shipped levels as they are. An old save keeps its stage when a new level is appended,
+// To add a later level: append one entry with the next id, name, look, cats, slots, boosts, and pacing;
+// add roomN.js, a CAST/LIGHT visitor in actors.js, the album sheet in ui.js, and the room file in sw.js.
+// Keep the shipped levels as they are. An old save keeps its stage when a new level is appended,
 // and a save past the last registered level loads on that last level. The run ends after the last entry.
 (function (root, factory) {
   const api = factory();
@@ -40,6 +40,28 @@
       boosts: [
         { id: "shout", title: "Influencer shout-out", flavor: "One cute post, more footsteps.", kind: "customers", customers: 1.32, catReward: 1.2 },
         { id: "window", title: "Window display", flavor: "The street can see the new looks.", kind: "flat", flat: 0.55, catCd: 0.9 },
+      ],
+    },
+    {
+      id: 4, name: "Mall store", look: "mall",
+      cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "bags", "shoes", "jackets"],
+      slots: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3, shoes: 4, jackets: 4 },
+      grant: 72, base: 0.52, growth: 1.13, scale: 1.85,
+      pickCd: 19000, readyValue: 1680, targetMin: 7, infWaitMs: 46000, social: 1,
+      boosts: [
+        { id: "opening", title: "Mall opening gift", flavor: "The centre manager sent a welcome envelope.", kind: "cash", cash: 160 },
+        { id: "atrium", title: "Atrium crowd", flavor: "Shoppers spill in from the corridor.", kind: "customers", customers: 1.28, catReward: 1.16 },
+      ],
+    },
+    {
+      id: 5, name: "Flagship store", look: "flagship",
+      cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "bags", "shoes", "jackets", "watches"],
+      slots: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3, shoes: 4, jackets: 4, watches: 3 },
+      grant: 110, base: 0.68, growth: 1.12, scale: 2.25,
+      pickCd: 22000, readyValue: 2680, targetMin: 8, infWaitMs: 52000, social: 1,
+      boosts: [
+        { id: "vip", title: "VIP welcome", flavor: "A gold card and a quiet hello at the door.", kind: "cash", cash: 240 },
+        { id: "skylight", title: "Skyline windows", flavor: "The city lights the new collection.", kind: "flat", flat: 0.92, catCd: 0.88 },
       ],
     },
   ];

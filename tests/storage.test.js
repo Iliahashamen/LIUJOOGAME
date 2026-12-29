@@ -118,7 +118,7 @@ describe("store full moment", () => {
     expect(state.fullMoment).toBe(1);
   });
 
-  it("previews the whole-store sale, including the boutique ending", () => {
+  it("previews the whole-store sale, including the flagship ending", () => {
     const bedroom = fill(started(1, "mom"));
     const preview = L.salePreview(bedroom);
     expect(preview.proceeds).toBe(L.sellProceeds(bedroom));
@@ -126,10 +126,14 @@ describe("store full moment", () => {
     expect(preview.ending).toBe(false);
     expect(preview.next).toBe("Corner stall");
     const boutique = fill(started(3, "shout"));
-    const last = L.salePreview(boutique);
+    const mid = L.salePreview(boutique);
+    expect(mid.ending).toBe(false);
+    expect(mid.next).toBe("Mall store");
+    const flagship = fill(started(5, "vip"));
+    const last = L.salePreview(flagship);
     expect(last.ending).toBe(true);
     expect(last.next).toBe("Small bedroom");
-    expect(last.proceeds).toBeGreaterThan(L.storeValue(boutique));
+    expect(last.proceeds).toBeGreaterThan(L.storeValue(flagship));
   });
 });
 

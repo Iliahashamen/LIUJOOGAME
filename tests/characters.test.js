@@ -5,7 +5,7 @@ import actors from "../actors.js";
 
 const { core } = actors;
 const { CELL, CAT, CAST, ACTS, LIGHT } = core;
-const people = [1, 2, 3].map((n) => CAST[n]);
+const people = [1, 2, 3, 4, 5].map((n) => CAST[n]);
 const everyone = [CAT, ...people];
 
 function readPng(path) {
@@ -118,7 +118,7 @@ describe("walking", () => {
 
 describe("light", () => {
   it("never changes a sprite's outline, only its colours", () => {
-    for (const [n, who] of [[1, CAT], [1, CAST[1]], [2, CAST[2]], [3, CAST[3]]]) {
+    for (const [n, who] of [[1, CAT], [1, CAST[1]], [2, CAST[2]], [3, CAST[3]], [4, CAST[4]], [5, CAST[5]]]) {
       const { w, h, px } = readPng(who.dir.slice(2) + "Idle.png");
       const { base, glow } = core.relight(px, w, h, LIGHT[n]);
       let changed = 0;
