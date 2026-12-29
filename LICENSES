@@ -11,8 +11,11 @@ License: original work of this project. Not CC-BY. Not a stock or “royalty-fre
 Art
 ---
 The store, clothing, customers, and UI are drawn with Canvas, CSS, and inline SVG.
-No image files, sprite sheets, or third-party art packs are used.
 License: original work of this project.
+
+Cat sprite: CraftPix.net freebie, used under the CraftPix freebie license
+
+Influencer sprites: CraftPix.net freebie, used under the CraftPix freebie license
 
 Fonts
 -----
@@ -20,4 +23,7 @@ The game uses system fonts only (no downloaded webfonts).
 
 Third-party assets
 ------------------
-None. There are no copyrighted, CC-BY, or attribution-required assets in this repository.
+Cat sprite: CraftPix.net freebie, used under the CraftPix freebie license
+
+Influencer sprites: CraftPix.net freebie, used under the CraftPix freebie license.
+The sprite sheets ship inside the game and are not offered as a standalone download.

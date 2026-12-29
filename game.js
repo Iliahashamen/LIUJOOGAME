@@ -6,6 +6,7 @@
   const TICK_MS = 100;
 
   const TXT = {
+    posted: "Posted! 📸", resting: "Mascot is resting",
     sold: "Store sold!",
     soldBody: "You earned prestige stars. The next location is ready.",
     prestigeLoop: "New empire",
@@ -14,6 +15,9 @@
     add100: "+$100", add1k: "+$1,000", add10k: "+$10,000",
     spd1: "Speed ×1", spd3: "Speed ×3", spd10: "Speed ×10",
     jump: "Jump stage", reset: "Reset save", fillNow: "Fill stage", adminOff: "Turn admin off",
+    spawnInf: "Spawn influencer", album: "Album", viral: "Viral",
+    walkedIn: "An influencer just walked in! ⭐", left: "They left...",
+    postedVideo: "posted a video of LIUU JOO!", followers: "followers",
     offline: "Earnings while you were away", needCash: "Not enough cash",
     owned: "Items", pick: "Pick an item", boost: "Pick a boost",
     startHelp: "A little help to start", pickItem: "Pick one item for the store",
@@ -32,6 +36,7 @@
     shoes: { name: "Shoes", value: 0.3, hue: 8 },
     coats: { name: "Coats", value: 0.32, hue: 250 },
     luxury: { name: "Luxury", value: 0.42, hue: 46 },
+    hats: { name: "Hats", value: 0.34, hue: 24 },
   };
 
   const SPOTS = {
@@ -47,16 +52,22 @@
     shoes: { x: 6.2, y: 4.7, cap: 5, kind: "cubby" },
     coats: { x: 6.2, y: 3.45, cap: 4, kind: "hang" },
     luxury: { x: 3.35, y: 1.55, cap: 4, kind: "case" },
+    hats: { x: 5.55, y: 0.72, cap: 4, kind: "shelf" },
   };
 
   const STAGES = [
     { id: 1, name: "Broken bedroom", cats: ["socks", "shirts"], fill: 8, grant: 12, base: 0.22 },
-    { id: 2, name: "Corner stall", cats: ["socks", "shirts", "jeans"], fill: 10, grant: 28, base: 0.4 },
-    { id: 3, name: "Neighborhood shop", cats: ["socks", "shirts", "jeans", "underwear", "earrings"], fill: 12, grant: 70, base: 0.7 },
-    { id: 4, name: "Street boutique", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets"], fill: 14, grant: 180, base: 1.2 },
-    { id: 5, name: "Mall store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags"], fill: 16, grant: 420, base: 2.1 },
-    { id: 6, name: "Flagship store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats"], fill: 18, grant: 900, base: 3.4 },
-    { id: 7, name: "Luxury empire", cats: Object.keys(CATS), fill: 20, grant: 1800, base: 5.2 },
+    { id: 2, name: "Corner stall", cats: ["socks", "shirts", "jeans"], fill: 9, grant: 24, base: 0.34 },
+    { id: 3, name: "Neighborhood shop", cats: ["socks", "shirts", "jeans", "underwear"], fill: 10, grant: 48, base: 0.5 },
+    { id: 4, name: "Charm counter", cats: ["socks", "shirts", "jeans", "underwear", "earrings"], fill: 11, grant: 80, base: 0.72 },
+    { id: 5, name: "Street boutique", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry"], fill: 12, grant: 130, base: 1.0 },
+    { id: 6, name: "Atelier", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets"], fill: 13, grant: 210, base: 1.35 },
+    { id: 7, name: "Mall store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses"], fill: 14, grant: 340, base: 1.8 },
+    { id: 8, name: "Mall promenade", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags"], fill: 15, grant: 520, base: 2.3 },
+    { id: 9, name: "Flagship store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes"], fill: 16, grant: 780, base: 2.9 },
+    { id: 10, name: "Coat gallery", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats"], fill: 17, grant: 1100, base: 3.6 },
+    { id: 11, name: "Couture loft", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats", "hats"], fill: 18, grant: 1500, base: 4.4 },
+    { id: 12, name: "Luxury empire", cats: Object.keys(CATS), fill: 20, grant: 2100, base: 5.4 },
   ];
 
   const PAL = [
@@ -68,6 +79,11 @@
     { sky0: "#eaf5ff", sky1: "#f7e6d6", wall: "#f7efe8", wall2: "#e8d8cc", floor: "#f2e4d0", floor2: "#e0ccb4", trim: "#c8b090", wood: "#d8c0a0", rug: "#c8e0f0" },
     { sky0: "#fff4e6", sky1: "#f3e0c4", wall: "#fbeedd", wall2: "#edd8b8", floor: "#f0dcb4", floor2: "#dec498", trim: "#d0b060", wood: "#e0c080", rug: "#f0d080" },
     { sky0: "#fff8ee", sky1: "#f6e4c8", wall: "#fff6ec", wall2: "#f2e0c4", floor: "#f4e6c4", floor2: "#e6d0a0", trim: "#d8b868", wood: "#ead090", rug: "#f4d890" },
+    { sky0: "#f4f0ff", sky1: "#f6e4d4", wall: "#f7f0ea", wall2: "#eadcd0", floor: "#f0e0c8", floor2: "#e0ccb0", trim: "#c8a878", wood: "#dcc098", rug: "#d8c8f0" },
+    { sky0: "#eef8ff", sky1: "#f8ead8", wall: "#f8f2ea", wall2: "#eadfd2", floor: "#f2e6d0", floor2: "#e2d0b4", trim: "#c8b090", wood: "#e0c8a0", rug: "#c8e4f4" },
+    { sky0: "#fff6ea", sky1: "#f4e0c0", wall: "#fff4e4", wall2: "#f0e0c4", floor: "#f4e4c0", floor2: "#e6d0a4", trim: "#d4b46a", wood: "#e8cc90", rug: "#f0d8a0" },
+    { sky0: "#fff8f0", sky1: "#f6e6c8", wall: "#fff8ee", wall2: "#f2e4c8", floor: "#f6e8c4", floor2: "#ead4a4", trim: "#d8b868", wood: "#ecd090", rug: "#f4dc98" },
+    { sky0: "#fffaf2", sky1: "#f8ead0", wall: "#fffaf4", wall2: "#f4e8d0", floor: "#f8ecc8", floor2: "#ecd8a8", trim: "#dcc070", wood: "#f0d898", rug: "#f8e0a0" },
   ];
 
   const STAGE_BOOSTS = {
@@ -80,24 +96,44 @@
       { id: "supplier", title: "Supplier discount", flavor: "Boxes arrive a little cheaper.", kind: "discount", discount: 0.16, icon: "📦" },
     ],
     3: [
-      { id: "shout", title: "Influencer shout-out", flavor: "One cute post, more footsteps.", kind: "customers", customers: 1.18, icon: "📣" },
-      { id: "window", title: "Window display", flavor: "The street can see the new looks.", kind: "flat", flat: 0.55, icon: "🪟" },
+      { id: "shout", title: "Influencer shout-out", flavor: "One cute post, more footsteps.", kind: "customers", customers: 1.18, catReward: 1.2, icon: "📣" },
+      { id: "window", title: "Window display", flavor: "The street can see the new looks.", kind: "flat", flat: 0.55, catCd: 0.9, icon: "🪟" },
     ],
     4: [
-      { id: "grant", title: "Boutique grant", flavor: "A tidy check for nicer hangers.", kind: "cash", cash: 220, icon: "✉️" },
-      { id: "stylist", title: "Stylist retainer", flavor: "Every category sells a bit better.", kind: "incomeMult", incomeMult: 1.14, icon: "✨" },
+      { id: "grant", title: "Boutique grant", flavor: "A tidy check for nicer hangers.", kind: "cash", cash: 220, catReward: 1.15, icon: "✉️" },
+      { id: "stylist", title: "Stylist retainer", flavor: "Every category sells a bit better.", kind: "incomeMult", incomeMult: 1.14, catCd: 0.85, icon: "✨" },
     ],
     5: [
-      { id: "promo", title: "Mall promo budget", flavor: "Balloons today, rent tomorrow.", kind: "cash", cash: 480, icon: "🎈" },
-      { id: "traffic", title: "Foot-traffic deal", flavor: "The mall sends shoppers your way.", kind: "customers", customers: 1.2, icon: "🛍️" },
+      { id: "promo", title: "Mall promo budget", flavor: "Balloons today, rent tomorrow.", kind: "cash", cash: 480, catReward: 1.2, icon: "🎈" },
+      { id: "traffic", title: "Foot-traffic deal", flavor: "The mall sends shoppers your way.", kind: "customers", customers: 1.2, catCd: 0.82, icon: "🛍️" },
     ],
     6: [
-      { id: "investor", title: "Investor check", flavor: "They liked the window lights.", kind: "cash", cash: 1100, icon: "💼" },
-      { id: "brand", title: "Brand partnership", flavor: "Your prices can stand a little taller.", kind: "price", price: 1.16, icon: "🏷️" },
+      { id: "investor", title: "Investor check", flavor: "They liked the window lights.", kind: "cash", cash: 1100, catReward: 1.25, icon: "💼" },
+      { id: "brand", title: "Brand partnership", flavor: "Your prices can stand a little taller.", kind: "price", price: 1.16, catCd: 0.78, icon: "🏷️" },
     ],
     7: [
-      { id: "gala", title: "Gala night fund", flavor: "One sparkling evening of sales.", kind: "cash", cash: 2200, icon: "🥂" },
-      { id: "atelier", title: "Couture atelier", flavor: "The whole store earns like luxury.", kind: "incomeMult", incomeMult: 1.18, icon: "👑" },
+      { id: "gala", title: "Gala night fund", flavor: "One sparkling evening of sales.", kind: "cash", cash: 700, catReward: 1.22, icon: "🥂" },
+      { id: "atelier", title: "Couture atelier", flavor: "The whole store earns like luxury.", kind: "incomeMult", incomeMult: 1.16, catCd: 0.8, catReward: 1.15, icon: "👑" },
+    ],
+    8: [
+      { id: "weekend", title: "Weekend market cash", flavor: "A busy Saturday in a paper cup.", kind: "cash", cash: 980, catReward: 1.24, icon: "🧺" },
+      { id: "playlist", title: "Store playlist deal", flavor: "The right song keeps shoppers longer.", kind: "customers", customers: 1.18, catCd: 0.8, icon: "🎧" },
+    ],
+    9: [
+      { id: "flagship", title: "Flagship opening gift", flavor: "Ribbon, cake, and a tidy check.", kind: "cash", cash: 1400, catReward: 1.26, icon: "🎀" },
+      { id: "windows", title: "Night window lights", flavor: "The street stops to look in.", kind: "flat", flat: 1.4, catCd: 0.76, icon: "💡" },
+    ],
+    10: [
+      { id: "collector", title: "Collector deposit", flavor: "They paid ahead for the new coats.", kind: "cash", cash: 1900, catReward: 1.28, icon: "🧥" },
+      { id: "tailor", title: "Master tailor", flavor: "Every price tag stands a little taller.", kind: "price", price: 1.16, catCd: 0.74, icon: "✂️" },
+    ],
+    11: [
+      { id: "loft", title: "Loft sponsor", flavor: "A quiet check for a louder room.", kind: "cash", cash: 2500, catReward: 1.3, icon: "🏙️" },
+      { id: "editor", title: "Magazine editor", flavor: "The whole loft sells like a cover story.", kind: "incomeMult", incomeMult: 1.18, catCd: 0.72, catReward: 1.18, icon: "📰" },
+    ],
+    12: [
+      { id: "empire", title: "Empire reserve", flavor: "One last velvet envelope.", kind: "cash", cash: 3400, catReward: 1.35, icon: "💎" },
+      { id: "house", title: "House of LIUU JOO", flavor: "Luxury income, all day long.", kind: "incomeMult", incomeMult: 1.2, catCd: 0.68, catReward: 1.22, icon: "👑" },
     ],
   };
 
@@ -114,7 +150,23 @@
     shoes: ["Sneakers", "Loafers", "Heels", "Boots"],
     coats: ["Wool coat", "Rain coat", "Evening coat", "Faux fur"],
     luxury: ["Gold set", "Couture gown", "Luxury bag", "LIUU JOO watch"],
+    hats: ["Soft beret", "Sun hat", "Wool cap", "Ribbon hat"],
   };
+
+  const INFLUENCERS = [
+    { id: 1, handle: "@tinyhanger", walk: true, special: true, frames: { Idle: 6, Walk: 6, Special: 6 } },
+    { id: 2, handle: "@stallstar", walk: true, special: true, frames: { Idle: 4, Walk: 6, Special: 4 } },
+    { id: 3, handle: "@blockpartyfit", walk: true, special: true, frames: { Idle: 4, Walk: 6, Special: 6 } },
+    { id: 4, handle: "@hoopdreams", walk: true, special: true, frames: { Idle: 4, Walk: 6, Special: 4 } },
+    { id: 5, handle: "@goldenhour", walk: true, special: false, frames: { Idle: 4, Walk: 6 } },
+    { id: 6, handle: "@denimdiary", walk: true, special: true, frames: { Idle: 4, Walk: 6, Special: 6 } },
+    { id: 7, handle: "@mallmuse", walk: false, special: true, frames: { Idle: 4, Special: 6 } },
+    { id: 8, handle: "@totebae", walk: false, special: true, frames: { Idle: 4, Special: 4 } },
+    { id: 9, handle: "@solemate", walk: true, special: false, frames: { Idle: 4, Walk: 6 } },
+    { id: 10, handle: "@cozycoat", walk: true, special: true, frames: { Idle: 4, Walk: 4, Special: 6 } },
+    { id: 11, handle: "@hatsoff", walk: true, special: false, frames: { Idle: 4, Walk: 6 } },
+    { id: 12, handle: "@liuujroyal", walk: true, special: false, frames: { Idle: 4, Walk: 6 } },
+  ];
 
   const BOOSTS = ["flat", "cat", "customers", "price", "combo", "offline"];
   const $ = (id) => document.getElementById(id);
@@ -123,7 +175,9 @@
     stage: $("stageName"), starsLbl: $("starsLbl"), fillBar: $("fillBar"),
     cards: $("cards"), sellBtn: $("sellBtn"), tapSell: $("tapSell"), offerTitle: $("offerTitle"),
     room: $("room"), floats: $("floats"), fx: $("fx"),
-    mute: $("muteBtn"), settingsBtn: $("settingsBtn"),
+    mute: $("muteBtn"), settingsBtn: $("settingsBtn"), cat: $("cat"), flash: $("flash"),
+    albumBtn: $("albumBtn"), albumModal: $("albumModal"), albumGrid: $("albumGrid"), albumClose: $("albumClose"),
+    viralBadge: $("viralBadge"), postModal: $("postModal"), postBody: $("postBody"), postOk: $("postOk"),
     settingsModal: $("settingsModal"), settingsClose: $("settingsClose"),
     musicVol: $("musicVol"), sfxVol: $("sfxVol"), brightVol: $("brightVol"),
     adminModal: $("adminModal"), adminGrid: $("adminGrid"), adminClose: $("adminClose"),
@@ -154,6 +208,14 @@
   let lastSpot = {};
   let choiceSeq = 0;
   let boostOffer = [];
+  let roomView = { ox: 800, oy: 280, tw: 80, th: 40 };
+  let catImgs = null;
+  let catReady = false;
+  let mascot = { x: 3.5, y: 3.7, tx: 3.5, ty: 3.7, mode: "idle", wait: 1.6, face: 1, frame: 0, anim: 0, pose: 0 };
+  let infImgs = {};
+  let albumImgs = {};
+  let visit = null;
+  let infMinute = 0;
 
   function t(key) { return TXT[key]; }
   function stage() { return STAGES[state.stage - 1]; }
@@ -183,6 +245,9 @@
       v: 1, muted: false, money: 12, stage: 1, stars: 0,
       owned: [], runEarn: 0, lifeEarn: 0, last: Date.now(), speed: 1, prestigeCount: 0,
       pendingBoost: true, stageBoost: defaultBoost(),
+      catBonus: 0, catCdLeft: 0, catShoots: 0,
+      followers: 0, infBonus: 0, infMet: 0, infAllBonus: 0,
+      viralLeft: 0, infPlayMs: 0, infWaitMs: 0, infPityMs: 0,
     };
   }
   function load() {
@@ -194,6 +259,18 @@
       const out = Object.assign(fresh(), s);
       if (s.pendingBoost == null) out.pendingBoost = !(s.owned && s.owned.length);
       if (!out.stageBoost) out.stageBoost = defaultBoost();
+      if (out.catBonus == null) out.catBonus = 0;
+      if (out.catCdLeft == null) out.catCdLeft = 0;
+      if (out.catShoots == null) out.catShoots = 0;
+      if (out.followers == null) out.followers = 0;
+      if (out.infBonus == null) out.infBonus = 0;
+      if (out.infMet == null) out.infMet = 0;
+      if (out.infAllBonus == null) out.infAllBonus = 0;
+      if (out.viralLeft == null) out.viralLeft = 0;
+      if (out.infPlayMs == null) out.infPlayMs = 0;
+      if (out.infWaitMs == null) out.infWaitMs = 0;
+      if (out.infPityMs == null) out.infPityMs = 0;
+      if (out.stage > 12) out.stage = 12;
       return out;
     } catch { return null; }
   }
@@ -202,7 +279,7 @@
     try { localStorage.setItem(SAVE, JSON.stringify(state)); } catch {}
   }
 
-  function defaultBoost() { return { incomeMult: 1, discount: 0, customers: 1, price: 1, flat: 0 }; }
+  function defaultBoost() { return { incomeMult: 1, discount: 0, customers: 1, price: 1, flat: 0, catCd: 1, catReward: 1 }; }
   function prestigeMult() { return 1 + state.stars * 0.12; }
   function offlineRate() {
     let extra = 0;
@@ -236,9 +313,12 @@
   }
   function incomeNow(owned) {
     const b = state.stageBoost || defaultBoost();
-    return (incomeOf(owned, state.stage, state.stars) + (b.flat || 0)) * (b.incomeMult || 1) * (b.customers || 1) * (b.price || 1);
+    return (incomeOf(owned, state.stage, state.stars) + (b.flat || 0) + (state.catBonus || 0) + (state.infBonus || 0) + (state.infAllBonus || 0)) * (b.incomeMult || 1) * (b.customers || 1) * (b.price || 1);
   }
-  function income() { return incomeNow(state.owned); }
+  function income() {
+    const n = incomeNow(state.owned);
+    return state.viralLeft > 0 ? n * 2 : n;
+  }
 
   function itemCost(cat, ownedN, stg) {
     const base = 6 + CATS[cat].value * 40 + stg * 3;
@@ -352,6 +432,8 @@
       if (b.flat) next.flat = b.flat;
       if (b.incomeMult) next.incomeMult = b.incomeMult;
       if (b.price) next.price = b.price;
+      if (b.catCd) next.catCd = b.catCd;
+      if (b.catReward) next.catReward = b.catReward;
       state.stageBoost = next;
     }
     state.pendingBoost = false;
@@ -366,6 +448,7 @@
 
   function applyOffline() {
     const elapsed = Math.max(0, (Date.now() - (state.last || Date.now())) / 1000);
+    tickCatCd(elapsed);
     if (elapsed < 8) return;
     const gain = income() * Math.min(elapsed, 8 * 3600) * offlineRate();
     if (gain < 0.05) return;
@@ -397,8 +480,8 @@
     const gained = 1 + Math.floor(state.stage * 0.5) + Math.floor(Math.sqrt(Math.max(0, state.runEarn) / 25));
     state.stars += gained;
     state.prestigeCount += 1;
-    const loop = state.stage === 7;
-    state.stage = Math.min(7, state.stage + 1);
+    const loop = state.stage === 12;
+    state.stage = Math.min(12, state.stage + 1);
     state.owned = [];
     state.runEarn = 0;
     state.money = stage().grant + state.stars * 6;
@@ -409,6 +492,8 @@
     state.pendingBoost = true;
     state.stageBoost = defaultBoost();
     offer = [];
+    visit = null;
+    loadStageInfluencer();
     renderStore();
     save();
     ui();
@@ -565,6 +650,7 @@
     if (it.cat === "shoes") return `<svg viewBox="0 0 64 64"><path d="M10 34h28l16 10v10H10z" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M12 28h18v8H12z" fill="${hi}"/></svg>`;
     if (it.cat === "earrings") return `<svg viewBox="0 0 64 64"><circle cx="22" cy="36" r="10" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="42" cy="36" r="10" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="22" cy="18" r="3" fill="${d}"/><circle cx="42" cy="18" r="3" fill="${d}"/></svg>`;
     if (it.cat === "jewelry" || it.cat === "luxury") return `<svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="14" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="32" cy="16" r="4" fill="${hi}" stroke="${d}" stroke-width="2"/><path d="M32 20v4" stroke="${d}" stroke-width="2"/></svg>`;
+    if (it.cat === "hats") return `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="40" rx="20" ry="6" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M18 38c2-16 26-16 28 0" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M22 28h20" stroke="${hi}" stroke-width="3"/></svg>`;
     return `<svg viewBox="0 0 64 64"><rect x="16" y="16" width="32" height="32" rx="8" fill="${c}" stroke="${d}" stroke-width="2"/></svg>`;
   }
 
@@ -609,6 +695,9 @@
       ctx.beginPath(); ctx.arc(6, 3, 5, 0, Math.PI * 2); fillStroke();
       ctx.fillStyle = d; ctx.beginPath(); ctx.arc(-6, -6, 1.6, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(6, -6, 1.6, 0, Math.PI * 2); ctx.fill();
+    } else if (it.cat === "hats") {
+      ctx.beginPath(); ctx.ellipse(0, 6, 12, 3.4, 0, 0, Math.PI * 2); fillStroke();
+      ctx.beginPath(); ctx.ellipse(0, 1, 8, 7, 0, Math.PI, 0); fillStroke();
     } else if (it.cat === "jewelry" || it.cat === "luxury") {
       ctx.beginPath(); ctx.arc(0, 3, 7, 0, Math.PI * 2); fillStroke();
       ctx.fillStyle = hi; ctx.beginPath(); ctx.arc(0, -8, 2.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -740,12 +829,7 @@
       } else if (cat === "earrings" || cat === "jewelry" || cat === "luxury") {
         ctx.beginPath(); ctx.arc(p[0], p[1], 5.4 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (cat === "shirts") {
-        ctx.fillRect(p[0] - 10 * s, p[1] - 5 * s, 20 * s, 10 * s);
-        ctx.strokeRect(p[0] - 10 * s, p[1] - 5 * s, 20 * s, 10 * s);
-        ctx.fillRect(p[0] - 14 * s, p[1] - 3 * s, 4 * s, 5 * s);
-        ctx.fillRect(p[0] + 10 * s, p[1] - 3 * s, 4 * s, 5 * s);
-        ctx.fillStyle = `hsl(${it.hue} 42% 40%)`;
-        ctx.fillRect(p[0] - 10 * s, p[1] - 5 * s, 20 * s, 2.2 * s);
+        drawFoldedShirt(ctx, p[0], p[1], it, s);
       } else {
         ctx.fillRect(p[0] - 11 * s, p[1] - 5 * s, 22 * s, 9 * s);
         ctx.strokeRect(p[0] - 11 * s, p[1] - 5 * s, 22 * s, 9 * s);
@@ -760,6 +844,187 @@
       x: (base[0] / dpr() - cam.x) * cam.z,
       y: (base[1] / dpr() - cam.y) * cam.z,
     };
+  }
+
+  function drawFoldedShirt(ctx, x, y, it, s) {
+    const k = s * 1.35;
+    const c = `hsl(${it.hue} 58% 64%)`;
+    const d = `hsl(${it.hue} 40% 38%)`;
+    const hi = `hsl(${it.hue} 70% 82%)`;
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 1.5 * s;
+    ctx.fillStyle = c;
+    ctx.strokeStyle = d;
+    ctx.beginPath();
+    ctx.moveTo(x - 7 * k, y - 7 * k);
+    ctx.lineTo(x - 3.2 * k, y - 7 * k);
+    ctx.lineTo(x - 2.2 * k, y - 4.6 * k);
+    ctx.lineTo(x + 2.2 * k, y - 4.6 * k);
+    ctx.lineTo(x + 3.2 * k, y - 7 * k);
+    ctx.lineTo(x + 7 * k, y - 7 * k);
+    ctx.lineTo(x + 9.2 * k, y - 3.4 * k);
+    ctx.lineTo(x + 6.4 * k, y - 2.2 * k);
+    ctx.lineTo(x + 6.4 * k, y + 6.2 * k);
+    ctx.lineTo(x - 6.4 * k, y + 6.2 * k);
+    ctx.lineTo(x - 6.4 * k, y - 2.2 * k);
+    ctx.lineTo(x - 9.2 * k, y - 3.4 * k);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = hi;
+    ctx.beginPath();
+    ctx.moveTo(x - 2.4 * k, y - 6.6 * k);
+    ctx.lineTo(x, y - 3.6 * k);
+    ctx.lineTo(x + 2.4 * k, y - 6.6 * k);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 5.4 * k, y + 1.6 * k);
+    ctx.lineTo(x + 5.4 * k, y + 1.6 * k);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function wallPanel(ctx, ox, oy, tw, th, wall, a0, a1, z0, z1, fill) {
+    const pts = wall === "back"
+      ? [iso(ox, oy, tw, th, a0, 0.03, z1), iso(ox, oy, tw, th, a1, 0.03, z1), iso(ox, oy, tw, th, a1, 0.03, z0), iso(ox, oy, tw, th, a0, 0.03, z0)]
+      : [iso(ox, oy, tw, th, 0.03, a0, z1), iso(ox, oy, tw, th, 0.03, a1, z1), iso(ox, oy, tw, th, 0.03, a1, z0), iso(ox, oy, tw, th, 0.03, a0, z0)];
+    poly(ctx, pts, fill);
+  }
+
+  function drawChair(ctx, ox, oy, tw, th, x, y) {
+    box(ctx, ox, oy, tw, th, x, y, 0.52, 0.48, tw * 0.26, "#d7a06e", "#c08a58", "#b07a4c");
+    box(ctx, ox, oy, tw, th, x, y, 0.12, 0.48, tw * 0.58, "#c99668", "#b08050", "#a07048");
+  }
+
+  function drawRoomDecor(ctx, ox, oy, tw, th, wallH, pal, st) {
+    wallPanel(ctx, ox, oy, tw, th, "left", 2.4, 3.5, wallH * 0.42, wallH * 0.78, st >= 4 ? "#f4c8d4" : "#f0d0b8");
+    wallPanel(ctx, ox, oy, tw, th, "left", 2.55, 3.35, wallH * 0.48, wallH * 0.72, st >= 6 ? "#f6e2b4" : "#fff4ea");
+    wallPanel(ctx, ox, oy, tw, th, "back", 5.7, 6.7, wallH * 0.46, wallH * 0.74, "#f7e0c8");
+    const clock = iso(ox, oy, tw, th, 6.2, 0.04, wallH * 0.6);
+    ctx.fillStyle = "#fff8f0";
+    ctx.beginPath(); ctx.arc(clock[0], clock[1], 7 * dpr(), 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#8a6a50"; ctx.lineWidth = 1.4 * dpr(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(clock[0], clock[1]); ctx.lineTo(clock[0], clock[1] - 4 * dpr()); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(clock[0], clock[1]); ctx.lineTo(clock[0] + 3 * dpr(), clock[1] + 1 * dpr()); ctx.stroke();
+
+    if (st === 1) {
+      box(ctx, ox, oy, tw, th, 2.35, 0.35, 1.35, 0.7, tw * 0.42, "#e0b888", "#c89868", "#b88858");
+      drawChair(ctx, ox, oy, tw, th, 2.7, 1.15);
+      box(ctx, ox, oy, tw, th, 2.5, 0.42, 0.28, 0.22, tw * 0.5, "#f0a8b8", "#d48898", "#c47888");
+      box(ctx, ox, oy, tw, th, 2.85, 0.42, 0.28, 0.22, tw * 0.54, "#8eb8d8", "#6a98b8", "#5a88a8");
+      const deskPlant = iso(ox, oy, tw, th, 3.4, 0.55, tw * 0.42);
+      drawPlant(ctx, deskPlant[0], deskPlant[1] - 2 * dpr(), dpr() * 0.85);
+      box(ctx, ox, oy, tw, th, 0.35, 3.35, 0.55, 0.5, tw * 0.38, "#e4bc8c", "#c89868", "#b88858");
+      const lamp = iso(ox, oy, tw, th, 0.62, 3.55, tw * 0.38);
+      ctx.fillStyle = "#ffe08a";
+      ctx.beginPath(); ctx.arc(lamp[0], lamp[1] - 8 * dpr(), 5 * dpr(), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#c99668";
+      ctx.fillRect(lamp[0] - 1.4 * dpr(), lamp[1] - 8 * dpr(), 2.8 * dpr(), 10 * dpr());
+      const bed = iso(ox, oy, tw, th, 1.5, 4.3, 0);
+      shadow(ctx, bed[0], bed[1] + 4 * dpr(), tw * 1.3, th * 0.7);
+      box(ctx, ox, oy, tw, th, 0.45, 3.55, 2.3, 1.7, tw * 0.42, "#e8a8b4", "#d48c9a", "#c67c8c");
+      box(ctx, ox, oy, tw, th, 0.55, 3.65, 0.7, 0.7, tw * 0.58, "#fff4ee", "#f0ddd4", "#e4ccc2");
+      box(ctx, ox, oy, tw, th, 1.3, 3.7, 0.55, 0.55, tw * 0.56, "#f7e6dc", "#ead4c8", "#dcc4b8");
+      box(ctx, ox, oy, tw, th, 0.55, 4.35, 2.05, 0.8, tw * 0.5, "#f0b8c4", "#d898a6", "#c88896");
+      const bear = iso(ox, oy, tw, th, 2.35, 4.55, tw * 0.5);
+      ctx.fillStyle = "#c99668";
+      ctx.beginPath(); ctx.arc(bear[0], bear[1] - 6 * dpr(), 5 * dpr(), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bear[0] - 4 * dpr(), bear[1] - 10 * dpr(), 2.2 * dpr(), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bear[0] + 4 * dpr(), bear[1] - 10 * dpr(), 2.2 * dpr(), 0, Math.PI * 2); ctx.fill();
+      box(ctx, ox, oy, tw, th, 6.35, 5.55, 0.85, 0.7, tw * 0.34, "#d8b080", "#c09868", "#b08858");
+      box(ctx, ox, oy, tw, th, 6.55, 4.85, 0.7, 0.55, tw * 0.28, "#e8c898", "#d0b078", "#c0a068");
+      const pile = iso(ox, oy, tw, th, 2.55, 6.15, 0);
+      ctx.fillStyle = "#d8a0b0";
+      ctx.beginPath(); ctx.ellipse(pile[0], pile[1] - 4 * dpr(), 12 * dpr(), 6 * dpr(), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#8eb8d8";
+      ctx.beginPath(); ctx.ellipse(pile[0] + 6 * dpr(), pile[1] - 7 * dpr(), 9 * dpr(), 5 * dpr(), 0.3, 0, Math.PI * 2); ctx.fill();
+      const floorPlant = iso(ox, oy, tw, th, 6.7, 0.85, 0);
+      drawPlant(ctx, floorPlant[0], floorPlant[1] - 4 * dpr(), dpr());
+      const plant2 = iso(ox, oy, tw, th, 0.7, 6.6, 0);
+      drawPlant(ctx, plant2[0], plant2[1] - 4 * dpr(), dpr() * 0.9);
+      box(ctx, ox, oy, tw, th, 6.15, 0.45, 0.7, 0.55, tw * 0.3, "#e8c898", "#d0b078", "#c0a068");
+      box(ctx, ox, oy, tw, th, 5.55, 6.35, 0.9, 0.7, tw * 0.26, "#f0c8b0", "#d8a888", "#c89878");
+      const yarn = iso(ox, oy, tw, th, 2.2, 6.7, 0);
+      ctx.fillStyle = "#e8a0b0";
+      ctx.beginPath(); ctx.arc(yarn[0], yarn[1] - 5 * dpr(), 6 * dpr(), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#8eb8d8";
+      ctx.beginPath(); ctx.arc(yarn[0] + 10 * dpr(), yarn[1] - 3 * dpr(), 5 * dpr(), 0, Math.PI * 2); ctx.fill();
+      box(ctx, ox, oy, tw, th, 0.4, 1.55, 0.85, 0.28, tw * 0.72, "#f3d7b0", "#d8b888", "#c8a878");
+      box(ctx, ox, oy, tw, th, 0.5, 1.58, 0.22, 0.18, tw * 0.86, "#f0a8b8", "#d48898", "#c47888");
+      box(ctx, ox, oy, tw, th, 0.78, 1.58, 0.22, 0.18, tw * 0.9, "#8eb8d8", "#6a98b8", "#5a88a8");
+      const bulb = iso(ox, oy, tw, th, 3.2, 2.4, wallH * 0.92);
+      ctx.strokeStyle = "#8a6a50"; ctx.lineWidth = 1.4 * dpr();
+      ctx.beginPath(); ctx.moveTo(bulb[0], iso(ox, oy, tw, th, 3.2, 2.4, wallH)[1]); ctx.lineTo(bulb[0], bulb[1]); ctx.stroke();
+      ctx.fillStyle = "#ffe08a";
+      ctx.beginPath(); ctx.arc(bulb[0], bulb[1] + 4 * dpr(), 5 * dpr(), 0, Math.PI * 2); ctx.fill();
+    } else {
+      box(ctx, ox, oy, tw, th, 0.35, 4.55, 2.05, 1.25, tw * 0.5, st >= 6 ? "#f4e0b0" : "#f0d2a8", "#d8b488", "#c8a070");
+      if (st === 2) {
+        poly(ctx, [
+          iso(ox, oy, tw, th, 0.2, 4.3, tw * 1.15), iso(ox, oy, tw, th, 2.6, 4.3, tw * 1.15),
+          iso(ox, oy, tw, th, 2.6, 5.9, tw * 0.85), iso(ox, oy, tw, th, 0.2, 5.9, tw * 0.85),
+        ], "#f0a0a8");
+        box(ctx, ox, oy, tw, th, 6.3, 5.4, 0.8, 0.65, tw * 0.32, "#e0b888", "#c89868", "#b88858");
+      }
+      box(ctx, ox, oy, tw, th, 2.4, 0.35, 1.5, 0.55, tw * 0.4, "#e8c89c", "#d0a878", "#c09868");
+      drawChair(ctx, ox, oy, tw, th, 2.75, 1.05);
+      const p1 = iso(ox, oy, tw, th, 0.7, 0.7, 0);
+      drawPlant(ctx, p1[0], p1[1] - 4 * dpr(), dpr());
+      const p2 = iso(ox, oy, tw, th, 6.7, 0.8, 0);
+      drawPlant(ctx, p2[0], p2[1] - 4 * dpr(), dpr() * 1.05);
+      const p3 = iso(ox, oy, tw, th, 0.75, 6.55, 0);
+      drawPlant(ctx, p3[0], p3[1] - 4 * dpr(), dpr());
+      box(ctx, ox, oy, tw, th, 6.2, 6.2, 0.85, 0.65, tw * 0.3, "#e8c898", "#d0b078", "#c0a068");
+      box(ctx, ox, oy, tw, th, 5.5, 0.4, 0.7, 0.5, tw * 0.28, "#f0d0b0", "#d8b088", "#c8a078");
+    }
+
+    box(ctx, ox, oy, tw, th, 4.7, 4.55, 1.7, 1.15, tw * 0.5, st >= 6 ? "#f6e2b4" : pal.trim, "#c09070", "#b08060");
+    box(ctx, ox, oy, tw, th, 4.95, 4.7, 0.35, 0.28, tw * 0.62, "#f0a8b8", "#d48898", "#c47888");
+    box(ctx, ox, oy, tw, th, 5.4, 4.7, 0.35, 0.28, tw * 0.66, "#8eb8d8", "#6a98b8", "#5a88a8");
+
+    if (st >= 3) {
+      box(ctx, ox, oy, tw, th, 2.5, 0.4, 1.7, 0.38, tw * 0.95, "#f3d7b0", "#d8b888", "#c8a878");
+    }
+    if (st >= 4) {
+      const m = iso(ox, oy, tw, th, 3.3, 1.1, 0);
+      shadow(ctx, m[0], m[1], 8 * dpr(), 3 * dpr());
+      ctx.fillStyle = "#f0c8d0";
+      ctx.beginPath(); ctx.ellipse(m[0], m[1] - 16 * dpr(), 7 * dpr(), 14 * dpr(), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f6d7c6";
+      ctx.beginPath(); ctx.arc(m[0], m[1] - 32 * dpr(), 5 * dpr(), 0, Math.PI * 2); ctx.fill();
+      box(ctx, ox, oy, tw, th, 6.25, 5.35, 0.85, 0.7, tw * 0.36, "#f4d0dc", "#e0b0c0", "#d0a0b0");
+    }
+    if (st >= 5) {
+      box(ctx, ox, oy, tw, th, 0.45, 2.3, 0.9, 0.9, tw * 0.7, "#e8f4ff", "#c8dce8", "#b8ccd8");
+    }
+    if (st >= 6) {
+      const lamp = iso(ox, oy, tw, th, 3.4, 3.3, tw * 2.35);
+      ctx.fillStyle = "rgba(255, 220, 130, .35)";
+      ctx.beginPath(); ctx.arc(lamp[0], lamp[1], tw * 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffe7a0";
+      ctx.beginPath(); ctx.arc(lamp[0], lamp[1], tw * 0.26, 0, Math.PI * 2); ctx.fill();
+    }
+    if (st >= 8) {
+      box(ctx, ox, oy, tw, th, 6.15, 2.9, 0.7, 0.55, tw * 0.55, "#f4e0c8", "#d8b898", "#c8a888");
+      drawPlant(ctx, iso(ox, oy, tw, th, 6.6, 3.2, 0)[0], iso(ox, oy, tw, th, 6.6, 3.2, 0)[1] - 4 * dpr(), dpr());
+    }
+    if (st >= 10) {
+      box(ctx, ox, oy, tw, th, 0.4, 5.7, 1.1, 0.7, tw * 0.42, "#f6e2b4", "#e0c890", "#d0b880");
+    }
+    if (st >= 12) {
+      const glow = iso(ox, oy, tw, th, 3.4, 3.3, tw * 1.8);
+      ctx.fillStyle = "rgba(255, 230, 160, .28)";
+      ctx.beginPath(); ctx.arc(glow[0], glow[1], tw * 0.9, 0, Math.PI * 2); ctx.fill();
+    }
+    const door = iso(ox, oy, tw, th, 7.15, 6.55, 0);
+    ctx.fillStyle = st >= 8 ? "#c89868" : "#b88858";
+    ctx.fillRect(door[0] - 10 * dpr(), door[1] - 28 * dpr(), 20 * dpr(), 28 * dpr());
+    ctx.fillStyle = "#f0d080";
+    ctx.beginPath(); ctx.arc(door[0] + 6 * dpr(), door[1] - 14 * dpr(), 1.6 * dpr(), 0, Math.PI * 2); ctx.fill();
   }
 
   function paintWorld() {
@@ -780,6 +1045,7 @@
     const roomH = tiles * th * 2 + wallH + thick;
     const ox = W * 0.5;
     const oy = Math.max(wallH + 16 * dpr(), (H - roomH) * 0.42 + wallH);
+    roomView = { ox, oy, tw, th };
 
     const fl = iso(ox, oy, tw, th, 0, 0, 0);
     const fr = iso(ox, oy, tw, th, tiles, 0, 0);
@@ -851,57 +1117,7 @@
     ctx.textAlign = "center";
     ctx.fillText("LIUU JOO", sign[0], sign[1] + 3 * dpr());
 
-    if (st === 1) {
-      const bed = iso(ox, oy, tw, th, 1.5, 4.3, 0);
-      shadow(ctx, bed[0], bed[1] + 4 * dpr(), tw * 1.3, th * 0.7);
-      box(ctx, ox, oy, tw, th, 0.45, 3.55, 2.3, 1.7, tw * 0.42, "#e8a8b4", "#d48c9a", "#c67c8c");
-      box(ctx, ox, oy, tw, th, 0.55, 3.65, 0.7, 0.7, tw * 0.58, "#fff4ee", "#f0ddd4", "#e4ccc2");
-      box(ctx, ox, oy, tw, th, 4.7, 5.0, 1.15, 0.95, tw * 0.38, "#e0b888", "#c89868", "#b88858");
-      ctx.strokeStyle = "#a87850"; ctx.lineWidth = 1.4 * dpr();
-      const bx = iso(ox, oy, tw, th, 5.25, 5.4, tw * 0.38);
-      ctx.strokeRect(bx[0] - 8 * dpr(), bx[1] - 6 * dpr(), 16 * dpr(), 10 * dpr());
-      const bulb = iso(ox, oy, tw, th, 3.2, 2.4, wallH * 0.92);
-      ctx.strokeStyle = "#8a6a50"; ctx.lineWidth = 1.4 * dpr();
-      ctx.beginPath(); ctx.moveTo(bulb[0], iso(ox, oy, tw, th, 3.2, 2.4, wallH)[1]); ctx.lineTo(bulb[0], bulb[1]); ctx.stroke();
-      ctx.fillStyle = "#ffe08a";
-      ctx.beginPath(); ctx.arc(bulb[0], bulb[1] + 4 * dpr(), 5 * dpr(), 0, Math.PI * 2); ctx.fill();
-    } else if (st === 2) {
-      box(ctx, ox, oy, tw, th, 0.4, 4.5, 2.0, 1.3, tw * 0.5, "#f0d0a0", "#d8b078", "#c89c64");
-      poly(ctx, [
-        iso(ox, oy, tw, th, 0.2, 4.3, tw * 1.15), iso(ox, oy, tw, th, 2.6, 4.3, tw * 1.15),
-        iso(ox, oy, tw, th, 2.6, 5.9, tw * 0.85), iso(ox, oy, tw, th, 0.2, 5.9, tw * 0.85),
-      ], "#f0a0a8");
-    } else {
-      box(ctx, ox, oy, tw, th, 0.4, 4.55, 1.9, 1.2, tw * 0.52, st >= 6 ? "#f4e0b0" : "#f0d2a8", "#d8b488", "#c8a070");
-    }
-
-    box(ctx, ox, oy, tw, th, 4.7, 4.55, 1.7, 1.15, tw * 0.5, st >= 6 ? "#f6e2b4" : pal.trim, "#c09070", "#b08060");
-
-    if (st >= 2) {
-      const p = iso(ox, oy, tw, th, 0.7, 0.7, 0);
-      drawPlant(ctx, p[0], p[1] - 4 * dpr(), dpr());
-    }
-    if (st >= 3) {
-      box(ctx, ox, oy, tw, th, 2.5, 0.4, 1.7, 0.38, tw * 0.95, "#f3d7b0", "#d8b888", "#c8a878");
-    }
-    if (st >= 4) {
-      const m = iso(ox, oy, tw, th, 3.3, 1.1, 0);
-      shadow(ctx, m[0], m[1], 8 * dpr(), 3 * dpr());
-      ctx.fillStyle = "#f0c8d0";
-      ctx.beginPath(); ctx.ellipse(m[0], m[1] - 16 * dpr(), 7 * dpr(), 14 * dpr(), 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#f6d7c6";
-      ctx.beginPath(); ctx.arc(m[0], m[1] - 32 * dpr(), 5 * dpr(), 0, Math.PI * 2); ctx.fill();
-    }
-    if (st >= 5) {
-      box(ctx, ox, oy, tw, th, 0.45, 2.3, 0.9, 0.9, tw * 0.7, "#e8f4ff", "#c8dce8", "#b8ccd8");
-    }
-    if (st >= 6) {
-      const lamp = iso(ox, oy, tw, th, 3.4, 3.3, tw * 2.35);
-      ctx.fillStyle = "rgba(255, 220, 130, .35)";
-      ctx.beginPath(); ctx.arc(lamp[0], lamp[1], tw * 0.7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ffe7a0";
-      ctx.beginPath(); ctx.arc(lamp[0], lamp[1], tw * 0.26, 0, Math.PI * 2); ctx.fill();
-    }
+    drawRoomDecor(ctx, ox, oy, tw, th, wallH, pal, st);
 
     lastSpot = {};
     stage().cats.forEach((cat) => drawSpot(ctx, ox, oy, tw, th, cat));
@@ -968,9 +1184,11 @@
 
   function resizeFx() {
     fitCanvas(els.fx);
+    fitCanvas(els.cat);
     resetCam();
     worldDirty = true;
     blitView();
+    drawMascot();
   }
   function burst(nx, ny, hue, count) {
     fitCanvas(els.fx);
@@ -1055,6 +1273,17 @@
       osc("triangle", 240, envGain(sfxGain, 0.08, 0.08, t0), t0, 0.08);
       osc("sine", 880, envGain(sfxGain, 0.06, 0.12, t0 + 0.05), t0 + 0.05, 0.12);
       osc("sine", 1320, envGain(sfxGain, 0.04, 0.1, t0 + 0.1), t0 + 0.1, 0.1);
+    } else if (kind === "ding") {
+      osc("sine", 988, envGain(sfxGain, 0.08, 0.18, t0), t0, 0.18);
+      osc("sine", 1318, envGain(sfxGain, 0.05, 0.22, t0 + 0.06), t0 + 0.06, 0.22);
+    } else if (kind === "viral") {
+      [659, 784, 988, 1318].forEach((f, i) => {
+        osc("triangle", f, envGain(sfxGain, 0.09, 0.16, t0 + i * 0.08), t0 + i * 0.08, 0.16);
+      });
+    } else if (kind === "shutter") {
+      osc("square", 180, envGain(sfxGain, 0.06, 0.04, t0), t0, 0.04);
+      osc("triangle", 920, envGain(sfxGain, 0.08, 0.06, t0 + 0.03), t0 + 0.03, 0.06);
+      osc("sine", 1400, envGain(sfxGain, 0.05, 0.08, t0 + 0.05), t0 + 0.05, 0.08);
     } else if (kind === "prestige") {
       [523, 659, 784, 1046, 1318].forEach((f, i) => {
         osc("triangle", f, envGain(sfxGain, 0.1, 0.28, t0 + i * 0.11), t0 + i * 0.11, 0.28);
@@ -1132,7 +1361,7 @@
   function openAdmin() {
     if (!adminOn) return;
     els.adminModal.hidden = false;
-    const jumpLabel = t("jump") + " " + (state.stage % 7 + 1);
+    const jumpLabel = t("jump") + " " + (state.stage % 12 + 1);
     els.adminGrid.innerHTML = "";
     const acts = [
       [t("add100"), () => { state.money += 100; }],
@@ -1141,7 +1370,8 @@
       [t("spd1"), () => { state.speed = 1; }],
       [t("spd3"), () => { state.speed = 3; }],
       [t("spd10"), () => { state.speed = 10; }],
-      [jumpLabel, () => { state.stage = state.stage % 7 + 1; state.owned = []; state.money += stage().grant; state.stageBoost = defaultBoost(); offer = []; closeChoice(false); renderStore(); startStageChoice(); }],
+      [jumpLabel, () => { state.stage = state.stage % 12 + 1; state.owned = []; state.money += stage().grant; state.stageBoost = defaultBoost(); offer = []; visit = null; loadStageInfluencer(); closeChoice(false); renderStore(); startStageChoice(); }],
+      [t("spawnInf"), () => { spawnInfluencer(true); }],
       [t("fillNow"), () => {
         while (state.owned.length < stage().fill) {
           state.owned.push(makeItem(stage().cats[state.owned.length % stage().cats.length], state.owned.length, state.stage, state.owned.length));
@@ -1161,6 +1391,397 @@
     });
   }
 
+  function catCooldownMs() {
+    const b = state.stageBoost || defaultBoost();
+    const stageCut = Math.max(0.7, 1 - (state.stage - 1) * 0.04);
+    return 20 * 60 * 1000 * stageCut * (b.catCd || 1);
+  }
+  function catShootReward() {
+    const b = state.stageBoost || defaultBoost();
+    const raw = (0.06 + state.stage * 0.05 + state.owned.length * 0.012 + state.stars * 0.02) * (b.catReward || 1);
+    return +raw.toFixed(2);
+  }
+  function tickCatCd(sec) {
+    if (!(state.catCdLeft > 0)) { state.catCdLeft = 0; return; }
+    state.catCdLeft = Math.max(0, state.catCdLeft - sec * 1000 * (state.speed || 1));
+  }
+  function catReadyNow() { return !(state.catCdLeft > 0); }
+  function fmtWait(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return m + ":" + String(r).padStart(2, "0");
+  }
+  function loadCatSprites() {
+    if (catImgs) return;
+    const names = ["Idle", "Walk", "Attack", "Hurt"];
+    catImgs = {};
+    let left = names.length;
+    names.forEach((name) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => { left -= 1; if (!left) catReady = true; };
+      img.src = "./cat/" + name + ".png";
+      catImgs[name] = img;
+    });
+  }
+  function catWorldPos() {
+    const p = iso(roomView.ox, roomView.oy, roomView.tw, roomView.th, mascot.x, mascot.y, 0);
+    return [p[0] / dpr(), p[1] / dpr()];
+  }
+  function catScreenPos() {
+    const w = catWorldPos();
+    return [(w[0] - cam.x) * cam.z, (w[1] - cam.y) * cam.z];
+  }
+  function hitCat(cx, cy) {
+    if (!catReady) return false;
+    const p = catScreenPos();
+    const s = 48 * Math.max(1.6, cam.z * 1.15);
+    return cx >= p[0] - s * 0.45 && cx <= p[0] + s * 0.45 && cy >= p[1] - s * 0.95 && cy <= p[1] + s * 0.12;
+  }
+  function flashCam() {
+    els.flash.hidden = false;
+    clearTimeout(flashCam._t);
+    flashCam._t = setTimeout(() => { els.flash.hidden = true; }, 280);
+  }
+  function tapCat() {
+    unlockAudio();
+    if (catReadyNow()) {
+      const gain = catShootReward();
+      state.catBonus = +((state.catBonus || 0) + gain).toFixed(2);
+      state.catShoots = (state.catShoots || 0) + 1;
+      state.catCdLeft = catCooldownMs();
+      mascot.mode = "pose";
+      mascot.pose = 0.7;
+      mascot.frame = 0;
+      sfx("shutter");
+      flashCam();
+      floatNum(t("posted") + " +" + fmt(gain).slice(1) + "/s");
+      burst(catScreenPos()[0] / window.innerWidth, catScreenPos()[1] / window.innerHeight, 48, 18);
+      save();
+      ui();
+      return;
+    }
+    mascot.mode = "hurt";
+    mascot.pose = 0.55;
+    mascot.frame = 0;
+    sfx("deny");
+    toast(t("resting") + " · " + fmtWait(state.catCdLeft));
+  }
+  function updateMascot(dt) {
+    mascot.anim += dt;
+    if (mascot.pose > 0) {
+      mascot.pose -= dt;
+      if (mascot.pose <= 0) mascot.mode = "idle";
+    } else if (mascot.mode === "walk") {
+      const dx = mascot.tx - mascot.x;
+      const dy = mascot.ty - mascot.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.04) {
+        mascot.mode = "idle";
+        mascot.wait = 1.8 + Math.random() * 2.4;
+      } else {
+        const step = Math.min(dist, dt * 0.55);
+        mascot.x += dx / dist * step;
+        mascot.y += dy / dist * step;
+        mascot.face = dx - dy >= 0 ? 1 : -1;
+      }
+    } else {
+      mascot.wait -= dt;
+      if (mascot.wait <= 0) {
+        mascot.tx = 2.1 + Math.random() * 3.4;
+        mascot.ty = 2.4 + Math.random() * 2.8;
+        mascot.mode = "walk";
+      }
+    }
+    const fps = mascot.mode === "walk" ? 8 : 5;
+    if (mascot.anim > 1 / fps) {
+      mascot.anim = 0;
+      mascot.frame += 1;
+    }
+  }
+  function drawMascot() {
+    fitCanvas(els.cat);
+    const ctx = els.cat.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, els.cat.width, els.cat.height);
+    drawInfluencer(ctx);
+    if (!catReady) return;
+    const sheet = mascot.mode === "walk" ? catImgs.Walk
+      : mascot.mode === "pose" ? catImgs.Attack
+      : mascot.mode === "hurt" ? catImgs.Hurt
+      : catImgs.Idle;
+    const frames = mascot.mode === "walk" ? 6 : mascot.mode === "hurt" ? 2 : 4;
+    const fi = mascot.frame % frames;
+    const p = catScreenPos();
+    const scale = Math.max(2, Math.round(2.4 * cam.z));
+    const dw = 48 * scale * dpr();
+    const dh = 48 * scale * dpr();
+    const dx = p[0] * dpr() - dw / 2;
+    const dy = p[1] * dpr() - dh + 4 * dpr();
+    ctx.imageSmoothingEnabled = false;
+    ctx.save();
+    if (mascot.face < 0) {
+      ctx.translate(dx + dw, dy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(sheet, fi * 48, 0, 48, 48, 0, 0, dw, dh);
+    } else {
+      ctx.drawImage(sheet, fi * 48, 0, 48, 48, dx, dy, dw, dh);
+    }
+    ctx.restore();
+    if (catReadyNow()) {
+      const ix = p[0] * dpr();
+      const iy = dy - 10 * dpr();
+      ctx.fillStyle = "#fff8f2";
+      ctx.beginPath(); ctx.arc(ix, iy, 9 * dpr(), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#6a4050";
+      ctx.fillRect(ix - 5 * dpr(), iy - 3 * dpr(), 10 * dpr(), 7 * dpr());
+      ctx.fillStyle = "#f0d080";
+      ctx.beginPath(); ctx.arc(ix, iy + 0.4 * dpr(), 2.2 * dpr(), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffe08a";
+      ctx.fillRect(ix + 6 * dpr(), iy - 8 * dpr(), 2 * dpr(), 2 * dpr());
+      ctx.fillRect(ix - 8 * dpr(), iy - 7 * dpr(), 2 * dpr(), 2 * dpr());
+    }
+  }
+
+  function influencerOf(id) { return INFLUENCERS[(id || state.stage) - 1]; }
+  function metHas(id) { return !!(state.infMet & (1 << (id - 1))); }
+  function markMet(id) {
+    state.infMet |= 1 << (id - 1);
+    if (!state.infAllBonus && state.infMet === 0xfff) state.infAllBonus = 0.35 + state.stage * 0.04;
+  }
+  function nextVisitWait() { return (25 + Math.random() * 15) * 60 * 1000; }
+  function loadSheet(id, kind) {
+    const key = id + ":" + kind;
+    if (infImgs[key]) return infImgs[key];
+    const img = new Image();
+    img.decoding = "async";
+    img.src = "./influencers/" + id + "/" + kind + ".png";
+    infImgs[key] = img;
+    return img;
+  }
+  function loadStageInfluencer() {
+    const inf = influencerOf(state.stage);
+    loadSheet(inf.id, "Idle");
+    if (inf.walk) loadSheet(inf.id, "Walk");
+    if (inf.special) loadSheet(inf.id, "Special");
+  }
+  function infWorldPos() {
+    if (!visit) return [0, 0];
+    const p = iso(roomView.ox, roomView.oy, roomView.tw, roomView.th, visit.x, visit.y, 0);
+    return [p[0] / dpr(), p[1] / dpr()];
+  }
+  function infScreenPos() {
+    const w = infWorldPos();
+    return [(w[0] - cam.x) * cam.z, (w[1] - cam.y) * cam.z];
+  }
+  function hitInfluencer(cx, cy) {
+    if (!visit || visit.phase === "leave" || visit.phase === "film") return false;
+    const p = infScreenPos();
+    const s = 48 * Math.max(1.6, cam.z * 1.15);
+    return cx >= p[0] - s * 0.45 && cx <= p[0] + s * 0.45 && cy >= p[1] - s * 0.95 && cy <= p[1] + s * 0.12;
+  }
+  function spawnInfluencer(force) {
+    if (visit && !force) return;
+    loadStageInfluencer();
+    const inf = influencerOf(state.stage);
+    visit = {
+      id: inf.id, phase: inf.walk ? "enter" : "fade", t: 0, fade: inf.walk ? 1 : 0,
+      x: 7.05, y: 6.45, tx: 4.4, ty: 3.6, face: -1, frame: 0, anim: 0,
+      browse: 60, likes: 0, hearts: 0,
+    };
+    state.infPlayMs = 0;
+    state.infPityMs = 0;
+    state.infWaitMs = nextVisitWait();
+    unlockAudio();
+    sfx("ding");
+    toast(t("walkedIn"));
+    burst(0.82, 0.72, 48, 14);
+  }
+  function missVisit() {
+    if (!visit) return;
+    visit.phase = "leave";
+    visit.tx = 7.05;
+    visit.ty = 6.45;
+    visit.t = 0;
+    toast(t("left"));
+  }
+  function finishFilm() {
+    const inf = influencerOf(visit.id);
+    const fans = Math.round(18 + visit.id * 14 + state.stage * 6 + state.stars * 2);
+    const perm = +(0.04 + visit.id * 0.018 + state.stage * 0.012).toFixed(2);
+    const together = catReadyNow();
+    state.followers = (state.followers || 0) + fans;
+    state.infBonus = +((state.infBonus || 0) + perm + (together ? 0.04 : 0)).toFixed(2);
+    state.viralLeft = (180 + Math.min(120, visit.id * 8)) * 1000;
+    markMet(visit.id);
+    if (together) {
+      state.catBonus = +((state.catBonus || 0) + 0.03).toFixed(2);
+    }
+    els.postBody.textContent = inf.handle + " " + t("postedVideo") + " +" + fans + " " + t("followers")
+      + (together ? " The mascot joined the shoot!" : "");
+    els.postModal.hidden = false;
+    visit.phase = "leave";
+    visit.tx = 7.05;
+    visit.ty = 6.45;
+    save();
+    ui();
+  }
+  function tapInfluencer() {
+    if (!visit || (visit.phase !== "browse" && visit.phase !== "enter" && visit.phase !== "fade")) return;
+    unlockAudio();
+    visit.phase = "film";
+    visit.t = 0;
+    visit.likes = 0;
+    visit.hearts = 0;
+    sfx("viral");
+    flashCam();
+    burst(infScreenPos()[0] / window.innerWidth, infScreenPos()[1] / window.innerHeight, 330, 20);
+  }
+  function updateVisit(dt) {
+    const spd = state.speed || 1;
+    if (state.viralLeft > 0) state.viralLeft = Math.max(0, state.viralLeft - dt * 1000 * spd);
+    if (!visit) {
+      if (!state.infWaitMs) state.infWaitMs = nextVisitWait();
+      state.infPlayMs += dt * 1000 * spd;
+      state.infPityMs += dt * 1000 * spd;
+      infMinute += dt * spd;
+      if (infMinute >= 60) {
+        infMinute -= 60;
+        const due = state.infPlayMs >= state.infWaitMs || state.infPityMs >= 60 * 60 * 1000;
+        if (due || Math.random() < 0.03) spawnInfluencer(false);
+      }
+      return;
+    }
+    visit.anim += dt;
+    visit.t += dt;
+    const inf = influencerOf(visit.id);
+    if (visit.phase === "fade") {
+      visit.fade = Math.min(1, visit.fade + dt * 1.6);
+      if (visit.fade >= 1) visit.phase = "browse";
+    } else if (visit.phase === "enter" || visit.phase === "leave" || visit.phase === "browse") {
+      if (visit.phase === "browse") {
+        visit.browse -= dt * spd;
+        if (visit.browse <= 0) missVisit();
+      }
+      const dx = visit.tx - visit.x;
+      const dy = visit.ty - visit.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.05 && (visit.phase !== "browse" || inf.walk)) {
+        const step = Math.min(dist, dt * 0.7);
+        visit.x += dx / dist * step;
+        visit.y += dy / dist * step;
+        visit.face = dx - dy >= 0 ? 1 : -1;
+      } else if (visit.phase === "enter") {
+        visit.phase = "browse";
+        visit.tx = 3.6 + Math.random() * 1.6;
+        visit.ty = 3.1 + Math.random() * 1.4;
+      } else if (visit.phase === "leave" && dist <= 0.08) {
+        if (!inf.walk) visit.fade = Math.max(0, visit.fade - dt * 1.8);
+        if (inf.walk || visit.fade <= 0) visit = null;
+      } else if (visit.phase === "browse" && inf.walk && dist <= 0.08) {
+        visit.tx = 3.2 + Math.random() * 2.2;
+        visit.ty = 2.8 + Math.random() * 1.8;
+      }
+    } else if (visit.phase === "film") {
+      visit.likes += dt * (12 + visit.id * 3);
+      visit.hearts += dt * (8 + visit.id * 2);
+      if (visit.t > 1.35) finishFilm();
+    }
+    const fps = visit && visit.phase === "film" ? 8 : 6;
+    if (visit && visit.anim > 1 / fps) { visit.anim = 0; visit.frame += 1; }
+  }
+  function drawInfluencer(ctx) {
+    if (!visit) return;
+    const inf = influencerOf(visit.id);
+    let kind = "Idle";
+    if (visit.phase === "film") kind = inf.special ? "Special" : "Idle";
+    else if (inf.walk && (visit.phase === "enter" || visit.phase === "leave" || Math.hypot(visit.tx - visit.x, visit.ty - visit.y) > 0.08)) kind = "Walk";
+    const img = loadSheet(inf.id, kind);
+    if (!img.complete || !img.naturalWidth) return;
+    const frames = inf.frames[kind] || 4;
+    const fi = visit.frame % frames;
+    const p = infScreenPos();
+    const scale = Math.max(2, Math.round(2.4 * cam.z));
+    let dw = 48 * scale * dpr();
+    let dh = 48 * scale * dpr();
+    if (visit.phase === "film" && !inf.special) {
+      const squash = 1 + Math.sin(visit.t * 14) * 0.12;
+      dw *= squash;
+      dh *= 2 - squash;
+    }
+    const dx = p[0] * dpr() - dw / 2;
+    const dy = p[1] * dpr() - dh + 4 * dpr();
+    ctx.save();
+    ctx.globalAlpha = visit.fade == null ? 1 : visit.fade;
+    ctx.imageSmoothingEnabled = false;
+    if (visit.face < 0) {
+      ctx.translate(dx + dw, dy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, fi * 48, 0, 48, 48, 0, 0, dw, dh);
+    } else {
+      ctx.drawImage(img, fi * 48, 0, 48, 48, dx, dy, dw, dh);
+    }
+    ctx.restore();
+    const ix = p[0] * dpr();
+    const iy = dy - 12 * dpr();
+    ctx.strokeStyle = "#ffe08a";
+    ctx.lineWidth = 2.4 * dpr();
+    ctx.beginPath();
+    ctx.arc(ix, iy, 10 * dpr(), -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (visit.phase === "browse" ? visit.browse / 60 : 1));
+    ctx.stroke();
+    ctx.fillStyle = "#fff8f2";
+    ctx.beginPath(); ctx.arc(ix, iy, 7 * dpr(), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e2b15a";
+    ctx.font = `800 ${10 * dpr()}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText("★", ix, iy + 3.4 * dpr());
+    if (visit.phase === "film") {
+      ctx.fillStyle = "#6a4050";
+      ctx.fillRect(ix + 12 * dpr(), iy - 4 * dpr(), 8 * dpr(), 12 * dpr());
+      ctx.fillStyle = "#fff";
+      ctx.font = `800 ${11 * dpr()}px sans-serif`;
+      ctx.fillText("♥ " + Math.floor(visit.hearts) + "  +" + Math.floor(visit.likes), ix, iy - 16 * dpr());
+    }
+  }
+  function openAlbum() {
+    sfx("click");
+    els.albumGrid.innerHTML = "";
+    INFLUENCERS.forEach((inf) => {
+      const cell = document.createElement("div");
+      cell.className = "album-cell" + (metHas(inf.id) ? " met" : "");
+      const img = albumImgs[inf.id] || new Image();
+      img.decoding = "async";
+      img.src = "./influencers/" + inf.id + "/Idle.png";
+      albumImgs[inf.id] = img;
+      const pic = document.createElement("canvas");
+      pic.width = 48; pic.height = 48;
+      pic.className = "album-pic";
+      const paint = () => {
+        const c = pic.getContext("2d");
+        c.imageSmoothingEnabled = false;
+        c.clearRect(0, 0, 48, 48);
+        if (!(img.complete && img.naturalWidth)) return;
+        c.drawImage(img, 0, 0, 48, 48, 0, 0, 48, 48);
+        if (!metHas(inf.id)) {
+          c.globalCompositeOperation = "source-atop";
+          c.fillStyle = "#5a4050";
+          c.fillRect(0, 0, 48, 48);
+          c.globalCompositeOperation = "source-over";
+        }
+      };
+      img.onload = paint;
+      if (img.decode) img.decode().then(paint).catch(paint);
+      else paint();
+      const label = document.createElement("small");
+      label.textContent = metHas(inf.id) ? inf.handle : "Stage " + inf.id;
+      cell.appendChild(pic);
+      cell.appendChild(label);
+      els.albumGrid.appendChild(cell);
+    });
+    els.albumModal.hidden = false;
+  }
+
   function loop(ts) {
     const dt = Math.min(0.25, (ts - lastTs) / 1000);
     lastTs = ts;
@@ -1178,7 +1799,15 @@
       if (drop && performance.now() - drop.start < 520) worldDirty = true;
       else if (drop) drop = null;
       if (roomAcc > 0.08) { worldDirty = true; roomAcc = 0; }
+      tickCatCd(dt);
+      updateMascot(dt);
+      updateVisit(dt);
       blitView();
+      drawMascot();
+      if (els.viralBadge) {
+        els.viralBadge.hidden = !(state.viralLeft > 0);
+        if (state.viralLeft > 0) els.viralBadge.textContent = t("viral") + " ×2 · " + fmtWait(state.viralLeft);
+      }
       els.money.textContent = fmt(state.money);
       els.income.textContent = fmt(income()) + "/s";
       if (!state.pendingBoost && offer.length) [...els.cards.children].forEach((btn, i) => { if (offer[i]) btn.disabled = state.money < offer[i].cost; });
@@ -1208,8 +1837,13 @@
     });
     const endDrag = (e) => {
       if (!drag || (e && drag.id !== e.pointerId)) return;
+      const tapped = !drag.moved;
+      const tx = e ? e.clientX : drag.x;
+      const ty = e ? e.clientY : drag.y;
       el.classList.remove("dragging");
       drag = null;
+      if (tapped && hitInfluencer(tx, ty)) tapInfluencer();
+      else if (tapped && hitCat(tx, ty)) tapCat();
     };
     el.addEventListener("pointerup", endDrag);
     el.addEventListener("pointercancel", endDrag);
@@ -1255,6 +1889,10 @@
     els.choiceClose.addEventListener("click", () => { sfx("click"); closeChoice(false); });
     els.choiceModal.addEventListener("click", (e) => { if (e.target === els.choiceModal) closeChoice(false); });
     els.choiceBadge.addEventListener("click", () => { if (state.pendingBoost) startStageChoice(); else openChoice(); });
+    els.albumBtn.addEventListener("click", openAlbum);
+    els.albumClose.addEventListener("click", () => { sfx("click"); els.albumModal.hidden = true; });
+    els.albumModal.addEventListener("click", (e) => { if (e.target === els.albumModal) els.albumModal.hidden = true; });
+    els.postOk.addEventListener("click", () => { sfx("click"); els.postModal.hidden = true; });
     bindPan();
     els.settingsClose.addEventListener("click", () => { sfx("click"); els.settingsModal.hidden = true; });
     els.settingsModal.addEventListener("click", (e) => { if (e.target === els.settingsModal) els.settingsModal.hidden = true; });
@@ -1310,6 +1948,7 @@
     ui();
     resizeFx();
     requestAnimationFrame(loop);
+    requestAnimationFrame(() => { requestAnimationFrame(() => { loadCatSprites(); loadStageInfluencer(); }); });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 

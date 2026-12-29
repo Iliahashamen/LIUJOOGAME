@@ -23,6 +23,8 @@
   <div id="app" hidden>
     <canvas id="room"></canvas>
     <canvas id="fx"></canvas>
+    <canvas id="cat"></canvas>
+    <div class="flash" id="flash" hidden></div>
     <div class="floats" id="floats"></div>
 
     <header class="hud">
@@ -36,6 +38,8 @@
       </div>
       <button type="button" class="icon-btn" id="muteBtn" aria-pressed="false" aria-label="Mute">🔊</button>
     </header>
+    <button type="button" class="album-btn" id="albumBtn">Album</button>
+    <div class="viral-badge" id="viralBadge" hidden>Viral ×2</div>
 
     <div class="fill-row">
       <div class="fill-meta"><span>Store fill</span><span id="starsLbl"></span></div>
@@ -79,6 +83,22 @@
       <h2 id="celeTitle"></h2>
       <p id="celeBody"></p>
       <button type="button" class="sell-btn" id="celeOk">Continue</button>
+    </div>
+  </div>
+
+  <div class="modal" id="albumModal" hidden>
+    <div class="sheet" role="dialog" aria-labelledby="albumTitle">
+      <h2 id="albumTitle">Influencer album</h2>
+      <div class="album-grid" id="albumGrid"></div>
+      <button type="button" class="close-btn" id="albumClose">Close</button>
+    </div>
+  </div>
+
+  <div class="modal choice-modal" id="postModal" hidden>
+    <div class="sheet choice-sheet" role="dialog">
+      <h2>Posted!</h2>
+      <p id="postBody"></p>
+      <button type="button" class="sell-btn" id="postOk">Yay</button>
     </div>
   </div>
 

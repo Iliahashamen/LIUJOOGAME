@@ -20,13 +20,20 @@ body {
   font-family: system-ui, "Segoe UI", Arial, sans-serif;
   overflow: hidden;
   filter: brightness(var(--bri));
+  user-select: none;
 }
 
 #app { position: fixed; inset: 0; }
-#room, #fx, .floats { position: absolute; inset: 0; width: 100%; height: 100%; }
+#room, #fx, #cat, .floats { position: absolute; inset: 0; width: 100%; height: 100%; }
 #room { touch-action: none; cursor: grab; }
 #room.dragging { cursor: grabbing; }
-#fx, .floats { pointer-events: none; }
+#fx, #cat, .floats { pointer-events: none; }
+#cat { image-rendering: pixelated; image-rendering: crisp-edges; }
+.flash {
+  position: absolute; inset: 0; background: #fff; z-index: 8;
+  pointer-events: none; animation: camflash .28s ease both;
+}
+@keyframes camflash { from { opacity: .92; } to { opacity: 0; } }
 
 .settings-gear {
   position: fixed;
@@ -110,6 +117,21 @@ body {
   min-height: 44px; padding: 8px 16px; border-radius: 999px;
   background: #fff8f2ee; box-shadow: var(--shadow); font-weight: 700;
 }
+.album-btn, .viral-badge {
+  position: absolute; z-index: 9;
+  background: #fff8f2ee; box-shadow: var(--shadow); font-weight: 700;
+  border: 0; border-radius: 999px; padding: 6px 12px;
+}
+.album-btn { left: 12px; top: calc(118px + var(--safe-t)); }
+.viral-badge { right: 12px; top: calc(118px + var(--safe-t)); color: #a14d68; }
+.album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.album-cell {
+  background: #fff; border-radius: 12px; padding: 8px 4px; text-align: center;
+}
+.album-pic { width: 48px; height: 48px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.album-cell small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
+.album-cell.met small { color: var(--ink); font-weight: 700; }
+#postModal p { margin: 0 0 12px; line-height: 1.4; }
 .tap-sell { left: 12px; bottom: calc(14px + var(--safe-b)); }
 .choice-badge { right: 12px; bottom: calc(14px + var(--safe-b)); background: linear-gradient(90deg, #f0a8b8, #e2b15a); }
 .float-sell {
@@ -215,5 +237,5 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .float-num, .cele-burst, .choice-modal.popping, .choice-modal.leaving, .choice-modal.popping .choice-sheet, .choice-modal.leaving .choice-sheet { animation: none; }
+  .float-num, .cele-burst, .flash, .choice-modal.popping, .choice-modal.leaving, .choice-modal.popping .choice-sheet, .choice-modal.leaving .choice-sheet { animation: none; }
 }
