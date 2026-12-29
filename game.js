@@ -1119,6 +1119,7 @@
         }
       } catch {}
       adminOn = false;
+      try { localStorage.removeItem(ADMIN_STORE); } catch {}
       return;
     }
     try { adminOn = localStorage.getItem(ADMIN_STORE) === "1"; } catch { adminOn = false; }
