@@ -34,4 +34,17 @@ describe.each(SCREENS)("bedroom at %i x %i", (...size) => {
     expect(v.home.y).toBeGreaterThanOrEqual(v.lane.y0);
     expect(v.home.y).toBeLessThanOrEqual(v.lane.y1);
   });
+
+  it("gives the influencer an open film spot that leaves both counters clear", () => {
+    expect(v.film).toBeTruthy();
+    expect(v.film.x).toBeGreaterThanOrEqual(v.lane.x0);
+    expect(v.film.x).toBeLessThanOrEqual(v.lane.x1);
+    expect(v.film.y).toBeGreaterThanOrEqual(v.lane.y0);
+    expect(v.film.y).toBeLessThanOrEqual(v.lane.y1);
+    // Special sheet, mirrored: about 40 units either side of the feet and 102 above them.
+    const body = { l: v.film.x - 40, r: v.film.x + 40, t: v.film.y - 102, b: v.film.y + 2 };
+    const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+    expect(apart(body, socks)).toBe(true);
+    expect(apart(body, shirts)).toBe(true);
+  });
 });

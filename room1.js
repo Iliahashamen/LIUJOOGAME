@@ -57,10 +57,14 @@
     p.clip(back, () => {
       wallpaper(p, v);
       const w = v.win;
-      p.glow(w.x + 42 * w.s, w.y + 60 * w.s, 170, "#ffcf70", 0.34);
-      p.shade(cx, -bl.t, W / 2 + 40, F + bl.t, "r", "#7a3a2c", 0.3);
-      p.shade(-20, F - 90, W + 40, 90, "b", "#7a3a22", 0.28);
-      p.shade(-20, L[2][1], W + 40, 60, "t", "#5c2616", 0.45);
+      p.glow(w.x + 42 * w.s, w.y + 60 * w.s, 190, "#ffcf70", 0.42);
+      p.shade(cx, -bl.t, W / 2 + 40, F + bl.t, "r", "#7a3a2c", 0.22);
+      p.shade(-20, F - 90, W + 40, 90, "b", "#7a3a22", 0.2);
+      p.shade(-20, L[2][1], W + 40, 60, "t", "#5c2616", 0.28);
+      // tide mark from the leak, on the open wall above the bucket
+      const lx = v.phone ? v.buck.x + 4 : v.cx + 118;
+      p.fill(`M${lx - 14} ${v.signB + 2}C${lx - 20} ${v.signB + 36} ${lx - 6} ${F - 36} ${lx - 16} ${F - 2}L${lx + 18} ${F - 2}C${lx + 8} ${F - 32} ${lx + 22} ${v.signB + 30} ${lx + 12} ${v.signB + 2}Z`, "rgba(138,84,40,.28)");
+      p.line(`M${lx - 2} ${v.signB + 6}C${lx - 6} ${v.signB + 44} ${lx + 3} ${F - 28} ${lx} ${F - 6}`, "rgba(110,64,30,.34)", 1.6);
       // the slopes throw a soft shadow down the wall
       [L, L.map(R)].forEach((q) => { for (let i = 0; i < 5; i++) p.line(poly([q[1], q[2], q[1]]), "rgba(88,38,20,.09)", 6 + i * 9); });
     });
@@ -82,18 +86,18 @@
 
       // sloping boards
       const A0 = Q[1], B0 = Q[2], n1 = near[1], n2 = near[2];
-      p.shape(poly([A0, B0, n2, n1]), "#8a5432", () => {
+      p.shape(poly([A0, B0, n2, n1]), "#a86a40", () => {
         const N = v.phone ? 7 : 8;
         for (let i = 0; i < N; i++) {
-          const a = lerp(A0, B0, i / N), b = lerp(A0, B0, (i + 1) / N), tone = ["#97603a", "#87502f", "#a06a40", "#7e4a2b"][(i * 3 + m) % 4];
+          const a = lerp(A0, B0, i / N), b = lerp(A0, B0, (i + 1) / N), tone = ["#c4844c", "#b47440", "#d09058", "#aa6a3a"][(i * 3 + m) % 4];
           p.fill(poly([a, b, o(...b), o(...a)]), tone);
-          for (let g = 1; g < 6; g++) { const e = lerp(a, b, g / 6 + 0.03 * Math.sin(i * 7 + g)); p.line(poly([e, o(...e)]), g % 3 ? "rgba(52,20,8,.24)" : "rgba(255,206,150,.2)", 0.8); }
-          p.line(poly([a, o(...a)]), "rgba(40,14,6,.72)", 1.5);
+          for (let g = 1; g < 6; g++) { const e = lerp(a, b, g / 6 + 0.03 * Math.sin(i * 7 + g)); p.line(poly([e, o(...e)]), g % 3 ? "rgba(72,32,12,.2)" : "rgba(255,220,170,.28)", 0.8); }
+          p.line(poly([a, o(...a)]), "rgba(56,22,8,.62)", 1.5);
           const hi = lerp(a, b, 0.09);
-          p.line(poly([hi, o(...hi)]), "rgba(255,210,150,.32)", 1);
+          p.line(poly([hi, o(...hi)]), "rgba(255,224,176,.42)", 1.1);
         }
-        p.fill(poly([A0, B0, n2, n1]), p.lin(B0[0], B0[1], A0[0], A0[1], "rgba(40,12,8,.5)", "rgba(40,12,8,.06)"));
-      }, "#4f2814", 1.4);
+        p.fill(poly([A0, B0, n2, n1]), p.lin(B0[0], B0[1], A0[0], A0[1], "rgba(70,28,12,.28)", "rgba(70,28,12,.04)"));
+      }, "#5a3018", 1.4);
 
       // rafters: the same slope repeated nearer and nearer
       const inn = (q, s, depth) => { const z = f(s)(...q), dir = [cx - z[0], F - 40 - z[1]], l = Math.hypot(...dir); return [z[0] + (dir[0] / l) * depth, z[1] + (dir[1] / l) * depth]; };
@@ -101,23 +105,28 @@
         const th = 0.055 * s, dp = 8 * s;
         const a = f(s)(...A0), b = f(s)(...B0), a1 = f(s + th)(...A0), b1 = f(s + th)(...B0);
         const ai = inn(A0, s, dp), bi = inn(B0, s, dp), ai1 = inn(A0, s + th, dp), bi1 = inn(B0, s + th, dp);
-        p.fill(poly([a, b, lerp(b, f(s - th * 1.6)(...B0), 1), lerp(a, f(s - th * 1.6)(...A0), 1)]), "rgba(34,10,6,.32)");
-        p.shape(poly([a, b, bi, ai]), p.lin(a[0], a[1], ai[0], ai[1], "#8d552f", "#6d3c20"), null, "#4a2412", 1.2);
-        p.shape(poly([ai, bi, bi1, ai1]), p.lin(ai[0], ai[1], ai1[0], ai1[1], "#a86b3d", "#c48550"), () => {
-          for (let g = 1; g < 5; g++) p.line(poly([lerp(ai, ai1, g / 5), lerp(bi, bi1, g / 5 + 0.05)]), "rgba(70,30,12,.35)", 0.8);
-          p.line(poly([ai1, bi1]), "rgba(255,224,170,.7)", 2);
+        p.fill(poly([a, b, lerp(b, f(s - th * 1.6)(...B0), 1), lerp(a, f(s - th * 1.6)(...A0), 1)]), "rgba(48,16,8,.26)");
+        p.shape(poly([a, b, bi, ai]), p.lin(a[0], a[1], ai[0], ai[1], "#b06a3c", "#8a4e28"), null, "#4a2412", 1.2);
+        p.shape(poly([ai, bi, bi1, ai1]), p.lin(ai[0], ai[1], ai1[0], ai1[1], "#c8884c", "#e0a462"), () => {
+          for (let g = 1; g < 5; g++) p.line(poly([lerp(ai, ai1, g / 5), lerp(bi, bi1, g / 5 + 0.05)]), "rgba(90,42,16,.28)", 0.8);
+          p.line(poly([ai1, bi1]), "rgba(255,232,186,.82)", 2.2);
         }, "#4a2412", 1.4);
         [0.18, 0.5, 0.82].forEach((t) => { const e = lerp(lerp(ai, ai1, 0.5), lerp(bi, bi1, 0.5), t); p.oval(e[0], e[1], 1.3 * s, 1.3 * s, "#54321f", null, 0); });
       });
     });
     // flat strip of ceiling between the slopes
     const tl = L[2], tr = R(tl), o = f(S), ntl = o(...tl), ntr = o(...tr);
-    p.shape(poly([tl, tr, ntr, ntl]), "#7a4729", () => {
+    p.shape(poly([tl, tr, ntr, ntl]), "#9a5c34", () => {
       const N = 12;
-      for (let i = 0; i <= N; i++) { const e = lerp(tl, tr, i / N); p.line(poly([e, o(...e)]), "rgba(36,12,6,.6)", 1.6); }
-      [1.12, 1.4].forEach((s) => { const a = f(s)(...tl), b = f(s + 0.09)(...tr); p.rect(a[0], b[1], b[0] - a[0], a[1] - b[1], p.lin(0, b[1], 0, a[1], "#b57a48", "#7c4627")); });
-      p.shade(tl[0] - 300, tl[1] - 80, 1400, 80, "b", "#2a0c06", 0.5);
-    }, "#4f2814", 1.4);
+      for (let i = 0; i <= N; i++) { const e = lerp(tl, tr, i / N); p.line(poly([e, o(...e)]), "rgba(56,22,8,.48)", 1.6); }
+      [1.12, 1.4].forEach((s) => { const a = f(s)(...tl), b = f(s + 0.09)(...tr); p.rect(a[0], b[1], b[0] - a[0], a[1] - b[1], p.lin(0, b[1], 0, a[1], "#d09458", "#a06638")); });
+      p.shade(tl[0] - 300, tl[1] - 80, 1400, 80, "b", "#3a160c", 0.32);
+      // damp patch where the roof leaks, left of the hanger so the sign does not hide it
+      const dx = v.cx - (v.phone ? 28 : 46), dy = (tl[1] + ntl[1]) / 2 + 4;
+      p.oval(dx, dy, v.phone ? 26 : 38, v.phone ? 11 : 14, "rgba(96,52,24,.42)", null, 0);
+      p.oval(dx + 3, dy + 2, v.phone ? 14 : 20, v.phone ? 6 : 8, "rgba(70,36,16,.34)", null, 0);
+      p.oval(dx - 8, dy - 2, 7, 4, "rgba(255,230,190,.18)", null, 0);
+    }, "#5a3018", 1.4);
     // trim where the wall meets the ceiling
     const trim = `M${L[1]}L${L[2]}L${R(L[2])}L${R(L[1])}`;
     p.line(trim, "#4a2412", 9); p.line(trim, "#a5683a", 6.4);
@@ -132,7 +141,7 @@
     const at = (x, s) => [cx + (x - cx) * s, vy + d0 * s];
     const bw = v.phone ? 25 : 27, half = Math.ceil((W / 2 + bl.l + 30) / bw);
     p.rect(-bl.l - 40, F, W + bl.l + bl.r + 80, bot - F + 4, "#9c5f31");
-    const tones = ["#cd8a4a", "#bd7a3d", "#d8985a", "#b06d35", "#c58245"];
+    const tones = ["#d69652", "#c68644", "#e2a462", "#bc7840", "#d08c4c"];
     for (let i = -half; i < half; i++) {
       const x0 = cx + (i + 0.5) * bw, x1 = x0 + bw;
       if (cx + Math.min(Math.abs(x0 - cx), Math.abs(x1 - cx)) > cx + W / 2 + bl.l + 20) continue;
@@ -166,7 +175,7 @@
       p.fill(poly([[a[0] + 0.6, a[1]], [a[0] + 1.2, a[1]], [h[0] + 3.2, h[1]], [h[0] + 1.6, h[1]]]), "rgba(255,226,170,.3)");
     }
     // further back is cooler and darker
-    p.rect(-bl.l - 40, F, W + bl.l + bl.r + 80, 70, p.lin(0, F, 0, F + 70, "rgba(74,26,24,.5)", "rgba(74,26,24,0)"));
+    p.rect(-bl.l - 40, F, W + bl.l + bl.r + 80, 70, p.lin(0, F, 0, F + 70, "rgba(74,26,24,.32)", "rgba(74,26,24,0)"));
     // skirting board with a lit top edge
     const x0 = v.gable[0][0], w = 2 * (cx - x0);
     solid(p, [cx, vy], x0, F + 1, w, 14, 3, "#e2c390", { side: 0, seed: 90, front: (x, t) => p.line(`M${x} ${t + 5}h${w}`, "rgba(140,94,50,.5)", 1) });
@@ -179,6 +188,21 @@
     p.at(9, 5, 1, () => p.fill(A.rr(-4, -h - 4, w + 10, h, 5), "rgba(70,26,20,.3)"));
     p.at(17, 9, 1, () => p.fill(A.rr(-4, -h - 2, w + 8, h - 4, 8), "rgba(70,26,20,.16)"));
     [4, w - 17].forEach((x) => solid(p, vp, x, 2, 13, 13, 4, "#3a7672", { seed: 3 }));
+    // top and the side facing the middle of the room, so the wardrobe reads as a box
+    const tk = deep(vp, -h - 9, 12), tf = toward(vp, tk);
+    if (-h - 9 > vp[1]) {
+      const ta = tf(0, -h - 9), tb = tf(w, -h - 9);
+      p.shape(poly([[0, -h - 9], [w, -h - 9], tb, ta]), p.lin(0, ta[1], 0, -h - 9, "#c8f0e4", "#7ec8be"), () => {
+        p.grain(0, ta[1], w, (-h - 9) - ta[1] + 2, BL, 11);
+        p.line(poly([ta, tb]), "rgba(240,255,248,.7)", 1.4);
+      }, "#1f4a4c", 1.5);
+    }
+    if (w / 2 > vp[0]) {
+      const sa = tf(0, -h + 2), sb = tf(0, -8);
+      p.shape(poly([[0, -h + 2], [0, -8], sb, sa]), p.lin(0, 0, sa[0], 0, "#3d8480", "#2a6462"), () => {
+        for (let i = 1; i < 6; i++) p.line(poly([lerp([0, -h + 2], [0, -8], i / 6), lerp(sa, sb, i / 6)]), "rgba(16,50,52,.28)", 0.8);
+      }, "#1f4a4c", 1.4);
+    }
     p.box(0, -h + 2, w, h - 10, 2.5, p.lin(0, -h, w * 0.6, 0, "#86ccc0", BL, "#3b827f"), () => {
       p.grain(0, -h, w, h, BL, 21, true);
       p.rect(0, -h, 2, h, "rgba(226,255,240,.6)");
@@ -515,7 +539,7 @@
 
   function wallpaper(p, v) {
     const { W, F, bl } = v;
-    p.rect(-20, -bl.t, W + 40, F + bl.t, p.lin(0, 0, 0, F, "#e9cb8e", "#f3dcab", "#e8c78c"));
+    p.rect(-20, -bl.t, W + 40, F + bl.t, p.lin(0, 0, 0, F, "#f0d49a", "#f8e4b8", "#efd09a"));
     p.stripes(0, 0, W, F, 22, 11, "rgba(214,164,96,.2)", true);
     const r = rng(12), c = p.c;
     for (let j = 0, y = 14; y < F; y += 23, j++) {
@@ -765,22 +789,24 @@
       v.rafters = phone ? [1.02, 1.16] : [1.1, 1.3, 1.62];
       if (phone) {
         const wh = Math.min(214, F + 20 - v.signB - 24);
-        v.ward = { x: 184, y: F + 20, w: 108, h: wh, dl: 25, dr: 25 };
+        v.ward = { x: 176, y: F + 20, w: 104, h: wh, dl: 20, dr: 14 };
         v.bed = { x: -20, y: F + 26, s: 0.82 };
-        v.lampAt = { x: 125, y: F + 28, s: 0.84 };
+        v.lampAt = { x: 116, y: F + 28, s: 0.82 };
         const ws = Math.min(0.92, (F - 44 - v.signB - 12) / 104);
         v.win = { x: 24, y: v.signB + 12, s: ws };
         const low = floorH * 0.55;
         v.bask = { x: 72, y: F + low + 6, s: Math.min(1, 0.86 + (floorH - 156) * 0.003) };
         v.sew = { x: W - 101, y: F + low + 22, s: 0.84 };
-        v.buck = { x: 142, y: F + 54, s: 0.86 };
+        v.buck = { x: 148, y: F + 54, s: 0.86 };
         v.rug = { x: 172, y: F + floorH * 0.78, rx: 96, ry: 25 };
         v.lane = { x0: 34, x1: W - 34, y0: v.sew.y + 4, y1: H - 6 };
         v.home = { x: 168, y: v.sew.y + 14 };
+        // Open rug, right of the cat, so filming never covers the basket or wardrobe tags.
+        v.film = { x: 198, y: v.lane.y0 + (v.lane.y1 - v.lane.y0) * 0.58 };
         v.dollar = { x: 122, y: v.signB + 18, s: 0.9 };
       } else {
         const g = (W - 744) / 2;
-        v.ward = { x: W - 167 - g * 0.6, y: F + 22, w: 122, h: 196, dl: 36, dr: 34 };
+        v.ward = { x: W - 162 - g * 0.6, y: F + 22, w: 122, h: 196, dl: 34, dr: 26 };
         v.bed = { x: 34 + g * 0.4, y: F + 24, s: 1.06 };
         v.win = { x: 92 + g * 0.4, y: 40, s: 0.94 };
         v.lampAt = { x: 232 + g * 0.5, y: F + 22, s: 1.02 };
@@ -791,6 +817,8 @@
         v.rug = { x: cx + 32, y: F + 104, rx: 150, ry: 27 };
         v.lane = { x0: 70, x1: W - 70, y0: F + 86, y1: H - 6 };
         v.home = { x: cx + 48, y: F + 108 };
+        // Open floor between the sock basket and the wardrobe.
+        v.film = { x: cx + 100, y: F + 118 };
         v.dollar = { x: cx - 10, y: v.signB + 8, s: 1.1 };
       }
       v.door = { x: -30, y: v.lane.y1 - 14 };
@@ -856,7 +884,7 @@
       c.save();
       c.globalCompositeOperation = "lighter";
       c.globalAlpha = still ? 1 : 0.9 + 0.1 * Math.sin(t * 0.5);
-      b.shafts.forEach((d) => p.fill(d, b.paint || (b.paint = p.lin(b.x0, b.y0, b.x1, b.y1, "rgba(255,200,104,.17)", "rgba(255,136,80,.05)", "rgba(255,170,80,0)"))));
+      b.shafts.forEach((d) => p.fill(d, b.paint || (b.paint = p.lin(b.x0, b.y0, b.x1, b.y1, "rgba(255,210,120,.24)", "rgba(255,146,80,.08)", "rgba(255,170,80,0)"))));
       c.restore();
       if (!still) A.motes(p, t, v.win.x + 20, v.win.y + 10, v.phone ? 170 : 300, v.H - v.win.y - 30, v.phone ? 18 : 34, "#fff0bc");
     },
@@ -878,7 +906,7 @@
   function beam(v) {
     if (v.beam) return v.beam;
     const { win, F, H, phone } = v, w = 84 * win.s, h = 104 * win.s;
-    const fy = F + (H - F) * (phone ? 0.42 : 0.4), fb = F + (H - F) * 0.97, dx = phone ? 58 : 120, wide = phone ? 92 : 150;
+    const fy = F + (H - F) * (phone ? 0.58 : 0.36), fb = F + (H - F) * 0.98, dx = phone ? 70 : 128, wide = phone ? 104 : 168;
     const x0 = win.x + 8 * win.s, x1 = win.x + w - 8 * win.s;
     const pt = (u, q) => { const y = fy + (fb - fy) * q; return [x0 + dx * (0.55 + 0.6 * q) + wide * (0.82 + 0.3 * q) * u, y]; };
     const top = win.y + 10 * win.s, mid = win.y + h * 0.9;
@@ -887,17 +915,17 @@
   }
   function sun(p, v) {
     const { W, H, lamp } = v, c = p.c, b = beam(v);
-    p.glow(b.pt(0.5, 0.5)[0], b.pt(0.5, 0.5)[1], v.phone ? 110 : 190, "#ffb04a", 0.3, 0.42);
+    p.glow(b.pt(0.5, 0.5)[0], b.pt(0.5, 0.5)[1], v.phone ? 128 : 220, "#ffb04a", 0.4, 0.46);
     c.save();
     [[0, 0, 0.45, 0.45], [0.54, 0, 1, 0.45], [0, 0.55, 0.45, 1], [0.54, 0.55, 1, 1]].forEach(([u0, w0, u1, w1]) => {
       const q = poly([b.pt(u0, w0), b.pt(u1, w0), b.pt(u1, w1), b.pt(u0, w1)]);
-      c.globalCompositeOperation = "soft-light"; p.fill(q, "rgba(255,186,140,.95)");
-      c.globalCompositeOperation = "lighter"; p.fill(q, "rgba(255,112,62,.24)"); p.line(q, "rgba(255,150,60,.08)", 7); p.line(q, "rgba(255,150,60,.08)", 3.5);
+      c.globalCompositeOperation = "soft-light"; p.fill(q, "rgba(255,196,140,.98)");
+      c.globalCompositeOperation = "lighter"; p.fill(q, "rgba(255,140,70,.4)"); p.line(q, "rgba(255,180,80,.16)", 8); p.line(q, "rgba(255,180,80,.12)", 3.5);
     });
     c.restore();
-    p.glow(lamp.x, lamp.y, v.phone ? 92 : 112, "#ffb04c", 0.5);
-    p.glow(lamp.x, lamp.y + 6, 38, "#ffe6a0", 0.42);
-    A.vignette(p, W, H, "#4a1420", 0.42);
+    p.glow(lamp.x, lamp.y, v.phone ? 104 : 128, "#ffb04c", 0.58);
+    p.glow(lamp.x, lamp.y + 6, 42, "#ffe6a0", 0.5);
+    A.vignette(p, W, H, "#4a1420", 0.28);
   }
 
   const BULB = ["#ffd76a", "#ff9d7a", "#fff0b0", "#8fd6c8"];
