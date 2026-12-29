@@ -56,7 +56,10 @@
   function updateGuest(dt) {
     if (!guest) return;
     guest.t += dt;
-    if (guest.phase === "film") { guest.mode = "Special"; return; }
+    if (guest.phase === "film") {
+      guest.mode = walk(guest, dt, 76) ? "Special" : "Walk";
+      return;
+    }
     const there = walk(guest, dt, 76);
     guest.mode = there ? "Idle" : "Walk";
     if (there && guest.phase === "leave") guest = null;
@@ -113,6 +116,7 @@
           guest.phase = phase;
           guest.t = 0;
           if (phase === "leave") { guest.tx = view.door.x; guest.ty = view.door.y; }
+          if (phase === "film" && view.film) { guest.tx = view.film.x; guest.ty = view.film.y; }
         }
       });
     },
