@@ -1,0 +1,16 @@
+#slotRow { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.store-hit {
+  position: absolute; min-width: 44px; min-height: 44px; padding: 0; border: 0;
+  background: transparent; pointer-events: auto; cursor: pointer; touch-action: manipulation;
+}
+.store-tag {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+  min-width: 76px; padding: 5px 9px; border-radius: 10px; text-align: center;
+  font: 800 13px/18px var(--font); color: #5a2f1c;
+  background: linear-gradient(180deg, #fffdf4, #ffe9c2); border: 2px solid #b8763c;
+  box-shadow: 0 2px 0 #8a5226, 0 5px 10px rgba(60, 24, 10, .32);
+}
+.store-tag.full { background: linear-gradient(180deg, #fff3b8, #ffc94d); }
+.sale-list { display: grid; gap: 6px; max-height: 34dvh; overflow: auto; margin: 0 0 10px; }
+.sale-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; text-align: start; }
+.sale-row .buy-btn { min-width: 104px; min-height: 44px; }

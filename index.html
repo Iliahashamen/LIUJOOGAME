@@ -16,6 +16,8 @@
     #boot span{opacity:.7}
   </style>
   <link rel="stylesheet" href="./game.css">
+  <link rel="stylesheet" href="./storage.css">
+  <link rel="preload" as="script" href="./room1.js">
 </head>
 <body>
   <div id="boot"><b>LIUU JOO</b><span>Opening the store…</span></div>
@@ -24,10 +26,8 @@
   </button>
   <div id="app" hidden>
     <canvas id="room"></canvas>
-    <canvas id="fx"></canvas>
     <canvas id="cat"></canvas>
-    <div class="flash" id="flash" hidden></div>
-    <div class="floats" id="floats"></div>
+    <div id="slotRow" aria-live="polite"></div>
 
     <header class="hud panel">
       <div class="hud-top">
@@ -54,7 +54,6 @@
           </button>
         </div>
       </div>
-      <div class="slot-row" id="slotRow" aria-live="polite"></div>
       <div class="hud-meta">
         <div class="store-worth" id="storeWorth">Store value $0</div>
         <div class="next-goal" id="nextGoal">Pick a starting boost</div>
@@ -75,10 +74,10 @@
 
     <button type="button" class="tap-sell" id="tapSell">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8.5h10l-.8 9.2H7.8z" fill="#f4c8d0" stroke="#c98498" stroke-width="1.4"/><path d="M9 8.5c0-2.2 6-2.2 6 0" fill="none" stroke="#c98498" stroke-width="1.4"/><circle cx="12" cy="13.2" r="1.5" fill="#e2b15a"/></svg>
-      Manual sale
+      Serve customer
     </button>
     <button type="button" class="choice-badge" id="choiceBadge" hidden>Pick an item</button>
-    <button type="button" class="sell-btn float-sell" id="sellBtn" hidden>Sell the store</button>
+    <button type="button" class="sell-btn float-sell" id="sellBtn" hidden>Sell</button>
   </div>
 
   <div class="modal choice-modal" id="choiceModal" hidden>
@@ -129,9 +128,12 @@
 
   <div class="modal" id="sellModal" hidden>
     <div class="sheet cele" role="dialog" aria-labelledby="sellAskTitle">
-      <h2 id="sellAskTitle">Sell this store?</h2>
-      <p id="sellAskBody"></p>
-      <button type="button" class="sell-btn" id="sellYes">Sell and move on</button>
+      <h2 id="sellAskTitle">Sell</h2>
+      <div class="sale-list" id="saleList"></div>
+      <div id="sellWhole">
+        <p id="sellAskBody"></p>
+        <button type="button" class="sell-btn" id="sellYes">Sell whole store</button>
+      </div>
       <button type="button" class="close-btn" id="sellNo">Keep playing</button>
     </div>
   </div>
@@ -161,8 +163,15 @@
     </div>
   </div>
 
+  <canvas id="fx"></canvas>
+  <div class="floats" id="floats"></div>
   <div class="toast" id="toast" hidden></div>
   <script src="./logic.js" defer></script>
+  <script src="./art.js" defer></script>
+  <script src="./audio.js" defer></script>
+  <script src="./actors.js" defer></script>
+  <script src="./storage.js" defer></script>
+  <script src="./ui.js" defer></script>
   <script src="./game.js" defer></script>
 </body>
 </html>

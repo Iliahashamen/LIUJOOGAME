@@ -46,52 +46,26 @@ export async function start(api, token, hash) {
 
   function open() {
     if (!live) return;
-    const state = api.getState();
     modal.hidden = false;
     grid.innerHTML = "";
-    const jumpTo = (level) => {
-      const s = api.getState();
-      s.stage = level;
-      s.owned = [];
-      s.money = api.stage().grant;
-      s.stageBoost = api.defaultBoost();
-      s.ups = { lights: 0, hangers: 0, clerk: 0 };
-      s.pickCdLeft = 0;
-      s.pickReadyAt = 0;
-      s.swaps = 0;
-      s.pendingBoost = true;
-      api.setOffer([]);
-      api.setVisit(null);
-      api.loadStageInfluencer();
-      api.closeChoice(false);
-      api.renderStore();
-      api.startStageChoice();
-    };
     const acts = [
       ["Add $100", () => { api.getState().money += 100; }],
       ["Add $1,000", () => { api.getState().money += 1000; }],
       ["Add $10,000", () => { api.getState().money += 10000; }],
       ["Speed ×3", () => { api.getState().speed = 3; }],
       ["Speed ×10", () => { api.getState().speed = 10; }],
-      ["Jump level 1", () => jumpTo(1)],
-      ["Jump level 2", () => jumpTo(2)],
-      ["Jump level 3", () => jumpTo(3)],
-      ["Spawn influencer", () => { api.spawnInfluencer(true); }],
-      ["Reset save", () => {
-        localStorage.removeItem(api.SAVE);
-        api.setState(api.fresh());
-        api.setOffer([]);
-        api.closeChoice(false);
-        api.renderStore();
-        api.startStageChoice();
-      }],
+      ["Jump level 1", () => api.jump(1)],
+      ["Jump level 2", () => api.jump(2)],
+      ["Jump level 3", () => api.jump(3)],
+      ["Spawn influencer", () => { api.visit(); }],
+      ["Reset save", () => api.reset()],
       ["Turn tools off", () => { stop(); }],
     ];
     acts.forEach(([label, fn]) => {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = label;
-      b.addEventListener("click", () => { fn(); api.save(); api.ui(); api.sfx("coin"); });
+      b.addEventListener("click", async () => { await fn(); api.save(); api.ui(); api.sfx("coin"); });
       grid.appendChild(b);
     });
   }

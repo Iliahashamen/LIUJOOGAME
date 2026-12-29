@@ -469,3 +469,21 @@ describe("typical readiness", () => {
     expect(L.simulateStageFill({ boostId: "mom", stage: 1 }).ready).toBe(true);
   });
 });
+
+describe("selling one item", () => {
+  it("frees the slot and never pays more than the item cost", () => {
+    const state = L.fresh();
+    const item = L.makeItem("shirts", 0, 1, 0, 0);
+    state.owned = [item];
+    const money = state.money, earned = state.runEarn;
+    const done = L.sellItem(state, item.id);
+    expect(done.item).toBe(item);
+    expect(done.cash).toBe(L.itemSalePrice(item));
+    expect(done.cash).toBeGreaterThan(0);
+    expect(done.cash).toBeLessThan(item.cost);
+    expect(state.money).toBeCloseTo(money + done.cash);
+    expect(state.runEarn).toBe(earned);
+    expect(state.owned).toHaveLength(0);
+    expect(L.sellItem(state, item.id)).toBeNull();
+  });
+});

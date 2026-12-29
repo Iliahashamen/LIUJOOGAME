@@ -1,5 +1,11 @@
-const CACHE = "liuuj-oo-v24";
-const ASSETS = ["./", "./index.html", "./game.css", "./logic.js", "./game.js", "./manifest.webmanifest"];
+const CACHE = "liuuj-oo-v26";
+const ASSETS = [
+  "./", "./index.html", "./manifest.webmanifest", "./game.css", "./storage.css",
+  "./logic.js", "./art.js", "./audio.js", "./actors.js", "./storage.js", "./ui.js", "./game.js",
+  "./room1.js", "./room2.js", "./room3.js",
+  ...["Idle", "Walk", "Attack", "Hurt"].map((n) => "./cat/" + n + ".png"),
+  ...[3, 4, 6].flatMap((id) => ["Idle", "Walk", "Special"].map((n) => "./influencers/" + id + "/" + n + ".png")),
+];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

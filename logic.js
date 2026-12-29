@@ -523,6 +523,20 @@
     return "swap";
   }
 
+  // One piece sold by hand. Always less than it cost, so buying and reselling never makes money.
+  function itemSalePrice(it) {
+    return Math.max(1, Math.round((it.cost || 10) * 0.6));
+  }
+
+  function sellItem(state, id) {
+    const item = (state.owned || []).find((it) => it.id === id);
+    if (!item) return null;
+    const cash = itemSalePrice(item);
+    state.owned = state.owned.filter((it) => it !== item);
+    state.money += cash;
+    return { item, cash };
+  }
+
   function canSell(state) {
     return !state.pendingBoost;
   }
@@ -773,7 +787,7 @@
     slotCap, catItems, slotCount, slotsFilled, slotsTotal, isCatFull, lowestInCat,
     storeValue, sellProceeds, itemIncome, itemValue, normalizeItem,
     incomeOf, incomeNow, income, itemCost, makeItem, giftShirt,
-    boostEffect, applyStageBoost, tapGain, applyTap, buyItem, canPlace, canSell,
+    boostEffect, applyStageBoost, tapGain, applyTap, buyItem, itemSalePrice, sellItem, canPlace, canSell,
     prestigeGain, applyPrestige, pickCooldownMs, tickPickCd, pickReady, startPickCd, syncCooldownLeft,
     tickCatCd, catCooldownMs, catShootReward, catReadyNow, applyCatShoot,
     nextVisitWait, influencerDue, scheduleVisit, offlinePreview, applyOffline, collectOffline,

@@ -27,15 +27,8 @@ body {
 }
 
 #app { position: fixed; inset: 0; height: 100dvh; }
-#room, #fx, #cat, .floats { position: absolute; inset: 0; width: 100%; height: 100%; }
-#room { touch-action: manipulation; }
-#fx, #cat, .floats { pointer-events: none; }
-#cat { image-rendering: auto; }
-.flash {
-  position: absolute; inset: 0; background: #fff; z-index: 8;
-  pointer-events: none; animation: camflash .28s ease both;
-}
-@keyframes camflash { from { opacity: .92; } to { opacity: 0; } }
+#room, #cat { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#fx, .floats { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
 
 .settings-gear {
   position: fixed;
@@ -120,14 +113,6 @@ body {
 .icon-btn[aria-pressed="true"] .ico-on { display: none; }
 .icon-btn[aria-pressed="true"] .ico-off { display: block; }
 
-.slot-row {
-  display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none;
-}
-.slot-chip {
-  background: #f6e4d8; color: #5a3d48; font-size: 12px; font-weight: 800;
-  padding: 4px 9px; border-radius: 999px;
-}
-.slot-chip.full { background: #f7d7c8; }
 .store-worth, .next-goal {
   color: #6a4a56; font-size: 12px; font-weight: 800;
   padding: 3px 9px; border-radius: 999px; background: #f6e4d8;
@@ -137,17 +122,16 @@ body {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .actor-hit {
-  position: absolute; z-index: 10;
-  width: 76px; height: 92px;
+  position: absolute; z-index: 8;
   border: 0; padding: 0; background: transparent;
   touch-action: manipulation; cursor: pointer;
 }
 
 .float-num {
-  position: absolute; font-weight: 800; color: #c9842a;
+  position: absolute; transform: translateX(-50%); font: 800 20px/1 var(--font); color: #c9842a;
   text-shadow: 0 1px 0 #fff; animation: rise .9s ease forwards;
 }
-@keyframes rise { to { transform: translateY(-36px); opacity: 0; } }
+@keyframes rise { to { transform: translate(-50%, -36px); opacity: 0; } }
 
 .tap-sell, .choice-badge, .float-sell {
   position: absolute; z-index: 12;
@@ -175,9 +159,8 @@ body {
 .album-cell small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
 .album-cell.met small { color: var(--ink); font-weight: 700; }
 #postModal p { margin: 0 0 12px; line-height: 1.4; }
-.tap-sell { left: 12px; bottom: calc(14px + var(--safe-b)); }
+
 .choice-badge {
-  right: 12px; bottom: calc(14px + var(--safe-b));
   background: linear-gradient(180deg, #f7c0cc, #e2b15a); color: #4a3340;
   box-shadow: 0 8px 18px rgba(180, 90, 80, .22);
 }
@@ -206,14 +189,6 @@ body {
   from { transform: scale(.86); opacity: .95; }
   to { transform: scale(1.28); opacity: 0; }
 }
-.float-sell, .float-sell.sell-btn {
-  left: 50%; bottom: calc(70px + var(--safe-b)); transform: translateX(-50%);
-  width: min(220px, calc(100% - 220px)); border-radius: 18px;
-  background: linear-gradient(180deg, #f7c0cc, #e2b15a); font-weight: 800;
-  z-index: 12; margin-top: 0;
-}
-.float-sell:active { transform: translateX(-50%) scale(.96); }
-
 .cards { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .card, .market-card {
   text-align: start; background: #fffdf9; border-radius: 18px; padding: 12px 14px;
@@ -304,7 +279,7 @@ body {
 @keyframes shine { to { background-position: 200% 0; } }
 
 .toast {
-  position: fixed; left: 50%; bottom: calc(72px + var(--safe-b));
+  position: fixed; left: 50%; bottom: calc(92px + var(--safe-b));
   transform: translateX(-50%); background: #4a3340; color: #fff;
   padding: 10px 14px; border-radius: 14px; z-index: 30;
 }
@@ -340,7 +315,7 @@ body {
 }
 .upgrade-buy[disabled] { opacity: .5; cursor: default; }
 .tut {
-  position: absolute; left: 12px; right: 12px; bottom: calc(72px + var(--safe-b));
+  position: absolute; left: 12px; right: 12px; bottom: calc(92px + var(--safe-b));
   z-index: 18; background: #fff8f2f4; border-radius: 18px; padding: 12px 14px;
   box-shadow: var(--shadow); display: grid; gap: 8px;
 }
@@ -352,25 +327,39 @@ body {
 #welcomeModal, #upgradeModal { z-index: 24; }
 #welcomeBody { margin: 0 0 8px; line-height: 1.4; }
 
-@media (max-width: 520px) {
-  .hud.panel {
-    left: 52px;
-    right: 8px;
-    gap: 4px;
-    padding: 6px 8px 7px;
-  }
-  .hud-top { flex-direction: column; align-items: stretch; gap: 4px; }
-  .slot-chip { font-size: 11px; padding: 3px 7px; }
-  .store-worth, .next-goal { font-size: 11px; padding: 2px 7px; }
-  .brand { letter-spacing: 0.08em; }
-  .hud-pill { width: 100%; justify-content: space-between; padding: 4px 8px; gap: 6px; }
-  .hud-stat strong { font-size: 12px; }
-  .next-goal { max-width: 100%; }
-  .float-sell, .float-sell.sell-btn {
-    width: min(200px, calc(100% - 200px));
-    bottom: calc(66px + var(--safe-b));
-    font-size: 13px;
-  }
+/* Bottom bar: Serve customer, Pick an item, Sell. */
+.tap-sell, .choice-badge, .float-sell.sell-btn {
+  bottom: calc(22px + var(--safe-b)); min-height: 56px; margin: 0; padding: 6px 10px; border-radius: 18px; justify-content: center;
+}
+.tap-sell { left: 10px; width: 27%; }
+.choice-badge { left: calc(27% + 18px); right: calc(23% + 18px); font-size: 17px; }
+.float-sell.sell-btn { right: 10px; width: 23%; }
+@media (min-width: 601px) {
+  .hud.panel { display: flex; align-items: center; padding: 6px 12px; min-height: 52px; }
+  .settings-gear { top: calc(15px + var(--safe-t)); }
+  .hud-top { flex: 1; min-width: 0; }
+  .hud-meta { flex-wrap: nowrap; }
+  .tap-sell { left: calc(50% - 290px); width: 170px; }
+  .choice-badge { left: calc(50% - 110px); right: auto; width: 220px; }
+  .float-sell.sell-btn { right: auto; left: calc(50% + 120px); width: 170px; }
+}
+
+@media (max-width: 600px) {
+  .hud.panel { top: calc(4px + var(--safe-t)); left: 6px; right: 6px; gap: 2px; padding: 3px 6px; border-radius: 16px; }
+  .settings-gear { left: 10px; top: calc(7px + var(--safe-t)); width: 30px; height: 30px; z-index: 22; }
+  .hud-top { flex-direction: column; align-items: stretch; gap: 2px; }
+  .brand-wrap { order: 2; position: absolute; left: 8px; bottom: 4px; gap: 6px; }
+  .brand { font-size: 13px; letter-spacing: .06em; }
+  .stage-name { font-size: 11px; padding: 2px 7px; }
+  .hud-pill { margin-left: 34px; justify-content: space-between; padding: 1px 6px; }
+  .hud-meta { justify-content: flex-end; }
+  .album-btn, .upgrade-btn { font-size: 12px; padding: 3px 9px; }
+  .viral-badge { top: calc(78px + var(--safe-t)); }
+  .tap-sell svg { display: none; }
+}
+@media (max-width: 1000px) { .store-worth, .next-goal { display: none; } }
+@media (max-width: 400px) { .stage-name { max-width: 82px; } .album-btn svg { display: none; } }
+@media (max-width: 600px) {
   .market-lead { margin-bottom: 6px; }
   .cards { gap: 6px; }
   .market-card { min-height: 64px; padding: 8px 10px; gap: 4px; }
@@ -385,6 +374,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .float-num, .cele-burst, .flash, .choice-modal.popping, .choice-modal.leaving, .choice-modal.popping .choice-sheet, .choice-modal.leaving .choice-sheet, .choice-badge.ready-ring, .choice-badge.ready-ring::after, #settingsModal:not([hidden]), #albumModal:not([hidden]), #welcomeModal:not([hidden]), #sellModal:not([hidden]), #celeModal:not([hidden]), #settingsModal:not([hidden]) .sheet, #albumModal:not([hidden]) .sheet, #welcomeModal:not([hidden]) .sheet, #sellModal:not([hidden]) .sheet, #celeModal:not([hidden]) .sheet { animation: none; }
+  .float-num, .cele-burst, .choice-modal.popping, .choice-modal.leaving, .choice-modal.popping .choice-sheet, .choice-modal.leaving .choice-sheet, .choice-badge.ready-ring, .choice-badge.ready-ring::after, #settingsModal:not([hidden]), #albumModal:not([hidden]), #welcomeModal:not([hidden]), #sellModal:not([hidden]), #celeModal:not([hidden]), #settingsModal:not([hidden]) .sheet, #albumModal:not([hidden]) .sheet, #welcomeModal:not([hidden]) .sheet, #sellModal:not([hidden]) .sheet, #celeModal:not([hidden]) .sheet { animation: none; }
   .icon-btn, .tap-sell, .choice-badge, .album-btn, .upgrade-btn, .sell-btn, .close-btn, .choice-close, .settings-gear, .brand, .card, .mode-btn, .tut-next, .buy-btn { transition: none; }
 }

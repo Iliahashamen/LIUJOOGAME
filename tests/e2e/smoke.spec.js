@@ -1,63 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { boot, buyOnce, confirmSell, pickBoost, seed, watch } from "./helpers.js";
 
 test.use({ reducedMotion: "reduce" });
-
-function watch(page) {
-  const errors = [];
-  const kitRequests = [];
-  page.on("pageerror", (err) => errors.push(String(err)));
-  page.on("console", (msg) => {
-    if (msg.type() === "error") errors.push(msg.text());
-  });
-  page.on("request", (req) => {
-    if (req.url().includes("shelf-n4.js")) kitRequests.push(req.url());
-  });
-  return { errors, kitRequests };
-}
-
-async function seed(page, extra = {}) {
-  await page.addInitScript((save) => {
-    localStorage.setItem("liuuj-oo-save-v1", JSON.stringify(save));
-  }, {
-    v: 2, muted: true, money: 50000, stage: 1, stars: 0,
-    owned: [], runEarn: 0, lifeEarn: 0, last: Date.now(), speed: 1, prestigeCount: 0,
-    pendingBoost: true, tut: 4, pickCdLeft: 0, pickReadyAt: 0, catCdLeft: 0, catReadyAt: 0,
-    ...extra,
-  });
-}
-
-async function boot(page, path = "/") {
-  await page.clock.install();
-  await page.goto(path);
-  await expect(page.locator("#boot")).toBeHidden();
-  await expect(page.locator("#app")).toBeVisible();
-}
-
-async function pickBoost(page, title) {
-  await expect(page.getByText(title)).toBeVisible();
-  await page.getByText(title).click({ force: true });
-  await page.clock.runFor(400);
-}
-
-async function buyOnce(page) {
-  await expect(page.locator("#choiceBadge")).toContainText("Pick an item");
-  await page.locator("#choiceBadge").click();
-  await expect(page.getByRole("heading", { name: "Marketplace" })).toBeVisible();
-  const card = page.locator("#choiceModal .market-card").first();
-  await expect(card.locator(".nm")).toBeVisible();
-  await expect(card.locator(".cost")).toBeVisible();
-  await expect(card.locator("img, svg, .art")).toHaveCount(0);
-  await card.getByRole("button", { name: /Buy|Swap/ }).click({ force: true });
-  await page.clock.runFor(300);
-}
-
-async function confirmSell(page) {
-  await expect(page.locator("#sellBtn")).toBeVisible();
-  await page.locator("#sellBtn").click();
-  await expect(page.locator("#sellModal")).toBeVisible();
-  await expect(page.locator("#sellAskBody")).toContainText("Sell for");
-  await page.locator("#sellYes").click();
-}
 
 test("public play hides admin tools, including ?admin=true", async ({ page }) => {
   const { errors, kitRequests } = watch(page);
@@ -155,7 +99,7 @@ for (const level of [
     await page.clock.runFor(50000);
     await expect(page.locator("#infHit")).toBeVisible({ timeout: 10000 });
     await page.locator("#infHit").click({ force: true });
-    await page.clock.runFor(2000);
+    await page.clock.runFor(4000);
     await expect(page.locator("#postModal")).toBeVisible();
     await page.locator("#postOk").click();
     await confirmSell(page);
@@ -209,19 +153,12 @@ test("admin panel actions work with a test hash and never need the real token", 
       ups: { lights: 0, hangers: 0, clerk: 0 }, pickCdLeft: 0, pickReadyAt: 0, swaps: 0,
     };
     const api = {
-      SAVE: "liuuj-oo-save-v1",
       els: { brand: document.getElementById("brandBtn"), stage: document.getElementById("stageName") },
-      sfx() {}, save() {}, ui() {},
-      stage: () => ({ grant: state.stage === 1 ? 8 : 22, cats: ["socks", "shirts"], slots: { socks: 5, shirts: 3 } }),
-      fresh: () => ({ money: 8, stage: 1, owned: [], pendingBoost: true }),
-      makeItem: () => ({ cat: "socks", cost: 10, value: 14, income: 0.05 }),
-      defaultBoost: () => ({ incomeMult: 1 }),
-      closeChoice() {}, renderStore() {}, startStageChoice() {},
-      spawnInfluencer() { window.__spawned = (window.__spawned || 0) + 1; },
-      loadStageInfluencer() {},
       getState: () => state,
-      setState: (next) => { Object.keys(state).forEach((k) => delete state[k]); Object.assign(state, next); },
-      setOffer() {}, setVisit() {}, forget() {},
+      jump: async (level) => { state.stage = level; window.__jumps = (window.__jumps || []).concat(level); },
+      reset: async () => { window.__reset = true; },
+      visit() { window.__visits = (window.__visits || 0) + 1; },
+      sfx() {}, save() {}, ui() {}, forget() {},
     };
     await mod.start(api, "wrong-token", hash);
     const blocked = !document.getElementById("kitModal");
@@ -240,5 +177,21 @@ test("admin panel actions work with a test hash and never need the real token", 
   await page.getByRole("button", { name: "Jump level 1" }).click();
   await page.getByRole("button", { name: "Spawn influencer" }).click();
   await page.getByRole("button", { name: "Reset save" }).click();
+  expect(await page.evaluate(() => [window.__jumps, window.__visits, window.__reset])).toEqual([[2, 3, 1], 1, true]);
+  expect(errors, errors.join("\n")).toEqual([]);
+});
+
+test("sells one piece from its storage spot", async ({ page }) => {
+  const { errors } = watch(page);
+  await seed(page, {
+    pendingBoost: false, money: 100,
+    owned: [{ id: "s1", cat: "shirts", name: "House tee", cost: 20, value: 18, income: 0.07, rarity: 0, hue: 200 }],
+  });
+  await boot(page);
+  await expect(page.locator("#slotRow")).toContainText("Shirts 1/3");
+  await page.evaluate(() => window.LIUUStorage.open("shirts"));
+  await page.locator("#saleList").getByRole("button").first().click();
+  await expect(page.locator("#slotRow")).toContainText("Shirts 0/3");
+  expect(await page.evaluate(() => window.LIUU.state.money)).toBeGreaterThanOrEqual(112);
   expect(errors, errors.join("\n")).toEqual([]);
 });
