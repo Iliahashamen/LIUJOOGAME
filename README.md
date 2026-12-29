@@ -2,15 +2,19 @@
 
 Play: https://iliahashamen.github.io/LIUJOOGAME/
 
-A cozy browser clothing-store tycoon. Start in a broken bedroom and grow a LIUU JOO empire.
+A cozy browser clothing-store tycoon. Start in a small bedroom and grow a LIUU JOO shop.
 
 ## How to play
 
-- Drag or swipe to look around. Scroll or pinch to zoom.
-- At the start of each stage, pick one of two boosts, then one of two clothing items.
-- Bought items drop into category spots. Store upgrades can be bought ×1, ×10, or Max.
+- Look around a flat 2D room. Each level is a bigger, nicer place.
+- At the start of each level, pick one of two boosts.
+- Open the marketplace, then Buy a listing. Each category has slots, such as Socks 0/5.
+- When a category is full, Swap in a better, more expensive piece so the store is worth more.
+- Picks have a short cooldown. When the next pick is ready, the button rings and shakes.
+- Store upgrades can be bought ×1, ×10, or Max.
 - Tap the mascot cat or a visiting influencer when they are ready.
-- Fill the store, then sell it to move to a nicer location. Stars make the next run faster.
+- Sell the store whenever you are ready. Confirm the sale. The price follows what is in the shop, then you move up.
+- After the boutique is sold, the run ends with a replay from the bedroom and your stars stay.
 - Progress autosaves. The gear opens music, sound, brightness, and save export or import.
 
 Credits and licenses: see `LICENSES`.

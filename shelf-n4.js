@@ -46,56 +46,26 @@ export async function start(api, token, hash) {
 
   function open() {
     if (!live) return;
-    const state = api.getState();
     modal.hidden = false;
-    const jumpLabel = "Jump stage " + (state.stage % 12 + 1);
     grid.innerHTML = "";
     const acts = [
-      ["+$100", () => { api.getState().money += 100; }],
-      ["+$1,000", () => { api.getState().money += 1000; }],
-      ["+$10,000", () => { api.getState().money += 10000; }],
-      ["Speed ×1", () => { api.getState().speed = 1; }],
+      ["Add $100", () => { api.getState().money += 100; }],
+      ["Add $1,000", () => { api.getState().money += 1000; }],
+      ["Add $10,000", () => { api.getState().money += 10000; }],
       ["Speed ×3", () => { api.getState().speed = 3; }],
       ["Speed ×10", () => { api.getState().speed = 10; }],
-      [jumpLabel, () => {
-        const s = api.getState();
-        s.stage = s.stage % 12 + 1;
-        s.owned = [];
-        s.money += api.stage().grant;
-        s.stageBoost = api.defaultBoost();
-        s.ups = { lights: 0, hangers: 0, clerk: 0 };
-        api.setOffer([]);
-        api.setVisit(null);
-        api.loadStageInfluencer();
-        api.closeChoice(false);
-        api.renderStore();
-        api.startStageChoice();
-      }],
-      ["Spawn influencer", () => { api.spawnInfluencer(true); }],
-      ["Fill stage", () => {
-        const s = api.getState();
-        const st = api.stage();
-        while (s.owned.length < st.fill) {
-          s.owned.push(api.makeItem(st.cats[s.owned.length % st.cats.length], s.owned.length, s.stage, s.owned.length));
-        }
-        api.renderStore();
-        api.ui();
-      }],
-      ["Reset save", () => {
-        localStorage.removeItem(api.SAVE);
-        api.setState(api.fresh());
-        api.setOffer([]);
-        api.closeChoice(false);
-        api.renderStore();
-        api.startStageChoice();
-      }],
+      ["Jump level 1", () => api.jump(1)],
+      ["Jump level 2", () => api.jump(2)],
+      ["Jump level 3", () => api.jump(3)],
+      ["Spawn influencer", () => { api.visit(); }],
+      ["Reset save", () => api.reset()],
       ["Turn tools off", () => { stop(); }],
     ];
     acts.forEach(([label, fn]) => {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = label;
-      b.addEventListener("click", () => { fn(); api.save(); api.ui(); api.sfx("coin"); });
+      b.addEventListener("click", async () => { await fn(); api.save(); api.ui(); api.sfx("coin"); });
       grid.appendChild(b);
     });
   }

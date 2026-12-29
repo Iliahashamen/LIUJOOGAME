@@ -4,25 +4,68 @@ import { describe, expect, it } from "vitest";
 const require = createRequire(import.meta.url);
 const L = require("../logic.js");
 
-describe("stage 1 pacing", () => {
-  it("lets Mom and Dad both reach the first prestige near 20 minutes", () => {
-    const mom = L.simulateStageFill({ boostId: "mom" });
-    const dad = L.simulateStageFill({ boostId: "dad" });
-    expect(mom.filled).toBe(true);
-    expect(dad.filled).toBe(true);
-    expect(mom.min).toBeGreaterThan(15);
-    expect(mom.min).toBeLessThan(30);
-    expect(dad.min).toBeGreaterThan(15);
-    expect(dad.min).toBeLessThan(30);
-    const gap = Math.abs(mom.min - dad.min) / Math.max(mom.min, dad.min);
-    expect(gap).toBeLessThan(0.25);
+function gap(a, b) {
+  return Math.abs(a - b) / Math.max(a, b);
+}
+
+describe("15-minute pacing", () => {
+  it("keeps Mom and Dad within about 5% on level 1", () => {
+    const mom = L.simulateStage({ boostId: "mom", stage: 1 });
+    const dad = L.simulateStage({ boostId: "dad", stage: 1 });
+    expect(L.STAGE_BOOSTS[1].map((b) => b.title)).toEqual(["$100 from Mom", "2 shirts from Dad"]);
+    expect(mom.ready).toBe(true);
+    expect(dad.ready).toBe(true);
+    expect(mom.min).toBeGreaterThan(3);
+    expect(mom.min).toBeLessThan(6);
+    expect(dad.min).toBeGreaterThan(3);
+    expect(dad.min).toBeLessThan(6);
+    expect(gap(mom.min, dad.min)).toBeLessThan(0.05);
+    expect(mom.swaps).toBeGreaterThan(0);
+    expect(dad.swaps).toBeGreaterThan(0);
+  });
+
+  it("keeps each later boost pair within about 5%", () => {
+    const loan = L.simulateStage({ boostId: "loan", stage: 2 });
+    const supplier = L.simulateStage({ boostId: "supplier", stage: 2 });
+    const shout = L.simulateStage({ boostId: "shout", stage: 3 });
+    const windowBoost = L.simulateStage({ boostId: "window", stage: 3 });
+    for (const run of [loan, supplier, shout, windowBoost]) expect(run.ready).toBe(true);
+    expect(loan.min).toBeGreaterThan(3.5);
+    expect(supplier.min).toBeLessThan(7);
+    expect(shout.min).toBeGreaterThan(4);
+    expect(windowBoost.min).toBeLessThan(8);
+    expect(gap(loan.min, supplier.min)).toBeLessThan(0.05);
+    expect(gap(shout.min, windowBoost.min)).toBeLessThan(0.05);
+    expect(loan.swaps).toBeGreaterThan(0);
+    expect(windowBoost.swaps).toBeGreaterThan(0);
+  });
+
+  it("finishes every boost path near 15 minutes", () => {
+    const paths = [
+      ["mom", "loan", "window"],
+      ["mom", "loan", "shout"],
+      ["mom", "supplier", "window"],
+      ["mom", "supplier", "shout"],
+      ["dad", "loan", "window"],
+      ["dad", "loan", "shout"],
+      ["dad", "supplier", "window"],
+      ["dad", "supplier", "shout"],
+    ];
+    for (const boosts of paths) {
+      const run = L.simulateRun({ boosts });
+      expect(run.ready).toBe(true);
+      expect(run.totalMin).toBeGreaterThan(12);
+      expect(run.totalMin).toBeLessThan(18);
+    }
+    const typical = L.simulateRun();
+    expect(L.CONFIG.catCdMs).toBeLessThan(typical.levels[0].sec * 1000);
+    expect(L.CONFIG.infWaitMs[0]).toBeLessThan(typical.levels[0].sec * 1000);
   });
 
   it("makes a starred replay clearly faster", () => {
-    const first = L.simulateStageFill({ boostId: "mom", stars: 0 });
-    const replay = L.simulateStageFill({ boostId: "mom", stars: 8 });
-    expect(replay.filled).toBe(true);
-    expect(replay.min).toBeLessThan(first.min * 0.7);
-    expect(replay.min).toBeLessThan(14);
+    const first = L.simulateStage({ boostId: "mom", stars: 0, stage: 1 });
+    const replay = L.simulateStage({ boostId: "mom", stars: 8, stage: 1 });
+    expect(replay.ready).toBe(true);
+    expect(replay.min).toBeLessThan(first.min * 0.85);
   });
 });
