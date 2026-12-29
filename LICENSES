@@ -1,0 +1,23 @@
+LIUU JOO licenses
+================
+
+Audio
+-----
+All background music and sound effects are original works generated at runtime
+with the Web Audio API (oscillators, gains, and simple envelopes).
+No audio files, samples, or third-party recordings are used.
+License: original work of this project. Not CC-BY. Not a stock or “royalty-free” library.
+
+Art
+---
+The store, clothing, customers, and UI are drawn with Canvas, CSS, and inline SVG.
+No image files, sprite sheets, or third-party art packs are used.
+License: original work of this project.
+
+Fonts
+-----
+The game uses system fonts only (no downloaded webfonts).
+
+Third-party assets
+------------------
+None. There are no copyrighted, CC-BY, or attribution-required assets in this repository.
