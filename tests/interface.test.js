@@ -30,6 +30,13 @@ describe("interface kit", () => {
     expect(audio).not.toMatch(/\.mp3|\.ogg|\.wav/);
   });
 
+  it("builds jump buttons from the registered level list", () => {
+    const kit = read("shelf-n4.js");
+    expect(kit).toMatch(/Jump level " \+ level\.id/);
+    expect(kit).toMatch(/LIUULogic && window\.LIUULogic\.STAGES/);
+    expect(kit).toMatch(/LIUULevels && window\.LIUULevels\.LEVELS/);
+  });
+
   it("keeps marketplace cards as text and exposes room insets", () => {
     const ui = read("ui.js");
     expect(ui).toMatch(/function insets\(/);
