@@ -15,12 +15,13 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   let settings = readSettings();
-  let state = readSave() || L.fresh();
+  let saved = readSave();
+  let state = saved || L.fresh();
   let offers = [];
   let view = null;
   let sale = null; // a confirmed store sale, waiting for act.next()
   let visit = null; // { id, phase, t, left }
-  let last = Date.now(), unsaved = 0, clock = 0, drawn = -1;
+  let last = Date.now(), unsaved = 0, clock = 0, drawn = -1, entered = false;
 
   // ---------------------------------------------------------------- storage
 
@@ -35,9 +36,14 @@
     } catch { return null; }
   }
   function save() {
+    if (!entered) return;
     state.last = Date.now();
     unsaved = 0;
     try { localStorage.setItem(SAVE, JSON.stringify(state)); } catch {}
+  }
+  function wipeSave() {
+    try { localStorage.removeItem(SAVE); } catch {}
+    saved = null;
   }
   function applySettings() {
     document.documentElement.style.setProperty("--bri", String(settings.bright / 100));
@@ -189,6 +195,13 @@
       applySettings();
       showLevel();
       return true;
+    },
+    async newGame() {
+      wipeSave();
+      await roomReady(1);
+      state = L.fresh();
+      sale = visit = null;
+      showLevel();
     },
   };
 
@@ -462,6 +475,41 @@
     sale = visit = null;
     showLevel();
   }
+  function showTitle() {
+    const boot = $("boot"), hasSave = !!saved;
+    boot.classList.add("ready");
+    boot.setAttribute("role", "dialog");
+    boot.setAttribute("aria-label", "LIUU JOO");
+    $("bootWait").hidden = true;
+    $("titleActions").hidden = false;
+    $("continueBtn").hidden = !hasSave;
+    $("newGameBtn").hidden = !hasSave;
+    $("playBtn").hidden = hasSave;
+  }
+  function chooseTitle() {
+    return new Promise((resolve) => {
+      const finish = (choice) => {
+        $("continueBtn").onclick = $("newGameBtn").onclick = $("playBtn").onclick = null;
+        resolve(choice);
+      };
+      $("continueBtn").onclick = () => { window.LIUU.sfx("click"); finish("continue"); };
+      $("playBtn").onclick = () => { window.LIUU.sfx("click"); finish("play"); };
+      $("newGameBtn").onclick = async () => {
+        window.LIUU.sfx("click");
+        if (await Ui.confirmNewGame()) finish("new");
+      };
+    });
+  }
+  async function enterPlay(fromSave) {
+    entered = true;
+    if (fromSave) L.applyOffline(state);
+    if (!state.owned.length && state.money < 1) state.money = L.STAGES[state.stage - 1].grant;
+    if (!state.infDueAt) L.scheduleVisit(state);
+    $("boot").hidden = true;
+    $("app").hidden = false;
+    showLevel();
+    if ((state.pendingOffline || 0) >= 0.05) emit("away");
+  }
   async function loadKit(token) {
     if (!token) return;
     try {
@@ -494,18 +542,21 @@
   async function boot() {
     const gate = resolveGate();
     applySettings();
-    L.applyOffline(state);
-    if (!state.owned.length && state.money < 1) state.money = L.STAGES[state.stage - 1].grant;
-    if (!state.infDueAt) L.scheduleVisit(state);
     Ui.init();
     if (Ui.fx) window.LIUU.fx = Ui.fx;
     Storage.init();
     Actors.init();
+    window.addEventListener("pointerdown", () => Audio.start(), { once: true });
     await roomReady(state.stage);
-    $("boot").hidden = true;
-    $("app").hidden = false;
-    showLevel();
-    if ((state.pendingOffline || 0) >= 0.05) emit("away");
+    showTitle();
+    const choice = await chooseTitle();
+    if (choice === "new") {
+      wipeSave();
+      state = L.fresh();
+      sale = visit = null;
+      await roomReady(1);
+    }
+    await enterPlay(choice === "continue");
     last = Date.now();
     requestAnimationFrame(frame);
 
@@ -522,7 +573,6 @@
       if (sale) paintNext();
     }).observe(back);
     calm.addEventListener("change", later);
-    window.addEventListener("pointerdown", () => Audio.start(), { once: true });
     window.addEventListener("pagehide", save);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) save();

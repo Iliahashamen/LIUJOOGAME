@@ -24,9 +24,17 @@ export async function seed(page, extra = {}) {
   });
 }
 
+export async function enterFromTitle(page) {
+  await expect(page.locator("#titleActions")).toBeVisible();
+  const cont = page.locator("#continueBtn");
+  if (await cont.isVisible()) await cont.click();
+  else await page.locator("#playBtn").click();
+}
+
 export async function boot(page, path = "/") {
   await page.clock.install();
   await page.goto(path);
+  await enterFromTitle(page);
   await expect(page.locator("#boot")).toBeHidden();
   await expect(page.locator("#app")).toBeVisible();
 }

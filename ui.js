@@ -338,6 +338,23 @@
     $("saveStr").value = L.encodeSave(G.state);
     open("settingsModal");
   }
+  function confirmNewGame() {
+    return new Promise((resolve) => {
+      const modal = $("newGameModal"), yes = $("newGameYes"), no = $("newGameNo");
+      const finish = (ok) => {
+        yes.onclick = no.onclick = modal.onclick = null;
+        removeEventListener("keydown", onKey);
+        close("newGameModal");
+        resolve(ok);
+      };
+      const onKey = (e) => { if (e.key === "Escape") finish(false); };
+      yes.onclick = () => { G.sfx("click"); finish(true); };
+      no.onclick = () => { G.sfx("click"); finish(false); };
+      modal.onclick = (e) => { if (e.target === modal) finish(false); };
+      addEventListener("keydown", onKey);
+      open("newGameModal");
+    });
+  }
 
   // ---------------------------------------------------------------- top bar, bottom bar and tips
 
@@ -480,6 +497,12 @@
       if (ok) close("settingsModal");
       toast(ok ? "Save imported" : "That save string did not work");
     });
+    click("newGameSettingsBtn", async () => {
+      G.sfx("click");
+      if (!(await confirmNewGame())) return;
+      close("settingsModal");
+      await G.act.newGame();
+    });
     click("welcomeOk", () => {
       const p = middle($("welcomeCash"));
       close("welcomeModal");
@@ -570,6 +593,7 @@
 
   window.LIUUUi = {
     fx, refresh, frame, insets, goal,
+    confirmNewGame,
     init() { G = window.LIUU; L = G.L; prepare(); bind(); listen(); },
   };
 })();

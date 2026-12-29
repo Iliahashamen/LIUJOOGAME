@@ -11,6 +11,7 @@ describe("interface kit", () => {
       "brandBtn", "stageNum", "stageName", "goalChip", "nextGoal", "dock", "tapSell", "choiceBadge", "pickLabel",
       "sellBtn", "storeWorth", "choiceModal", "upgradeModal", "settingsModal", "albumModal", "welcomeModal",
       "postModal", "sellModal", "celeModal", "saleList", "sellWhole", "toast", "tut", "slotRow",
+      "titleActions", "continueBtn", "newGameBtn", "playBtn", "newGameSettingsBtn", "newGameModal", "newGameAsk",
     ]) expect(html).toContain(`id="${id}"`);
   });
 
