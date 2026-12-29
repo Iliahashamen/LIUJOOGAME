@@ -804,10 +804,13 @@
     ink: INK, h: 452, minW: 345,
     layout(W, H, bleed) {
       const wide = W >= 600, ex = Math.max(0, H - 452), cx = W / 2;
-      const F = 292 + ex * 0.58, back = F + 12, front = H - 6, mid = back + (front - back) * 0.51;
+      // Short phones drop the floor line so the sign can sit under the chandelier and clear the side tags.
+      const short = W < 600 && ex < 40;
+      const F = (short ? 324 : 292) + ex * 0.58, back = F + 12, front = H - 6, mid = back + (front - back) * 0.51;
       const v = { W, H, F, ex, wide, back, mid, front, vp: { x: cx, y: F - 178 }, bleed: bleed || { t: 80, b: 120, l: 0, r: 0 } };
       const pw = wide ? lerp(290, 360, (W - 600) / 300) : Math.min(W - 40, 340), ph = pw * 0.44;
-      const py = wide ? 4 : 2 + ex * 0.42;
+      // The shortest phone has no spare wall, so the sign drops to leave the chandelier in view.
+      const py = wide ? 4 : short ? 42 : 2 + ex * 0.42;
       v.sign = { x: cx - pw / 2, y: py, w: pw, h: ph };
       // wide rooms spread out instead of stretching anything
       const s = (W - 600) / 304, g = W > 904 ? 1 + Math.min(0.32, ((W - 904) / 904) * 0.8) : 1;
@@ -820,8 +823,8 @@
         bags: { x: cx - nw / 2, y: ny, w: nw, h: nh, bx: cx, by: ny + nh + 12 },
         shirts: spot(wide ? cx - at(190, 250) : xl, back, wide ? 118 : 100, rh, rh - 6),
         jeans: spot(wide ? cx + at(190, 250) : xr, back, wide ? 110 : 98, sh, sh - 12),
-        underwear: spot(wide ? cx - at(245, 362) : xl - 2, mid, 100, 100, 32),
-        jewelry: spot(wide ? cx + at(245, 362) : xr + 2, mid + 2, 100, 104, 17),
+        underwear: spot(wide ? cx - at(245, 362) : xl - 2, mid, 100, 100, 11),
+        jewelry: spot(wide ? cx + at(245, 362) : xr + 2, mid + 2, 100, 104, 8),
         socks: spot(wide ? cx - at(150, 208) : xl, front, 88, 84, 21),
         earrings: spot(wide ? cx + at(150, 206) : xr + 2, front, 82, 118, 15),
       };
@@ -834,7 +837,7 @@
       v.film = { x: cx + (wide ? 62 : 24), y: lerp(v.lane.y0, v.lane.y1, 0.4) };
       v.door = { x: W + 30, y: v.lane.y1 };
       // big pieces only where a wide room has space for them
-      v.lamps = wide ? (W > 760 ? [-1, 1].map((k) => ({ x: cx + k * (pw / 2 + 58 * g), y: -8, s: 0.74 })) : []) : [{ x: cx, y: ex > 60 ? 0 : -86, s: ex > 60 ? 0.6 : 0.74 }];
+      v.lamps = wide ? (W > 760 ? [-1, 1].map((k) => ({ x: cx + k * (pw / 2 + 58 * g), y: -8, s: 0.74 })) : []) : [{ x: cx, y: short ? 0 : ex > 60 ? 0 : -86, s: short ? 0.4 : ex > 60 ? 0.6 : 0.74 }];
       const bays = wide ? [-1, 1].map((k) => ({ x: cx + k * at(262, 382), w: 84 })) : [{ x: 12, w: 70 }, { x: W - 12, w: 70 }];
       if (W > 1160) [-1, 1].forEach((k) => bays.push({ x: cx + k * (at(262, 382) + 175), w: 84 }));
       v.bays = bays;
@@ -871,6 +874,7 @@
         if (W > 800) { add(vp.x - 140 * u, v.F + 34, 74, 152, gown, 50, 7, 0.96); add(vp.x + 146 * u, v.F + 22, 74, 172, mirror, 62, 6, 0.86); }
         if (W > 720) { add(vp.x + 116 * u, mid + 4, 84, 44, pouf, 74, 9); add(vp.x - 98 * u, mid - 8, 50, 60, (p) => shopper(p, 32, 38, "#fff0ec", "#d8315f"), 38, 6); }
       } else if (v.ex > 60) { add(vp.x - 50, back + 10, 74, 152, gown, 50, 7, 0.62); add(vp.x + 50, back + 8, 74, 172, mirror, 62, 6, 0.56); }
+      else if (!wide) add(vp.x, v.mid - 8, 74, 152, gown, 46, 7, 0.4);
       return out;
     },
     // Cropped pieces close to the player, softer and darker than the room behind them.
