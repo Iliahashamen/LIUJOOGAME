@@ -1404,7 +1404,7 @@
     drawPhone(ctx);
     if (tappable(visit) && visit.a.alpha === 1) {
       const p = place(visit.a, sp);
-      drawSign(ctx, "visitor", p.x, p.y - 37 * p.s, visit.waited / 1000 - 0.3, patience());
+      drawSign(ctx, "visitor", p.x, p.y - 43 * p.s, visit.waited / 1000 - 0.3, patience());
     }
     drawBits(ctx);
   }
