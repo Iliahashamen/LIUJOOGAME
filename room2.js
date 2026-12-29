@@ -317,14 +317,14 @@
     p.oval(0, 0, s * 0.32, s * 0.32, eye, null, alpha(dark(col, 0.6), 0.7), s * 0.1);
   }
 
-  // Price tag with the text centred inside it. Hangs from its hole at 0,0.
-  function tag(p, text, rot) {
-    const w = 11 + text.length * 5.2;
+  // Blank swing tag. Shop prices change with the till, so the paper stays unmarked.
+  function tag(p, rot) {
+    const w = 16;
     p.at(0, 0, 1, () => {
       p.line("M0 -6C2 -4 2 -2 0 0", "#8a6a44", 0.9);
       p.shape(`M${-w / 2} 5L${-w / 2 + 5} 0L${w / 2 - 5} 0L${w / 2} 5L${w / 2} 17L${-w / 2} 17Z`, "#fff6da", () => p.rect(-w / 2, 15, w, 3, "#e9b04e"), "#8a5a34", 1.2);
       p.oval(0, 3, 1.2, 1.2, "#8a5a34", null, 0);
-      p.letters(text, 0, 13.2, 7.4, "#b0353f", 1.8);
+      p.at(0, 11.2, 0.2, () => p.at(-72, -24, 1, () => p.fill(LOGO.heart, "#d45a62")));
     }, rot || 0);
   }
 
@@ -345,7 +345,7 @@
     }
     p.box(12, -47, 30, 13, 3, p.metal(12, 0, 42, 0, "gold"), null, "#5a3416", 1.5);
     p.box(15, -44.5, 24, 8, 1.2, "#26383a", () => p.rect(15, -44.5, 24, 3, "rgba(255,255,255,.16)"), "#5a3416", 1);
-    p.letters("$12", 27, -37.8, 5.8, "#a8f0c8", 1.5);
+    p.line("M19 -37.8L35 -37.8", "#a8f0c8", 1.4);
     p.line("M49 -20L55 -20L55 -27", "#5a3416", 3.4);
     p.line("M49 -20L55 -20L55 -27", "#e9b85a", 1.8);
     p.oval(55, -28, 2.6, 2.6, "#dc4440", null, "#5c1a1c", 1);
@@ -384,7 +384,7 @@
     p.wood(x, y - bh, w, bh, 2, OAK, 23);
     p.box(x + 4, y - bh + 4, w - 8, bh - 9, 2, null, null, "rgba(255,228,170,.5)", 1);
     p.rect(x + 1, y - 7, w - 2, 7, p.lin(0, y - 7, 0, y, "rgba(80,30,10,0)", "rgba(80,30,10,.45)"));
-    p.at(xr - 4, bar + 6, 0.9, () => tag(p, "$8", 0.08));
+    p.at(xr - 4, bar + 6, 0.9, () => tag(p, 0.08));
   }
 
   const BLUES = ["#3f6fb4", "#2c4c82", "#6c9ad6", "#4a80c4", "#223c6a", "#8db4e2"];
@@ -439,7 +439,7 @@
     p.wood(x - 3, y - h - 2, w + 6, 11, 2.5, "#c5803f", 58);
     p.line(`M${x} ${y - h - 0.8}L${x + w} ${y - h - 0.8}`, "rgba(255,240,200,.8)", 1.2);
     p.rect(x + 1, y - 7, w - 2, 7, p.lin(0, y - 7, 0, y, "rgba(60,20,8,0)", "rgba(60,20,8,.5)"));
-    p.at(l + W * 0.5, t + (b - t) / o.rows - 3, 0.92, () => tag(p, "$12", -0.05));
+    p.at(l + W * 0.5, t + (b - t) / o.rows - 3, 0.92, () => tag(p, -0.05));
     o.top.forEach(([k, q]) => p.at(x + w * q, y - h - 5, 1, () => (k === "hat" ? hat(p) : k === "cap" ? cap(p) : p.at(-14, 0, 1, () => denim(p, 32, 2, 0)))));
   }
   function hat(p) {
@@ -485,7 +485,7 @@
     // on top, set back
     const [tx, ty] = back(v, (1 + f) / 2, x + w * 0.22, t);
     if (o.flowers) p.at(tx - 9, ty + 1, 0.5, () => pot(p, "pink", 8));
-    p.at(x + w * 0.76, ty + (v.wide ? 2 : 8), 0.8, () => { p.line("M0 0L0 -12", "#8a5a34", 2); p.box(-13, -24, 26, 14, 2, "#fffaf0", null, "#7c2b40", 1.4); p.letters("$6", 0, -13.400, 8, "#c8354a", 1.8); });
+    p.at(x + w * 0.76, ty + (v.wide ? 2 : 8), 0.8, () => { p.line("M0 0L0 -12", "#8a5a34", 2); p.box(-13, -24, 26, 14, 2, "#fffaf0", null, "#7c2b40", 1.4); p.at(0, -16.2, 0.22, () => p.at(-72, -24, 1, () => p.fill(LOGO.heart, "#d45a62"))); });
   }
 
   const SOCKS = [["#ee5566", "#fff0dc"], ["#3f8fd0", "#f7d25c"], ["#f7bd3b", "#e0483f"], ["#5cb894", "#fff3da"], ["#a98be0", "#fff3da"], ["#fff3da", "#3f8fd0"], ["#f58d58", "#fff3da"]];
@@ -519,7 +519,7 @@
     [x, x + w - 9].forEach((q, i) => { p.wood(q, t - 2, 9, h + 2, 1, "#c98a42", 96 + i, true); for (let k = 0; k < 3; k++) p.oval(q + 4.500, t + (k + 0.5) * sh, 1.2, 1.2, "#5d4636", null, 0); });
     p.line(`M${x + 1} ${t - 0.800}L${x + w - 1} ${t - 0.800}`, "rgba(255,246,210,.85)", 1.3);
     [[x + 8, "#a98be0", "#fff3da", "stripe"], [x + w - 17, "#5cb894", "#fff3da", "dots"]].forEach(([q, c, e, k]) => p.at(q, t - 3, 0.72, () => { p.fill("M-5 2L9 3L20 34L4 36Z", "rgba(60,20,20,.3)"); sock(p, c, e, k); }));
-    p.at(x + w * 0.46, a[1] - (v.wide ? 12 : 5), 0.8, () => { p.line("M0 8L0 -12", "#8a5a34", 2.2); p.box(-13, -25, 26, 15, 2, "#fffaf0", null, "#8a4a20", 1.4); p.letters("$4", 0, -13.600, 8, "#c8354a", 1.8); }, -0.05);
+    p.at(x + w * 0.46, a[1] - (v.wide ? 12 : 5), 0.8, () => { p.line("M0 8L0 -12", "#8a5a34", 2.2); p.box(-13, -25, 26, 15, 2, "#fffaf0", null, "#8a4a20", 1.4); p.at(0, -16.4, 0.22, () => p.at(-72, -24, 1, () => p.fill(LOGO.heart, "#d45a62"))); }, -0.05);
   }
 
   // Shop counter with a thick top, and the till standing back on it.
@@ -584,9 +584,8 @@
     p.shape("M13.500 -76.500L48.500 -76.500L52.500 -15.500L9.500 -15.500Z", "#2f4a46", () => p.specks(8, -78, 46, 64, 70, ["rgba(255,255,255,.08)"], 2.4, 3), "#4a2413", 1.2);
     p.letters("TODAY", 31, -64, 7.4, "#ffe08a", 1.4);
     p.line("M17 -60.500L45 -60.500", "rgba(255,255,255,.6)", 0.9);
-    [["SOCKS", "$4", -50], ["TEES", "$8", -40.5], ["JEANS", "$12", -31]].forEach(([a, b, y]) => {
-      p.letters(a, 15.4, y, 5, "#f4f7f2", 1.3, "left");
-      p.letters(b, b.length > 2 ? 44 : 45.500, y, 5, "#ffb8a6", 1.3);
+    [["SOCKS", -50], ["SHIRTS", -40.5], ["JEANS", -31]].forEach(([a, y]) => {
+      p.letters(a, 31, y, 5, "#f4f7f2", 1.3);
     });
     p.at(31, -22, 0.3, () => p.at(-72, -24, 1, () => p.fill(LOGO.heart, "#f08a8a")));
   }
@@ -640,6 +639,28 @@
       p.shape("M0 -16L44 -16L39 10L5 10Z", "#d6a35e", () => { for (let y = -16, j = 0; y < 11; y += 4.8, j++) for (let x = -3 + (j % 2) * 4; x < 46; x += 8) p.box(x, y, 7.2, 4.1, 1.6, j % 2 ? "#c98f4a" : "#e2b472", null, "rgba(110,64,26,.55)", 0.7); p.shade(0, -4, 46, 15, "b", "#4a2110", 0.36); }, "#6d4220", 1.7);
     });
   }
+  // Low basket of folded scarves, about 46 wide. Sits on the side floor of a wide stall.
+  function basket(p) {
+    p.ground(23, 1, 30, 5.5, 0.46);
+    p.shape("M3 -10L43 -10L39 0L7 0Z", p.lin(0, -10, 0, 0, "#e0a656", "#c9843e", "#a86830"), () => {
+      for (let y = -8; y < -1; y += 2.6) p.line(`M6 ${y}L40 ${y}`, "rgba(90,40,16,.32)", 0.8);
+      p.shade(4, -10, 40, 10, "b", "#4a2110", 0.28);
+    }, "#6d3a18", 1.5);
+    p.oval(23, -12, 20, 6.2, p.lin(0, -18, 0, -6, "#f0c878", "#d9a04e"), null, "#6d3a18", 1.3);
+    p.box(9, -24, 28, 11, 2, p.lin(0, -24, 0, -13, "#ffb0b4", "#f28c96"), null, "#7c2b40", 1.1);
+    p.box(12, -31, 22, 9, 2, p.lin(0, -31, 0, -22, "#9fd0f0", "#6fb4e4"), null, "#2a4a78", 1.1);
+    p.line("M14 -27L32 -27", "rgba(255,255,255,.45)", 0.8);
+  }
+  // Wall basket of flowers, hung from a short cord. About 36 wide.
+  function hangBasket(p) {
+    p.line("M0 -28L0 -8", "#8a5a34", 1.3);
+    p.oval(0, -30, 2.2, 2.2, "#e9b85a", null, "#5a3416", 1);
+    p.shape("M-16 -8C-14 6 14 6 16 -8L12 -2L-12 -2Z", "#c9843e", () => p.line("M-12 -4L12 -4", "rgba(90,40,16,.35)", 0.8), "#6d3a18", 1.3);
+    p.at(-8, -10, 0.42, () => bloom(p, 7, "pink"));
+    p.at(7, -12, 0.4, () => bloom(p, 7, "sun"));
+    p.at(0, -8, 0.36, () => bloom(p, 6, "lav"));
+  }
+
   // Bolts of cloth standing in a crate, about 74 wide.
   function bolts(p) {
     [[8, 58, "#e8504c", "dots"], [23, 68, "#f7bd3b", "stripe"], [38, 54, "#4aa79f", "check"], [52, 64, "#f58fae", "dots"], [65, 50, "#3f8fd0", "stripe"]].forEach(([x, h, c, k]) => {
@@ -700,6 +721,14 @@
       // Low enough that the counters never hide the cat; the right end of the lane stops short of the sock bin.
       v.lane = { x0: wide ? 70 : 44, x1: o.bin.x - (wide ? 6 : 8), y0: fy + (wide ? 20 : 35), y1: H - 5 };
       v.home = { x: W * (wide ? 0.47 : 0.5), y: Math.min(H - 10, fy + (wide ? 22 : 36)) };
+      // Open floor in the aisle between the underwear chest and the sock bin.
+      // The sprite sits off the foot, and a visitor walking in from the door faces left,
+      // so the spot stays inside that gap and clear of both counters.
+      const aisle = (o.chest.x + o.chest.w + o.bin.x) / 2;
+      v.film = {
+        x: Math.min(v.lane.x1 - 18, Math.max(v.lane.x0 + 28, aisle + (wide ? 70 : 4))),
+        y: Math.min(v.lane.y1 - 2, Math.max(v.lane.y0 + 2, v.home.y + (wide ? 8 : 3))),
+      };
       v.door = { x: W + 40, y: v.lane.y0 + 3 };
       v.garland = garland(v);
       return v;
@@ -715,6 +744,10 @@
       [["rail", 24], ["cabinet", 27], ["counter", 30], ["chest", 28], ["bin", 32]].forEach(([k, d]) => shadow(p, v, o[k].x, o[k].y, o[k].w, d, 0.62));
       p.at(o.counter.x + o.counter.w / 2, o.counter.y + 6, [1, 0.2], () => p.glow(0, 0, o.counter.w * 0.6, "#ff9f45", 0.5));
       if (wide) p.at(38, 122, 1, () => ledge(p, 136));
+      if (wide && v.W >= 840) {
+        p.at(16, 188, 0.92, () => hangBasket(p));
+        p.at(v.wallR - 28, 196, 0.86, () => hangBasket(p));
+      }
       awning(p, v);
       hangSign(p, v);
       A.vignette(p, v.W, v.H, "#3a1440", 0.2);
@@ -734,6 +767,10 @@
         put(W - 144, F + 42, 134, 86, 1, bike);
         put(o.counter.x - 66, F + 40, 62, 82, 0.95, chalkboard);
         put(o.counter.x + o.counter.w - 8, F + 40, 36, 66, 0.86, (p) => pot(p, "sun", 4));
+        if (W >= 840) {
+          put(28, o.chest.y - 6, 48, 36, 0.92, basket);
+          put(o.bin.x + o.bin.w + 8, o.bin.y - 2, 40, 58, 0.78, (p) => pot(p, "lav", 3));
+        }
       }
       return list;
     },
