@@ -55,11 +55,11 @@
   };
 
   const STAGES = [
-    { id: 1, name: "Broken bedroom", cats: ["socks", "shirts"], fill: 26, grant: 8, base: 0.09, growth: 1.21, scale: 1.1 },
+    { id: 1, name: "Broken bedroom", cats: ["socks", "shirts"], fill: 26, grant: 8, base: 0.52, growth: 1.2, scale: 1.8 },
     { id: 2, name: "Corner stall", cats: ["socks", "shirts", "jeans"], fill: 26, grant: 14, base: 0.18, growth: 1.21, scale: 1.7 },
-    { id: 3, name: "Neighborhood shop", cats: ["socks", "shirts", "jeans", "underwear"], fill: 27, grant: 22, base: 0.28, growth: 1.22, scale: 2.0 },
+    { id: 3, name: "Neighborhood shop", cats: ["socks", "shirts", "jeans", "underwear"], fill: 27, grant: 22, base: 0.28, growth: 1.22, scale: 2.25 },
     { id: 4, name: "Charm counter", cats: ["socks", "shirts", "jeans", "underwear", "earrings"], fill: 27, grant: 32, base: 0.4, growth: 1.22, scale: 2.8 },
-    { id: 5, name: "Street boutique", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry"], fill: 28, grant: 46, base: 0.55, growth: 1.21, scale: 2.5 },
+    { id: 5, name: "Street boutique", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry"], fill: 28, grant: 46, base: 0.55, growth: 1.21, scale: 2.75 },
     { id: 6, name: "Atelier", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets"], fill: 28, grant: 64, base: 0.72, growth: 1.19, scale: 7.0 },
     { id: 7, name: "Mall store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses"], fill: 29, grant: 88, base: 0.92, growth: 1.22, scale: 5.0 },
     { id: 8, name: "Mall promenade", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags"], fill: 29, grant: 118, base: 1.15, growth: 1.2, scale: 7.0 },
@@ -98,7 +98,7 @@
 
   const STAGE_BOOSTS = {
     1: [
-      { id: "mom", title: "$36 from Mom", flavor: "A warm envelope for the new shop.", kind: "cash", cash: 36, icon: "💌" },
+      { id: "mom", title: "$100 from Mom", flavor: "A warm envelope for the new shop.", kind: "cash", cash: 100, icon: "💌" },
       { id: "dad", title: "2 shirts from Dad", flavor: "He folded them himself. Twice.", kind: "shirts", icon: "👕" },
     ],
     2: [
@@ -421,8 +421,8 @@
     const a = pool[0];
     let b = pool.find((x) => x.cat !== a.cat || x.boost !== a.boost) || pool[1];
     if (a.boost === b.boost) b = pool.find((x) => x.boost !== a.boost) || b;
-    if (state.money < Math.min(a.cost, b.cost) && income() * 12 < Math.min(a.cost, b.cost)) {
-      a.cost = Math.max(4, Math.round(state.money + income() * 6));
+    if (state.money < Math.min(a.cost, b.cost) && income() * 180 < Math.min(a.cost, b.cost)) {
+      a.cost = Math.max(4, Math.round(state.money + income() * 90));
     }
     offer = [a, b];
     renderOffer();
@@ -432,12 +432,12 @@
   function giftShirt(name, hue, n) {
     return {
       id: "dad-shirt-" + n, cat: "shirts", name, boost: "flat", rarity: 1,
-      val: 0.16, cost: 0, hue,
+      val: 0.20, cost: 0, hue,
     };
   }
   function boostEffect(b) {
     if (b.kind === "cash") return "Instant +" + fmt(b.cash);
-    if (b.kind === "shirts") return "Adds 2 shirts, about +$0.32/s";
+    if (b.kind === "shirts") return "Adds 2 shirts, about +" + fmt(0.40) + "/s";
     if (b.kind === "discount") return "Items cost " + Math.round(b.discount * 100) + "% less this stage";
     if (b.kind === "customers") return "More customers ×" + b.customers;
     if (b.kind === "flat") return "+" + fmt(b.flat).slice(1) + "/s this stage";
