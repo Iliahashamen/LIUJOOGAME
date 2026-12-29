@@ -1,4 +1,4 @@
-const CACHE = "liuuj-oo-v22";
+const CACHE = "liuuj-oo-v24";
 const ASSETS = ["./", "./index.html", "./game.css", "./logic.js", "./game.js", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {

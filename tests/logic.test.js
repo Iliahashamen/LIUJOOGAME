@@ -35,7 +35,7 @@ describe("catalog and config", () => {
     expect(L.itemIncome(item)).toBe(item.income);
     expect(L.itemValue(item)).toBe(item.value);
     expect(L.normalizeItem({ cat: "socks", val: 0.1 }).income).toBeGreaterThan(0);
-    expect(L.giftShirt("Dad shirt", 20, 1).income).toBe(0.17);
+    expect(L.giftShirt("Dad shirt", 20, 1).income).toBe(0.32);
   });
 
   it("lists only offers the current level can place", () => {
@@ -99,9 +99,9 @@ describe("economy math", () => {
 
   it("applies supplier discount to item cost", () => {
     const full = L.itemCost("socks", 0, 2, 0);
-    const discounted = L.itemCost("socks", 0, 2, 0.16);
+    const discounted = L.itemCost("socks", 0, 2, 0.44);
     expect(discounted).toBeLessThan(full);
-    expect(discounted).toBe(Math.max(3, Math.round(full * 0.84)));
+    expect(discounted).toBe(Math.max(3, Math.round(full * 0.56)));
   });
 
   it("adds item income into the store rate", () => {
@@ -307,7 +307,7 @@ describe("stage-start boosts", () => {
     L.applyStageBoost(dad, L.STAGE_BOOSTS[1][1]);
     expect(dad.money).toBe(8);
     expect(dad.owned).toHaveLength(2);
-    expect(dad.owned.every((it) => it.cat === "shirts" && it.income === 0.17)).toBe(true);
+    expect(dad.owned.every((it) => it.cat === "shirts" && it.income === 0.32)).toBe(true);
     expect(L.income(dad)).toBeGreaterThan(L.income(mom));
   });
 

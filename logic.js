@@ -64,10 +64,10 @@
     ],
     2: [
       { id: "loan", title: "Aunt's small loan", flavor: "Pay her back in smiles, mostly.", kind: "cash", cash: 48 },
-      { id: "supplier", title: "Supplier discount", flavor: "Boxes arrive a little cheaper.", kind: "discount", discount: 0.16 },
+      { id: "supplier", title: "Supplier discount", flavor: "Boxes arrive a little cheaper.", kind: "discount", discount: 0.44 },
     ],
     3: [
-      { id: "shout", title: "Influencer shout-out", flavor: "One cute post, more footsteps.", kind: "customers", customers: 1.18, catReward: 1.2 },
+      { id: "shout", title: "Influencer shout-out", flavor: "One cute post, more footsteps.", kind: "customers", customers: 1.32, catReward: 1.2 },
       { id: "window", title: "Window display", flavor: "The street can see the new looks.", kind: "flat", flat: 0.55, catCd: 0.9 },
     ],
   };
@@ -401,13 +401,13 @@
   function giftShirt(name, hue, n) {
     return {
       id: "dad-shirt-" + n, cat: "shirts", name, rarity: 1,
-      cost: 0, value: 28, income: 0.17, hue, level: 1,
+      cost: 0, value: 28, income: 0.32, hue, level: 1,
     };
   }
 
   function boostEffect(b) {
     if (b.kind === "cash") return "Instant +" + fmt(b.cash);
-    if (b.kind === "shirts") return "Adds 2 shirts, about +" + fmt(0.34) + "/s";
+    if (b.kind === "shirts") return "Adds 2 shirts, about +" + fmt(0.64) + "/s";
     if (b.kind === "discount") return "Items cost " + Math.round(b.discount * 100) + "% less this stage";
     if (b.kind === "customers") return "More customers ×" + b.customers;
     if (b.kind === "flat") return "+" + fmt(b.flat).slice(1) + "/s this stage";
