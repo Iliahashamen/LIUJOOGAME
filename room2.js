@@ -1,92 +1,246 @@
-// Level 2: a market stall on a sunny corner. Painted planks, striped awning, proper stock.
+// Level 2: a market stall on a sunny corner, seen from under its own awning.
+// The room has one vanishing point (v.cx, v.vy); boxes, paving and awning all follow it.
 (function (A) {
   "use strict";
-  const { TAU, rng, mix, dark, light, alpha, LOGO, stack, shoe, hang, spread } = A;
-  const TEAL = "#4c9892", OAK = "#c5803f", HONEY = "#dba258";
-  const RED = "#d6433f", CREAM = "#fff1d6";
-  const FLAGS = ["#f2b93b", "#fff1d6", "#d6433f", "#6cb7c9", "#f08a5a"];
+  const { TAU, rng, mix, dark, light, alpha, LOGO, wear, sock, shoe } = A;
+  const TEAL = "#3f9a94", OAK = "#c5803f", HONEY = "#e0a656";
+  const RED = "#dc4440", CREAM = "#fff1d6";
+  const FLAGS = ["#f7bd3b", "#fff1d6", "#e8504c", "#5fb9d6", "#f58d58"];
+  // Drawn every frame, so these paths are built once.
+  const [FLAG, FLAG_SHADE, FLAG_HEM, FLAG_CAST] = ["M-7 0L7 0C5.500 5.500 3 11 0 15.500C-3 11 -5.500 5.500 -7 0Z", "M0 0L7 0C5.500 5.500 3 11 0 15.500Z", "M-5.500 2.200L5.500 2.200", "M-5.800 3L8.200 3L3.400 18Z"].map((d) => new Path2D(d));
+  const PLAQUE = "M-20 -30L148 -30C160 -30 164 -40 172 -52C184 -70 236 -70 248 -52C256 -40 260 -30 272 -30L440 -30C440 -12 452 0 470 0L470 124C452 124 440 138 440 156L-20 156C-20 138 -32 124 -50 124L-50 0C-32 0 -20 -12 -20 -30Z";
+  const poly = (...pts) => "M" + pts.map((q) => q[0] + " " + q[1]).join("L") + "Z";
+  const edges = (v) => { const b = v.bleed; return { x0: -b.l - 2, x1: v.W + b.r + 2, y0: -b.t - 2, y1: v.H + b.b + 2 }; };
 
-  function wall(p, v) {
-    const { W, F } = v, r = rng(23);
-    let x = -8;
-    for (let i = 0; x < W; i++) {
-      const w = 23 + r() * 7, col = [TEAL, "#55a39b", "#438a85", "#5cab9f"][Math.floor(r() * 4)];
-      p.rect(x, 0, w, F, p.lin(x, 0, x + w, 0, light(col, 0.1), col, dark(col, 0.1)));
-      p.clip(A.rr(x, 0, w, F, 0), () => p.grain(x, 0, w, F, col, 300 + i, true));
-      p.line(`M${x} 0L${x} ${F}`, "rgba(16,50,50,.62)", 1.5);
-      p.line(`M${x + 1.7} 0L${x + 1.7} ${F}`, "rgba(214,255,240,.22)", 1);
-      // paint worn back to the wood
-      if (r() < 0.62) {
-        const y = 80 + r() * (F - 110), h = 8 + r() * 24;
-        p.fill(`M${x + 1} ${y}C${x + 5} ${y + h * 0.2} ${x + 3} ${y + h * 0.6} ${x + 6} ${y + h * 0.7}C${x + 5} ${y + h} ${x + 2} ${y + h} ${x + 1} ${y + h}Z`, "#c69a66");
-        p.line(`M${x + 1} ${y}C${x + 5} ${y + h * 0.2} ${x + 3} ${y + h * 0.6} ${x + 6} ${y + h * 0.7}C${x + 5} ${y + h} ${x + 2} ${y + h} ${x + 1} ${y + h}`, "rgba(16,50,50,.4)", 0.8);
+  // ---- perspective ----
+  // How much a box shrinks between its front edge (floor line y) and an edge d further back.
+  const shrink = (v, y, d) => (y - d - v.vy) / (y - v.vy);
+  const back = (v, f, x, y) => [v.cx + (x - v.cx) * f, v.vy + (y - v.vy) * f];
+  // Top face, plus the side that faces the middle of the room. The front is drawn by the caller.
+  function solid(p, v, x, y, w, h, d, top, side, seed) {
+    const f = shrink(v, y, d), t = y - h, ink = dark(side, 0.62);
+    const inner = x + w / 2 < v.cx ? x + w : x;
+    if (x > v.cx || x + w < v.cx) {
+      p.shape(poly([inner, y], [inner, t], back(v, f, inner, t), back(v, f, inner, y)), side, () => {
+        const q = back(v, f, inner, t), l = Math.min(inner, q[0]), k = Math.abs(inner - q[0]);
+        p.grain(l, t - 20, k + 1, h + 20, side, seed || 5, true);
+        p.shade(l, y - h * 0.6, k + 1, h * 0.6, "b", "#38170f", 0.4);
+        p.shade(l, t - 10, k + 1, h + 10, inner === x ? "l" : "r", "#38170f", 0.24);
+      }, ink, 1.4);
+    }
+    lid(p, v, x, y, w, h, f, top, seed);
+  }
+  function lid(p, v, x, y, w, h, f, col, seed) {
+    const t = y - h, a = back(v, f, x, t), b = back(v, f, x + w, t);
+    if (t - a[1] < 1) return;
+    p.shape(poly([x, t], a, b, [x + w, t]), p.lin(0, a[1], 0, t, dark(col, 0.12), light(col, 0.34)), () => {
+      p.grain(Math.min(x, a[0]), a[1], Math.max(w, b[0] - a[0]) + 8, t - a[1], col, seed || 9);
+      p.shade(x + w * 0.45, a[1], w * 0.6, t - a[1], "r", "#6d3216", 0.2);
+    }, dark(col, 0.6), 1.4);
+    p.line(`M${x + 1.500} ${t}L${x + w - 1.500} ${t}`, "rgba(255,248,224,.85)", 1.3);
+  }
+  // Tight contact shadow and a soft one falling to the right, away from the sun.
+  function shadow(p, v, x, y, w, d, a) {
+    const f = shrink(v, y, d), c = p.c;
+    for (let i = 0; i < 6; i++) {
+      const g = i * 2.4, s = 10 + i * 3;
+      p.fill(poly([x - g, y + 1 + g * 0.4], back(v, f, x - g, y), back(v, f, x + w + s, y - g * 0.2), [x + w + s + 8, y + 5 + g * 0.7]), "#4a2440", (a || 0.5) * 0.17);
+    }
+    c.save(); c.globalAlpha = a || 0.5;
+    p.line(`M${x + 2} ${y + 0.8}L${x + w - 1} ${y + 0.8}`, "rgba(52,20,30,.75)", 3);
+    c.restore();
+  }
+
+  // ---- backdrop ----
+  // The town across the square, softer and cooler with distance. base is where it meets the ground.
+  function town(p, x0, x1, y0, base, s, seed) {
+    const r = rng(seed), w = x1 - x0;
+    p.rect(x0, y0, w, base - y0 + 4, p.lin(0, y0, 0, base, "#58b7ee", "#a6ddf5", "#ffefc9"));
+    p.glow(x0 + w * 0.2, y0 + (base - y0) * 0.2, 90 * s, "#fff0b0", 0.7);
+    const cloud = (x, y, k) => p.at(x, y, k, () => { p.fill("M0 0C-2 -9 9 -12 13 -7C17 -17 32 -14 32 -5C41 -7 45 3 37 6L3 6C-4 6 -5 1 0 0Z", "#ffffff"); p.fill("M-1 2C10 5 28 0 39 2C41 5 38 6 36 6L3 6C0 6 -2 4 -1 2Z", "rgba(142,190,224,.5)"); });
+    for (let i = 0; i * 74 * s < w + 40; i++) cloud(x0 + 22 * s + (i * 74 + r() * 24) * s, y0 + (base - y0) * (0.16 + r() * 0.24), s * (0.55 + r() * 0.4));
+    const house = (x, w2, h, c, roof, haze) => {
+      const hz = (q) => mix(q, "#bfe0ec", haze), t = base - h, rh = w2 * 0.42;
+      p.rect(x, t, w2, h + 2, p.lin(x, 0, x + w2, 0, hz(light(c, 0.25)), hz(c), hz(dark(c, 0.14))));
+      p.shape(poly([x - 2 * s, t], [x + w2 * 0.2, t - rh], [x + w2 * 0.8, t - rh], [x + w2 + 2 * s, t]), p.lin(0, t - rh, 0, t, hz(light(roof, 0.2)), hz(dark(roof, 0.1))), () => {
+        for (let k = 1; k < 5; k++) p.line(`M${x - 3} ${t - rh + k * rh / 4.6}h${w2 + 6}`, alpha(hz(dark(roof, 0.5)), 0.5), 0.7 * s);
+      }, hz(dark(roof, 0.5)), 0.9 * s);
+      p.rect(x, t, w2, 2.4 * s, alpha(hz(dark(c, 0.6)), 0.4));
+      p.rect(x + w2 * 0.66, t - rh - 5 * s, 4 * s, 8 * s, hz(dark(roof, 0.25)));
+      const n = Math.max(2, Math.round(w2 / (11 * s)));
+      for (let y = t + 7 * s; y < base - 6 * s; y += 14 * s) for (let i = 0; i < n; i++) {
+        const wx = x + (i + 0.5) * w2 / n - 2.6 * s;
+        p.rect(wx - 1 * s, y - 1 * s, 7.2 * s, 9.4 * s, hz("#fff3dc"));
+        p.rect(wx, y, 5.2 * s, 7.4 * s, p.lin(0, y, 0, y + 8 * s, hz("#4f8fa8"), hz("#9fd3df")));
+        if (haze < 0.3) { p.rect(wx - 3.4 * s, y - 0.6 * s, 2.4 * s, 8.6 * s, hz("#4f9a86")); p.rect(wx + 6.2 * s, y - 0.6 * s, 2.4 * s, 8.6 * s, hz("#4f9a86")); }
       }
-      [96, F - 22].forEach((y) => p.oval(x + w / 2, y, 1.1, 1.1, "rgba(20,44,44,.7)", null, 0));
+    };
+    const walls = ["#f8d9a0", "#f2a98a", "#fbe8c4", "#a7cbd6", "#f6c27a", "#e99a92"], roofs = ["#d9604a", "#b84e48", "#e0814e", "#7a6a92"];
+    [[0.62, 62, 0.62], [0.24, 40, 0]].forEach(([haze, h, off], row) => {
+      for (let x = x0 - 12 * s, i = 0; x < x1; i++) {
+        const w2 = (row ? 30 : 22) * s * (0.85 + r() * 0.4);
+        house(x, w2, h * s * (0.78 + r() * 0.42), walls[(i + row * 2) % 6], roofs[(i * 3 + row) % 4], haze);
+        x += w2 + (row ? r() * 9 * s : -1) + off;
+      }
+      if (!row) { const tx = x0 + w * 0.6; house(tx, 13 * s, 88 * s, "#fbe8c4", "#7a6a92", 0.5); }
+    });
+    for (let i = 0; i * 46 * s < w; i++) {
+      const x = x0 + (14 + i * 46 + r() * 14) * s;
+      p.rect(x - 1.2 * s, base - 14 * s, 2.4 * s, 14 * s, "#7d5636");
+      [[0, -22, 9, "#4f9a52"], [-5, -17, 7, "#5cab58"], [5, -18, 7, "#478c4c"], [-2, -25, 6, "#86ca6c"]].forEach(([dx, dy, q, c]) => p.oval(x + dx * s, base + dy * s, q * s, q * 0.92 * s, c, null, 0));
+    }
+  }
+
+  function planks(p, v, x0, x1) {
+    const { y0 } = edges(v), F = v.F, r = rng(23);
+    for (let x = x0 - 6, i = 0; x < x1; i++) {
+      const w = 21 + r() * 7, col = [TEAL, "#4aa79f", "#37908b", "#52b0a5"][Math.floor(r() * 4)];
+      p.rect(x, y0, w, F - y0, p.lin(x, 0, x + w, 0, light(col, 0.16), col, dark(col, 0.12)));
+      p.clip(A.rr(x, 0, w, F, 0), () => p.grain(x, 0, w, F, col, 300 + i, true));
+      p.line(`M${x} ${y0}L${x} ${F}`, "rgba(10,48,54,.7)", 1.7);
+      p.line(`M${x + 1.8} ${y0}L${x + 1.8} ${F}`, "rgba(214,255,240,.3)", 1);
+      p.oval(x + w / 2, v.eave + 16, 1.1, 1.1, "rgba(20,44,44,.7)", null, 0);
       x += w;
     }
-    p.wood(-6, F - 14, W + 12, 15, 1, "#a8683a", 61);
-    p.rect(0, F + 1, W, 9, p.lin(0, F + 1, 0, F + 10, "rgba(40,26,20,.5)", "rgba(40,26,20,0)"));
-    p.rect(0, 50, W, 74, p.lin(0, 50, 0, 124, "rgba(8,34,40,.52)", "rgba(8,34,40,0)"));
+  }
+  function wall(p, v) {
+    const e = edges(v), { F, hole, wallR } = v;
+    town(p, wallR ? wallR - 4 : hole.x - 4, wallR ? e.x1 : hole.x + hole.w + 4, v.eave - 6, wallR ? F - 22 : hole.y + hole.h, wallR ? 1.3 : v.tall ? 1.05 : 0.8, 11);
+    const c = p.c;
+    c.save();
+    const d = new Path2D();
+    d.rect(e.x0, e.y0, (wallR || e.x1) - e.x0, F - e.y0);
+    if (hole) d.rect(hole.x, hole.y, hole.w, hole.h);
+    c.clip(d, "evenodd");
+    planks(p, v, e.x0, wallR || e.x1);
+    const w = (wallR || e.x1) - e.x0;
+    p.rect(e.x0, F - 34, w, 34, p.lin(0, F - 34, 0, F, "#2f7f7e", "#236a6c"));
+    for (let x = e.x0; x < e.x0 + w; x += 26) { p.line(`M${x} ${F - 32}L${x} ${F}`, "rgba(8,40,46,.6)", 1.4); p.line(`M${x + 1.6} ${F - 32}L${x + 1.6} ${F}`, "rgba(190,250,236,.22)", 0.9); }
+    p.wood(e.x0 - 4, F - 38, w + 8, 6, 1, "#58b3a8", 60);
+    p.wood(e.x0 - 4, F - 8, w + 8, 9, 1, "#a8683a", 61);
+    // sun rakes down the wall from the upper left; the awning keeps the top in shade
+    p.rect(e.x0, v.eave, w, 86, p.lin(0, v.eave, 0, v.eave + 86, "rgba(8,30,52,.6)", "rgba(8,30,52,0)"));
+    c.globalCompositeOperation = "soft-light";
+    for (let i = 0; i < 4; i++) { const q = e.x0 + w * (0.02 + i * 0.27); p.fill(poly([q, v.eave], [q + 38, v.eave], [q + 120, F], [q + 62, F]), p.lin(0, v.eave, 0, F, "rgba(255,240,180,0)", "rgba(255,240,180,.75)")); }
+    c.restore();
+    if (hole) {
+      const { x, y, w: hw, h } = hole;
+      p.rect(x, y, hw, 12, p.lin(0, y, 0, y + 12, "rgba(20,40,70,.45)", "rgba(20,40,70,0)"));
+      p.rect(x, y, 5, h, p.lin(x, 0, x + 5, 0, "#c98a4c", "#8a5128"));
+      p.wood(x - 6, y - 5, 7, h + 5, 1, OAK, 62, true);
+      p.wood(x + hw - 1, y - 5, 7, h + 5, 1, OAK, 63, true);
+      p.wood(x - 9, y - 8, hw + 18, 8, 1.5, HONEY, 64);
+    }
+    if (wallR) {
+      p.rect(wallR, v.eave, 9, F - v.eave, p.lin(wallR, 0, wallR + 9, 0, "#1f5c60", "#2c7a78"));
+      p.wood(wallR - 9, v.eave - 4, 13, F - v.eave + 6, 1.5, OAK, 65, true);
+    }
   }
 
-  // Paving slabs: wide and shallow, growing towards the front, sand and grass in the joints.
+  // Equal slabs on a real plane: rows are evenly spaced in depth, edges run to the vanishing point.
   function paving(p, v) {
-    const { W, H, F } = v, r = rng(57);
-    p.rect(0, F, W, H - F, p.lin(0, F, 0, H, "#b39c80", "#c9b496"));
-    p.specks(0, F, W, H - F, W * 0.5, ["rgba(110,80,56,.3)", "rgba(255,246,222,.5)"], 1.1, 12);
-    const rows = [0.045, 0.055, 0.065, 0.08, 0.095, 0.115, 0.135, 0.17, 0.24];
-    const cols = ["#dccaad", "#d0ba9a", "#e4d4b8", "#cdb394", "#d9b99c", "#d6c6b0", "#e0c8a0"];
-    let y = F;
-    rows.forEach((k, j) => {
-      const h = (H - F) * k, gap = 1 + j * 0.16;
-      let x = -r() * 60;
-      while (x < W) {
-        const w = (30 + r() * 26) * (1 + j * 0.17), col = cols[Math.floor(r() * 7)], cut = 1.5 + h * 0.13;
-        const e = () => r() * h * 0.1;
-        const d = `M${x + gap + cut} ${y + gap + e()}L${x + w - gap - cut} ${y + gap + e()}L${x + w - gap} ${y + gap + cut}L${x + w - gap - e()} ${y + h - gap - cut}L${x + w - gap - cut} ${y + h - gap - e()}L${x + gap + cut} ${y + h - gap - e()}L${x + gap} ${y + h - gap - cut}L${x + gap + e()} ${y + gap + cut}Z`;
-        p.shape(d, p.lin(x, y, x + w * 0.3, y + h, light(col, 0.2), col, dark(col, 0.07)), () => {
-          p.specks(x, y, w, h, 5 + j, [alpha(dark(col, 0.5), 0.18), "rgba(255,250,236,.5)"], 1, Math.round(x + y));
-          p.line(`M${x + cut + 3} ${y + gap + 1.6}L${x + w * 0.7} ${y + gap + 1.6}`, "rgba(255,252,240,.6)", 0.8 + j * 0.08);
-          if (j > 3 && r() < 0.2) p.line(`M${x + w * 0.4} ${y + 1}L${x + w * 0.47} ${y + h * 0.5}L${x + w * 0.43} ${y + h - 1}`, "rgba(96,70,54,.34)", 0.8);
-        }, "rgba(118,88,66,.6)", 0.8 + j * 0.03);
-        if (r() < 0.09) p.at(x, y + h, 0.5 + j * 0.05, () => p.line("M0 0C-1 -3 -3 -5 -4 -6M0 0L0 -7M0 0C1 -3 3 -5 4 -5", "#7a9a52", 1.3));
-        x += w;
+    const e = edges(v), { F, cx, vy } = v, r = rng(57), a = F - vy, z1 = a / (e.y1 - vy);
+    if (v.wallR) {
+      p.rect(v.wallR, F - 24, e.x1 - v.wallR, 26, p.lin(0, F - 24, 0, F, "#e6cda2", "#d8bb90"));
+      for (let y = F - 21, i = 0; y < F; y += 3 + i++) p.line(`M${v.wallR} ${y}L${e.x1} ${y}`, "rgba(140,100,66,.4)", 0.7);
+    }
+    p.rect(e.x0, F, e.x1 - e.x0, e.y1 - F, p.lin(0, F, 0, e.y1, "#8d6c58", "#a98a68"));
+    const n = Math.round((1 - z1) * 14.5), cols = ["#e9cfa8", "#dcbd92", "#f2dfbd", "#d9b48c", "#e8bf98", "#d8c4a8", "#efd0a0"];
+    for (let j = 0; j < n; j++) {
+      const s0 = 1 / (1 - (1 - z1) * (j / n)), s1 = 1 / (1 - (1 - z1) * ((j + 1) / n));
+      const y0 = vy + a * s0, y1 = vy + a * s1, h = y1 - y0, m = (s0 + s1) / 2, half = (e.x1 - e.x0) / 2 / s0 + 30;
+      for (let u = -half - r() * 26; u < half;) {
+        const w = 25 + r() * 17, col = cols[Math.floor(r() * 7)], g = 0.75 * m, q = Math.min(h * 0.16, 5);
+        const X = (k, s) => cx + k * s, l0 = X(u, s0) + g, l1 = X(u, s1) + g, r0 = X(u + w, s0) - g, r1 = X(u + w, s1) - g, t = y0 + g * 0.6, b = y1 - g * 0.6;
+        const d = `M${l0 + q} ${t}L${r0 - q} ${t}Q${r0} ${t} ${r0 + (r1 - r0) * 0.2} ${t + q}L${r1 - (r1 - r0) * 0.2} ${b - q}Q${r1} ${b} ${r1 - q} ${b}L${l1 + q} ${b}Q${l1} ${b} ${l1 + (l0 - l1) * 0.2} ${b - q}L${l0 + (l1 - l0) * 0.2} ${t + q}Q${l0} ${t} ${l0 + q} ${t}Z`;
+        const L = Math.min(l0, l1), wd = Math.max(r0, r1) - L;
+        if (L < e.x1 && L + wd > e.x0) {
+          p.at(0, 0.9 * m, 1, () => p.fill(d, "rgba(66,34,36,.55)"));
+          p.shape(d, p.lin(L, t, L + wd * 0.4, b, light(col, 0.42), col, dark(col, 0.13)), () => {
+            p.specks(L, t, wd, h, 5 + j * 2, [alpha(dark(col, 0.5), 0.2), "rgba(255,250,236,.6)"], 0.5 * m, Math.round(L + t) + 900);
+            p.line(`M${l0 + q} ${t + 0.8 * m}L${r0 - q} ${t + 0.8 * m}`, "rgba(255,253,240,.85)", 0.75 * m);
+            p.line(`M${l1 + q} ${b - 0.5 * m}L${r1 - q} ${b - 0.5 * m}`, alpha(dark(col, 0.55), 0.34), 0.9 * m);
+            if (j > 2 && r() < 0.16) p.line(`M${L + wd * 0.4} ${t}L${L + wd * 0.48} ${t + h * 0.4}L${L + wd * 0.43} ${t + h * 0.62}`, "rgba(96,60,50,.4)", 0.5 * m);
+          }, 0);
+        }
+        if (j > 1 && r() < 0.1) p.at(l1, y1, 0.3 * m, () => p.line("M0 0C-1 -4 -3 -6 -5 -7M0 0L0 -9M0 0C1 -4 3 -6 5 -6", "#6f9f4a", 1.8));
+        u += w;
       }
-      y += h;
+    }
+  }
+  // Sun through the cloth: each stripe throws its own colour along the floor.
+  function sunFloor(p, v) {
+    const e = edges(v), { F, cx } = v, c = p.c, h = e.y1 - F;
+    c.save();
+    c.globalCompositeOperation = "multiply";
+    p.rect(e.x0, F, e.x1 - e.x0, h, p.lin(0, F, 0, e.y1, [0, "rgba(126,84,132,.72)"], [0.2, "rgba(214,160,160,.42)"], [0.5, "rgba(255,226,196,.1)"], [1, "rgba(238,176,160,.3)"]));
+    const n = v.wide ? 13 : 7, w = (v.W * 1.3) / n, y = F + h * 0.1, Y = e.y1;
+    for (let i = 0; i < n; i++) {
+      if (i % 2) continue;
+      const u = -v.W * 0.72 + i * w;
+      for (let k = 0; k < 4; k++) { const g = (k - 1.5) * 3; p.fill(poly([cx + u - g, y], [cx + u + w + g, y], [cx + (u + w) * 2.1 + 46 + g * 2, Y], [cx + u * 2.1 + 46 - g * 2, Y]), p.lin(0, y, 0, Y, "rgba(255,92,74,0)", "rgba(255,92,74,.15)", "rgba(255,92,74,.07)")); }
+    }
+    c.globalCompositeOperation = "soft-light";
+    for (let i = 1; i < n; i += 2) {
+      const u = -v.W * 0.72 + i * w;
+      for (let k = 0; k < 3; k++) { const g = (k - 1) * 4 - 3; p.fill(poly([cx + u - g, y], [cx + u + w + g, y], [cx + (u + w) * 2.1 + 46 + g * 2, Y], [cx + u * 2.1 + 46 - g * 2, Y]), p.lin(0, y, 0, Y, "rgba(255,238,150,0)", "rgba(255,238,150,.62)", "rgba(255,238,150,.25)")); }
+    }
+    c.restore();
+    p.at(cx - v.W * 0.03, F + (v.H - F) * 0.66, [1, 0.3], () => p.glow(0, 0, v.W * (v.wide ? 0.34 : 0.5), "#ffd67a", 0.34));
+    if (v.wallR) p.at(e.x1 - 60, F + 26, [1, 0.3], () => p.glow(0, 0, 170, "#fff0b4", 0.5));
+  }
+
+  // Braided mat, the cat's favourite spot.
+  function mat(p, x, y, rx, ry) {
+    const cols = ["#2f8f8a", CREAM, "#e8504c", CREAM, "#f7bd3b", "#2f8f8a", CREAM];
+    p.oval(x + 5, y + 3.500, rx + 3, ry + 1.500, "rgba(70,24,50,.3)", null, 0);
+    p.oval(x, y + 1.600, rx, ry, "#1f5c5c", null, 0);
+    cols.forEach((c, i) => {
+      const k = 1 - i / 7.4;
+      p.oval(x, y, rx * k, ry * k, p.lin(x - rx * k, y - ry * k, x + rx * k, y + ry * k, light(c, 0.24), c, dark(c, 0.16)), null, dark(c, 0.45), 0.8);
+      p.c.save(); p.c.lineCap = "butt";
+      const d = new Path2D(), q = k - 0.067;
+      if (i < 6) { d.ellipse(x, y, rx * q, ry * q, 0, 0, TAU); p.line(d, alpha(dark(c, 0.5), 0.26), ry * 0.12, [1.4, 2.6]); }
+      p.c.restore();
     });
   }
 
+  // Underside of the awning, from the wall out over the player's head, with its front edge at the top.
   function awning(p, v) {
-    const { W } = v, n = Math.max(7, Math.round(W / 40) | 1), w = W / n;
-    for (let i = 0; i < n; i++) {
-      const x = i * w, red = i % 2 === 0, col = red ? RED : CREAM;
-      p.rect(x, -4, w + 0.5, 52, p.lin(x, 0, x + w, 0, dark(col, 0.12), light(col, red ? 0.12 : 0.3), col, dark(col, 0.14)));
-      p.line(`M${x} -4L${x} 48`, "rgba(110,24,24,.34)", 1.1);
-      p.line(`M${x + w * 0.36} -4C${x + w * 0.4} 16 ${x + w * 0.32} 32 ${x + w * 0.38} 48`, red ? "rgba(255,200,180,.3)" : "rgba(255,255,255,.85)", 2.2);
-      p.line(`M${x + w * 0.74} -4C${x + w * 0.7} 16 ${x + w * 0.78} 32 ${x + w * 0.72} 48`, "rgba(110,40,30,.2)", 2.4);
+    const e = edges(v), { cx, eave } = v, top = e.y0, n = v.wide ? 19 : 9, half = v.W / 2 + 24, fan = v.wide ? 1.3 : 1.55;
+    const X = (i, k) => cx + (-half + (i * half * 2) / n) * k;
+    p.rect(e.x0, top, e.x1 - e.x0, eave - top, "#8a2a2a");
+    for (let i = -4; i < n + 4; i++) {
+      const col = i % 2 ? CREAM : RED, d = poly([X(i, 1), eave], [X(i + 1, 1), eave], [X(i + 1, fan), top], [X(i, fan), top]);
+      p.shape(d, p.lin(0, top, 0, eave, light(col, i % 2 ? 0.2 : 0.22), i % 2 ? "#ffdca0" : "#ee5a45", dark(col, i % 2 ? 0.3 : 0.36)), () => {
+        p.line(`M${X(i + 0.35, 1)} ${eave}L${X(i + 0.35, fan)} ${top}`, "rgba(255,246,200,.4)", 4);
+        p.line(`M${X(i + 0.8, 1)} ${eave}L${X(i + 0.8, fan)} ${top}`, "rgba(110,30,30,.2)", 5);
+      }, "rgba(120,24,26,.5)", 1.1);
     }
-    p.rect(0, -4, W, 22, p.lin(0, -4, 0, 18, "rgba(90,16,20,.42)", "rgba(90,16,20,0)"));
-    p.rect(0, 36, W, 12, p.lin(0, 36, 0, 48, "rgba(90,16,20,0)", "rgba(90,16,20,.3)"));
-    p.wood(-6, 44, W + 12, 6, 1, "#a8683a", 71);
-    for (let i = 0; i < n; i++) {
-      const x = i * w, col = i % 2 ? RED : CREAM;
-      const d = `M${x} 48L${x + w} 48L${x + w} 58C${x + w} 73 ${x} 73 ${x} 58Z`;
-      p.at(0, 4, 1, () => p.fill(d, "rgba(10,30,34,.3)"));
-      p.shape(d, p.lin(0, 48, 0, 70, dark(col, 0.2), col, light(col, 0.12)), () => {
-        p.line(`M${x + 2.6} 57C${x + 3} 69 ${x + w - 3} 69 ${x + w - 2.6} 57`, i % 2 ? "#ffd9a0" : "#e07a5f", 1.5);
-        p.line(`M${x + w * 0.34} 48L${x + w * 0.36} 66`, "rgba(255,255,255,.4)", 1.8);
-      }, "#7c2420", 1.5);
-    }
-  }
-  function posts(p, v) {
-    const { W, F } = v;
-    [6, W - 20].forEach((x, i) => {
-      p.ground(x + 7, F + 23, 17, 5, 0.42);
-      p.wood(x, 50, 14, F - 28, 1.5, OAK, 80 + i, true);
-      p.wood(x - 3, F + 10, 20, 14, 1.5, "#a8683a", 82 + i);
-      const s = i ? -1 : 1, cx = i ? x : x + 14;
-      p.shape(`M${cx} 62L${cx + 22 * s} 62C${cx + 12 * s} 68 ${cx + 4 * s} 78 ${cx} 92Z`, p.lin(cx, 60, cx, 92, "#cf8c4a", "#96592b"), null, null, 1.6);
+    p.glow(cx - v.W * 0.26, top + (eave - top) * 0.4, v.W * 0.34, "#ffe08a", 0.5, 0.36);
+    // rafters
+    const bars = v.wide ? [0.5, 5, 14, 18.5] : [0.6, 8.4];
+    bars.forEach((i, k) => {
+      p.fill(poly([X(i, 1) + 6, eave], [X(i, 1) + 13, eave], [X(i, fan) + 22, top], [X(i, fan) + 10, top]), "rgba(90,14,20,.3)");
+      p.shape(poly([X(i, 1) - 3, eave], [X(i, 1) + 3, eave], [X(i, fan) + 6, top], [X(i, fan) - 6, top]), p.lin(X(i, 1) - 6, 0, X(i, 1) + 8, 0, "#e3aa60", OAK, "#8a5128"), null, "#5a2c14", 1.4);
+      if (k === 0) p.line(`M${X(i, 1) - 1} ${eave}L${X(i, fan) - 3} ${top}`, "rgba(255,240,200,.5)", 1.2);
     });
+    p.rect(e.x0, eave - 16, e.x1 - e.x0, 16, p.lin(0, eave - 16, 0, eave, "rgba(70,12,26,0)", "rgba(70,12,26,.45)"));
+    p.wood(e.x0 - 4, eave - 3, e.x1 - e.x0 + 8, 8, 1.5, "#b87440", 71);
+    p.rect(e.x0, eave + 5, e.x1 - e.x0, 5, p.lin(0, eave + 5, 0, eave + 10, "rgba(10,24,40,.5)", "rgba(10,24,40,0)"));
+  }
+  // Front edge of the awning: the nearest cloth, hanging above the player.
+  function valance(p, v) {
+    const e = edges(v), n = v.wide ? 15 : 7, w = (e.x1 - e.x0) / n, y = e.y0, b = e.y0 + (v.eave - e.y0) * 0.34;
+    for (let i = 0; i < n; i++) {
+      const x = e.x0 + i * w, red = i % 2 === 0, col = red ? RED : CREAM, d = `M${x} ${y}L${x + w} ${y}L${x + w} ${b}C${x + w} ${b + w * 0.42} ${x} ${b + w * 0.42} ${x} ${b}Z`;
+      p.at(3, 7, 1, () => p.fill(d, "rgba(80,14,24,.34)"));
+      p.shape(d, p.lin(0, y, 0, b + w * 0.3, dark(col, 0.12), col, light(col, 0.3)), () => {
+        p.line(`M${x + 3} ${b - 2}C${x + 4} ${b + w * 0.35} ${x + w - 4} ${b + w * 0.35} ${x + w - 3} ${b - 2}`, red ? "#ffd68a" : "#e8705c", 2);
+        p.line(`M${x + w * 0.3} ${y}C${x + w * 0.34} ${b - 8} ${x + w * 0.26} ${b} ${x + w * 0.32} ${b + w * 0.2}`, "rgba(255,255,255,.42)", 3);
+        p.shade(x + w * 0.6, y, w * 0.4, b - y + w, "r", "#7c1c20", 0.24);
+      }, red ? "#7c1f20" : "#b0614a", 1.7);
+    }
   }
 
   function chain(p, x, y0, y1) {
@@ -99,7 +253,7 @@
   }
   function sign(p) {
     const wood = "#7a4224";
-    const plaque = "M-20 -30L148 -30C160 -30 164 -40 172 -52C184 -70 236 -70 248 -52C256 -40 260 -30 272 -30L440 -30C440 -12 452 0 470 0L470 124C452 124 440 138 440 156L-20 156C-20 138 -32 124 -50 124L-50 0C-32 0 -20 -12 -20 -30Z";
+    const plaque = PLAQUE;
     p.cast(plaque, 9, 14, 0.34);
     p.shape(plaque, p.lin(0, -60, 0, 156, "#94552e", wood, "#62331a"), () => {
       for (let i = 0; i < 5; i++) {
@@ -138,6 +292,30 @@
     }));
     [[-34, 62], [454, 62]].forEach(([x, y]) => p.oval(x, y, 6, 6, p.metal(x - 6, y - 6, x + 6, y + 6, "brass"), () => p.line(`M${x - 4} ${y + 3}L${x + 4} ${y - 3}`, "#5a3513", 1.8), "#3d1a0d", 1.8));
   }
+  // The plaque is a thick board: the lower edge shows its depth.
+  function hangSign(p, v) {
+    const { x, y, s } = v.sign;
+    chain(p, x - 150 * s, v.eave + 4, y - 30 * s);
+    chain(p, x + 150 * s, v.eave + 4, y - 30 * s);
+    p.at(x, y, s, () => p.at(-210, 0, 1, () => {
+      for (let i = 4; i > 0; i--) p.at(18 + i * 4, 24 + i * 5, 1, () => p.fill(PLAQUE, "rgba(10,30,50,.11)"));
+      for (let i = 13; i > 0; i -= 2) p.at(0, i, 1, () => p.fill(PLAQUE, i > 10 ? "#2c1208" : "#54290f"));
+      p.at(0, 13, 1, () => p.line(PLAQUE, "#2c1208", 3));
+      sign(p);
+    }));
+    [[-1, "red"], [1, "sun"]].forEach(([k, kind], i) => p.at(x + k * 212 * s, y + 142 * s, s * 1.5, () => posy(p, 30 + i, kind)));
+  }
+  // A small bunch of blooms and leaves around 0,0.
+  function posy(p, seed, kind) {
+    const r = rng(seed);
+    for (let i = 0; i < 11; i++) p.at(0, 0, 1, () => p.shape("M4 0C10 -7 20 -6 26 0C20 6 10 5 4 0Z", ["#4f9a4c", "#78bd5a", "#3f8446"][i % 3], () => p.line("M5 0L24 0", "rgba(24,70,30,.5)", 0.9), "#2c5c30", 1), (i / 11) * TAU + r() * 0.4);
+    [[-9, -4, kind], [8, -7, "pink"], [1, 6, "sun"], [13, 5, "red"], [-12, 8, "lav"], [0, -9, kind]].forEach(([x, y, q]) => p.at(x, y, 1, () => bloom(p, 7, q)));
+  }
+  function bloom(p, s, kind) {
+    const [col, eye] = BLOOM[kind];
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + s; p.oval(Math.cos(a) * s * 0.56, Math.sin(a) * s * 0.56, s * 0.46, s * 0.46, p.rad(0, 0, s, dark(col, 0.15), light(col, 0.2)), null, alpha(dark(col, 0.55), 0.7), s * 0.1); }
+    p.oval(0, 0, s * 0.32, s * 0.32, eye, null, alpha(dark(col, 0.6), 0.7), s * 0.1);
+  }
 
   // Price tag with the text centred inside it. Hangs from its hole at 0,0.
   function tag(p, text, rot) {
@@ -168,8 +346,9 @@
     p.box(12, -47, 30, 13, 3, p.metal(12, 0, 42, 0, "gold"), null, "#5a3416", 1.5);
     p.box(15, -44.5, 24, 8, 1.2, "#26383a", () => p.rect(15, -44.5, 24, 3, "rgba(255,255,255,.16)"), "#5a3416", 1);
     p.letters("$12", 27, -37.8, 5.8, "#a8f0c8", 1.5);
-    p.line("M50 -22L57 -27", "#6b5b50", 2.4);
-    p.oval(58, -28, 2.8, 2.8, "#2c2834", null, "#15101a", 1);
+    p.line("M49 -20L55 -20L55 -27", "#5a3416", 3.4);
+    p.line("M49 -20L55 -20L55 -27", "#e9b85a", 1.8);
+    p.oval(55, -28, 2.6, 2.6, "#dc4440", null, "#5c1a1c", 1);
   }
   function tipJar(p) {
     p.box(-8, -19, 16, 19, [2, 2, 4, 4], "rgba(214,238,238,.75)", () => {
@@ -181,91 +360,205 @@
     p.box(-7, -11.5, 14, 6.5, 0.8, "#fff6da", null, "#8a5a34", 0.8);
     p.letters("TIPS", 0, -6.6, 3.8, "#b0353f", 1.8);
   }
-  // Rolled socks in a wicker tray. 46 wide.
-  function sockTray(p) {
-    const cols = [["#e8586a", "#fff0dc"], ["#5b8fd0", "#f7d25c"], ["#f0c457", "#d9594e"], ["#7fb8a4", "#fff3da"], ["#c986b8", "#fff3da"], ["#f6ead2", "#5b8fd0"]];
-    [[7, -16], [18, -18], [29, -17], [39, -15.5], [13, -11], [24, -12], [34, -11]].forEach(([x, y], i) => {
-      const [a, b] = cols[i % 6];
-      p.oval(x, y, 6.6, 5.8, p.rad(x - 2, y - 2, 9, light(a, 0.3), a), () => {
-        p.line(`M${x - 5} ${y - 2}C${x - 1} ${y - 5} ${x + 3} ${y - 4} ${x + 5} ${y}M${x - 6} ${y + 1.6}C${x - 1} ${y - 1.4} ${x + 3} ${y - 0.4} ${x + 5} ${y + 3.6}`, b, 1.6);
-      }, dark(a, 0.6), 1.2);
-      p.line(`M${x + 1.500} ${y - 2}C${x + 3.500} ${y - 1} ${x + 3} ${y + 2} ${x + 0.500} ${y + 1.500}`, dark(a, 0.5), 0.9);
+
+  // ---- the four storage objects. x, y is the front left corner on the floor ----
+  const SHIRTS = [["tee", "#ffc93f", "heart", "#e0483f"], ["shirt", "#f0635a", "check", "#ffd9c4"], ["tee", "#fff3df", "stripe", "#3f8fd0"], ["knit", "#6cc3a0"], ["shirt", "#6fb4e4", "pin", "#f4fbff"], ["tee", "#f58fae", "star", "#fff3df"], ["knit", "#a98be0"], ["tee", "#f58d58", "band", "#fff3df"]];
+  // Clothes rail: brass bar between posts, standing on a low plinth that carries the tag.
+  function rail(p, v, o) {
+    const { x, y, w, h } = o, d = 24, bh = 34, f = shrink(v, y, d), bar = y - h, m = (1 + f) / 2, mid = (q) => back(v, m, q, y - bh);
+    solid(p, v, x, y, w, bh, d, HONEY, "#a4612f", 21);
+    const top = mid(x)[1], xl = mid(x + 7)[0], xr = mid(x + w - 7)[0];
+    // shoes under the clothes
+    const pairs = Math.floor((w - 24) / 34);
+    for (let i = 0; i < pairs; i++) p.at(x + 14 + i * ((w - 24) / pairs), top + 2, 0.86, () => { const c = [["#e8504c", CREAM], ["#3f8fd0", "#f7bd3b"], ["#fff1d6", "#4aa79f"], ["#f7bd3b", "#fff1d6"]][i % 4]; p.at(5, -2.500, 1, () => shoe(p, dark(c[0], 0.2), c[1])); shoe(p, c[0], c[1]); });
+    [xl, xr].forEach((q, i) => {
+      p.box(q - 3, bar - 2, 6, top - bar + 3, 2, p.metal(q - 3, 0, q + 3, 0, "brass"), null, "#5a3416", 1.4);
+      p.box(q - 5.500, top - 5, 11, 7, 2, p.metal(q - 5, 0, q + 5, 0, "brass"), null, "#5a3416", 1.3);
+      p.oval(q, bar - 5, 5, 5, p.rad(q - 1.5, bar - 7, 7, "#fff6cc", "#e9b244", "#9a6420"), null, "#5a3416", 1.3);
+      if (i) p.line(`M${q} ${bar + 13}L${q - 12} ${bar}`, "#5a3416", 3.6), p.line(`M${q} ${bar + 13}L${q - 12} ${bar}`, "#e9b244", 1.7);
     });
-    p.shape("M0 -13L46 -13L42 0L4 0Z", "#d6a35e", () => {
-      for (let y = -13, j = 0; y < 1; y += 4.4, j++) for (let x = -3 + (j % 2) * 4; x < 48; x += 8) p.box(x, y, 7.2, 3.8, 1.6, j % 2 ? "#c98f4a" : "#e2b472", null, "rgba(110,64,26,.55)", 0.7);
-      p.shade(0, -8, 46, 8, "b", "#4a2110", 0.36);
-    }, "#6d4220", 1.5);
-    p.box(-1.500, -15, 49, 4, 2, "#c98f4a", () => p.stripes(-2, -16, 50, 6, 3.4, 0.9, "rgba(90,50,20,.45)", true), "#6d4220", 1.3);
-  }
-  function counter(p, w) {
-    p.ground(w / 2, 2, w * 0.56, 11, 0.55);
-    p.wood(3, -84, w - 6, 82, 1.5, OAK, 31, true);
-    p.clip(A.rr(4, -83, w - 8, 80, 1), () => {
-      for (let x = 24; x < w - 8; x += 21) { p.line(`M${x} -84L${x} 0`, "rgba(66,28,10,.55)", 1.3); p.line(`M${x + 1.5} -84L${x + 1.5} 0`, "rgba(255,220,166,.3)", 0.9); }
-      p.shade(0, -30, w, 30, "b", "#38170f", 0.4);
-      p.rect(0, -84, w, 10, p.lin(0, -84, 0, -74, "rgba(40,14,6,.6)", "rgba(40,14,6,0)"));
-    });
-    // painted panel
-    const cx = w / 2;
-    p.box(cx - 44, -68, 88, 44, 4, p.lin(0, -68, 0, -24, "#5aa79f", TEAL, "#3b7f7a"), () => {
-      p.grain(cx - 44, -68, 88, 44, TEAL, 12);
-      p.box(cx - 40, -64, 80, 36, 3, null, null, "rgba(255,241,214,.75)", 1.2);
-      p.shade(cx - 44, -68, 88, 8, "t", "#0c2a2c", 0.5);
-    }, "#4a2413", 1.8);
-    p.at(cx, -46, 0.135, () => p.at(-211, 0, 1, () => p.line(LOGO.hanger + "M64 9L358 9", CREAM, 13)));
-    p.at(cx, -37.5, 0.38, () => p.at(-72, -24, 1, () => p.fill(LOGO.heart, "#f2b93b")));
-    p.wood(0, -8, w, 8, 1.5, "#8f5731", 32);
-    p.wood(-6, -93, w + 12, 11, 3, HONEY, 33);
-    p.line(`M-3 -91.500L${w + 3} -91.500`, "rgba(255,246,214,.7)", 1.2);
+    p.box(xl - 2, bar - 2.6, xr - xl + 4, 5.2, 2.5, p.lin(0, bar - 3, 0, bar + 3, "#fff0b8", "#e6ad42", "#94601f"), null, "#5a3416", 1.4);
+    const room = top - bar - 5, s = Math.min(w > 160 ? 1.05 : 0.92, room / 73), n = Math.max(4, Math.round((xr - xl) / 23)), g0 = xl + 25 * s, step = (xr - xl - 50 * s) / (n - 1);
+    for (let i = 0; i < n; i++) p.at(g0 + i * step, bar, s, () => { const [k, c, pr, a] = SHIRTS[n - 1 - i]; p.fill("M-14 18L22 22L24 66L-8 68Z", "rgba(40,16,40,.16)"); wear(p, k, c, { print: pr, accent: a, metal: "#e2b070", shadow: -3 }); }, (i % 2 ? 0.02 : -0.02));
+    // plinth front
+    p.wood(x, y - bh, w, bh, 2, OAK, 23);
+    p.box(x + 4, y - bh + 4, w - 8, bh - 9, 2, null, null, "rgba(255,228,170,.5)", 1);
+    p.rect(x + 1, y - 7, w - 2, 7, p.lin(0, y - 7, 0, y, "rgba(80,30,10,0)", "rgba(80,30,10,.45)"));
+    p.at(xr - 4, bar + 6, 0.9, () => tag(p, "$8", 0.08));
   }
 
-  // Free-standing shelves with folded stock. w wide, 152 tall.
-  function shelves(p, w) {
-    p.ground(w / 2, 1, w * 0.6, 9, 0.5);
-    p.cast(`M0 -152h${w}v152h${-w}Z`, 8, 4, 0.22);
-    p.rect(3, -148, w - 6, 146, p.lin(0, -148, 0, 0, "#6b3c20", "#83502c"));
-    p.clip(A.rr(3, -148, w - 6, 146, 0), () => p.grain(3, -148, w - 6, 146, "#7a4726", 44, true));
-    const inner = w - 14, rows = [-114, -78, -42, -8];
-    const stacks = [
-      [["#4f78b4", "#3a5d94", "#6f97cc", "#2f4a78"], ["#2f4a78", "#5b86c0", "#3a5d94"], ["#7ba0d0", "#4f78b4", "#2f4a78", "#5b86c0"]],
-      [["#e8586a", "#f4e2c4", "#f0c457"], ["#7fb8a4", "#fff0dc", "#c986b8", "#e8586a"], ["#f0c457", "#5b8fd0", "#f4e2c4"]],
-    ];
-    rows.forEach((y, j) => {
-      p.rect(4, y - 34, w - 8, 12, p.lin(0, y - 34, 0, y - 22, "rgba(30,10,4,.62)", "rgba(30,10,4,0)"));
-      if (j < 2) {
-        const n = w > 116 ? 3 : 2, sw = inner / n - 4;
-        for (let i = 0; i < n; i++) p.at(8 + i * (inner / n) + 1, y, 1, () => stack(p, sw, stacks[j][i], 20 + i + j * 5));
-      } else if (j === 2) {
-        // shoe boxes and a pair on show
-        [["#f2b93b", 0], ["#e8586a", 1]].forEach(([c, i]) => p.at(9, y - i * 12, 1, () => {
-          p.box(0, -11, 32, 11, 1, c, () => p.shade(0, -5, 32, 5, "b", "#38170f", 0.3), dark(c, 0.6), 1.2);
-          p.box(-1, -12, 34, 4, 1, light(c, 0.3), null, dark(c, 0.6), 1.1);
-          p.box(11, -6.6, 11, 4.4, 0.5, "#fff6e2", null, 0);
-        }));
-        p.at(46, y, 0.95, () => shoe(p, "#5b8fd0", "#fff0dc"));
-        if (w > 100) p.at(74, y, 0.95, () => shoe(p, "#d9594e", "#f7d25c"));
-      } else {
-        const bw = (inner - 4) / 2;
-        [0, 1].forEach((i) => p.at(9 + i * (bw + 4), y, bw / 46, () => sockTray(p)));
+  const BLUES = ["#3f6fb4", "#2c4c82", "#6c9ad6", "#4a80c4", "#223c6a", "#8db4e2"];
+  // Pile of folded jeans on y = 0, waistband up, with orange stitching.
+  function denim(p, w, n, from) {
+    const h = 7.4;
+    for (let i = 0; i < n; i++) {
+      const col = BLUES[(i * 2 + from) % 6], y = -h * (i + 1), dx = ((i * 7 + from * 3) % 5) * 0.5 - 1, ink = dark(col, 0.6);
+      p.box(dx, y, w, h, [2, 3.6, 3.6, 2], p.lin(0, y, 0, y + h, light(col, 0.36), col, dark(col, 0.24)), () => {
+        for (let k = -8; k < w + 4; k += 2.4) p.line(`M${dx + k} ${y}l4 ${h}`, "rgba(255,255,255,.12)", 0.6);
+        p.line(`M${dx} ${y + h * 0.52}L${dx + w - 4} ${y + h * 0.52}`, alpha(ink, 0.75), 0.9);
+        p.line(`M${dx + 1} ${y + h * 0.3}L${dx + w - 5} ${y + h * 0.3}`, "#f5b566", 0.8, [1.7, 1.1]);
+        p.shade(dx + w * 0.6, y, w * 0.4, h, "r", ink, 0.4);
+      }, ink, 1.2);
+    }
+    const col = BLUES[((n - 1) * 2 + from) % 6], y = -h * n;
+    p.shape(poly([0, y], [3, y - 5.500], [w - 2, y - 5.500], [w, y]), light(col, 0.24), () => {
+      p.line(`M2 ${y - 2.6}L${w - 2} ${y - 2.6}`, "#f5b566", 0.8, [1.7, 1.1]);
+      p.box(w * 0.58, y - 4.4, 8, 3.6, 0.6, "#c98242", null, "#7a4420", 0.6);
+    }, dark(col, 0.6), 1.1);
+  }
+  // Cabinet of folded jeans with a real inside: back panel, inner walls and shelf tops.
+  function cabinet(p, v, o) {
+    const { x, y, w, h } = o, d = 27, f = shrink(v, y, d), B = (q, t) => back(v, f, q, t), wood = "#9a5a30", bh = 35;
+    solid(p, v, x, y, w, h, d, "#dda05a", "#7d4322", 41);
+    const l = x + 6, r = x + w - 6, t = y - h + 9, b = y - bh, W = r - l;
+    p.rect(l, t, W, b - t, "#3c1a10");
+    const [bl, bt] = B(l, t), [br, bb] = B(r, b);
+    p.clip(A.rr(l, t, W, b - t, 0), () => {
+      p.rect(bl, bt, br - bl, bb - bt, p.lin(0, bt, 0, bb, "#7a4526", "#94582f"));
+      p.grain(bl, bt, br - bl, bb - bt, "#8a5230", 44, true);
+      p.fill(poly([l, t], [bl, bt], [bl, bb], [l, b]), "#6a381c"); p.fill(poly([r, t], [br, bt], [br, bb], [r, b]), "#a86a3a");
+      p.shade(l, t, W, 26, "t", "#260c06", 0.7);
+      const n = o.rows, gap = (b - t) / n;
+      for (let j = 0; j < n; j++) {
+        const sy = t + gap * (j + 1), q = B(l, sy)[1], hi = Math.min(4, Math.floor((gap - 10) / 7.4)), m = (sy + q) / 2 + 1;
+        p.fill(poly([l, sy], [bl, q], [br, q], [r, sy]), p.lin(0, q, 0, sy, "#9a5e32", "#e8b06a"));
+        const k = w > 125 ? 3 : 2, sw = (W - 8) / k - 5;
+        for (let i = 0; i < k; i++) {
+          const sx = l + 6 + i * ((W - 6) / k);
+          p.fill(poly([sx + 2, m + 2], [sx + sw + 6, m + 2], [sx + sw + 3, m - 5], [sx + 4, m - 5]), "rgba(50,18,10,.5)");
+          p.at(sx, m, 1, () => denim(p, sw, hi - ((i + j) % 2), i + j * 2));
+        }
+        if (j < n - 1) { p.wood(l - 1, sy - 0.5, W + 2, 5.500, 0.5, "#c5803f", 50 + j); p.rect(l, sy + 5, W, 6, p.lin(0, sy + 5, 0, sy + 11, "rgba(34,10,4,.6)", "rgba(34,10,4,0)")); }
       }
-      p.wood(3, y, w - 6, 5, 0.5, HONEY, 50 + j);
-      p.rect(4, y + 5, w - 8, 3, "rgba(30,10,4,.45)");
+      p.shade(l, t, 14, b - t, "l", "#260c06", 0.35);
     });
-    p.wood(-1, -152, 7, 152, 1, OAK, 55, true);
-    p.wood(w - 6, -152, 7, 152, 1, OAK, 56, true);
-    p.wood(-5, -158, w + 10, 9, 2.5, HONEY, 57);
-    p.at(w * 0.3, -107, 1, () => tag(p, "$15"), -0.05);
-    p.at(w * 0.7, -71, 1, () => tag(p, "$8"), 0.06);
-    // hats on top
-    p.at(w * 0.3, -158, 1, () => {
-      p.oval(0, -1.500, 20, 3.6, "#e9c67c", null, "#7a5228", 1.4);
-      p.shape("M-12 -2C-13 -13 -8 -18 0 -18C8 -18 13 -13 12 -2C6 1 -6 1 -12 -2Z", p.lin(-12, 0, 12, 0, "#f6dc9c", "#e2bb6c", "#c99a4c"), () => { p.check(-14, -20, 28, 22, 1.6, "rgba(150,100,40,.2)"); p.rect(-14, -7.500, 28, 5, "#d6433f"); }, "#7a5228", 1.5);
+    p.line(A.rr(l, t, W, b - t, 0), "#46200f", 1.5);
+    p.wood(x, y - h, 7, h, 1, wood, 55, true); p.wood(x + w - 7, y - h, 7, h, 1, wood, 56, true);
+    p.wood(x, y - bh, w, bh, 1.5, wood, 57);
+    p.box(x + 4, y - bh + 4, w - 8, bh - 9, 2, null, null, "rgba(255,214,150,.45)", 1);
+    p.wood(x - 3, y - h - 2, w + 6, 11, 2.5, "#c5803f", 58);
+    p.line(`M${x} ${y - h - 0.8}L${x + w} ${y - h - 0.8}`, "rgba(255,240,200,.8)", 1.2);
+    p.rect(x + 1, y - 7, w - 2, 7, p.lin(0, y - 7, 0, y, "rgba(60,20,8,0)", "rgba(60,20,8,.5)"));
+    p.at(l + W * 0.5, t + (b - t) / o.rows - 3, 0.92, () => tag(p, "$12", -0.05));
+    o.top.forEach(([k, q]) => p.at(x + w * q, y - h - 5, 1, () => (k === "hat" ? hat(p) : k === "cap" ? cap(p) : p.at(-14, 0, 1, () => denim(p, 32, 2, 0)))));
+  }
+  function hat(p) {
+    p.oval(0, -1.500, 20, 4.4, p.lin(0, -6, 0, 3, "#fbe3a4", "#d9ab58"), null, "#7a5228", 1.4);
+    p.shape("M-12 -2C-13 -13 -8 -18 0 -18C8 -18 13 -13 12 -2C6 1 -6 1 -12 -2Z", p.lin(-12, 0, 12, 0, "#fdeab4", "#ecc878", "#c4924a"), () => { p.check(-14, -20, 28, 22, 1.6, "rgba(150,100,40,.2)"); p.rect(-14, -7.500, 28, 5, "#dc4440"); }, "#7a5228", 1.5);
+  }
+  function cap(p) {
+    p.shape("M-13 -1C-14 -12 -7 -16 0 -16C8 -16 13 -11 12 -1Z", p.rad(-4, -12, 20, "#8cc8ee", "#3f8fd0", "#2a64a0"), () => p.line("M0 -16C-4 -10 -4 -5 -4 0M0 -16C5 -10 5 -5 5 0", "rgba(20,40,80,.45)", 1), "#23406e", 1.5);
+    p.shape("M8 -4C18 -5 24 -2 26 0.500L6 1Z", "#f7bd3b", null, "#7a5228", 1.4);
+  }
+
+  // Small painted chest with its top drawer pulled right out.
+  function chest(p, v, o) {
+    const { x, y, w, h } = o, d = 28, pink = "#f28c96", f = shrink(v, y, d), t = y - h;
+    solid(p, v, x + 3, y, w - 6, h, d, "#ffc2bd", "#c25a6c", 81);
+    [x + 5, x + w - 13].forEach((q) => p.wood(q, y - 7, 8, 7, 1.5, "#b06a3a", 84, true));
+    p.box(x + 1, t, w - 2, h - 5, 3, p.lin(0, t, 0, y, light(pink, 0.24), pink, dark(pink, 0.14)), () => {
+      p.grain(x, t, w, h, pink, 82);
+      p.shade(x + w * 0.6, t, w * 0.4, h, "r", "#7a2440", 0.24);
+    }, "#7c2b40", 1.8);
+    p.line(`M${x + 4} ${t + 1.600}L${x + w - 4} ${t + 1.600}`, "rgba(255,246,236,.9)", 1.4);
+    // closed lower drawer: the tag goes here
+    const low = y - 37;
+    p.box(x + 6, low, w - 12, 28, 3, p.lin(0, low, 0, low + 28, "#ffb9b8", "#f0838f"), () => { p.rect(x, low, w, 2, "rgba(255,255,255,.6)"); p.grain(x + 6, low, w - 12, 28, pink, 83); }, "#8c3248", 1.4);
+    [x + 13, x + w - 13].forEach((q) => p.oval(q, low + 14, 2.8, 2.8, p.metal(q - 3, 0, q + 3, 0, "gold"), null, "#6d3a1c", 1));
+    // the open one: dark gap, then a box coming towards the player
+    const gy = t + 5;
+    p.box(x + 7, gy, w - 14, 22, 2, p.lin(0, gy, 0, gy + 22, "#4a1628", "#8c3248"), null, "#6a2036", 1.4);
+    const fy = gy + 18, fh = 17, ex = 5;
+    p.shape(poly([x + 9, gy + 6], [x + w - 9, gy + 6], [x + w + ex - 3, fy + 3], [x - ex + 3, fy + 3]), "#b9607a", null, "#6a2036", 1.2);
+    const things = [["#ffffff", "hearts", "#e8504c", "#e8504c"], ["#6fb4e4", "dots", "#ffffff", "#2f6aa8"], ["#f7bd3b", "stripe", "#ffffff", "#d9594e"], ["#a98be0", null, null, "#fff1d6"], ["#6cc3a0", "dots", "#fff6da", "#fff1d6"]];
+    const n = Math.round(w / 21);
+    for (let row = 0; row < 2; row++) for (let i = 0; i < n - row; i++) {
+      const [c, k, a, belt] = things[(i * 2 + row * 3) % 5], step = (w - 20) / n;
+      p.at(x + 10 + step * (i + 0.5 + row * 0.5), gy - 9 + row * 9 + (i % 2) * 1.500, 0.66, () => wear(p, "boxers", c, { bare: 1, print: k, accent: a, belt, shadow: -2 }), ((i * 37) % 5 - 2) * 0.05);
+    }
+    p.at(x + 3, fy + fh + 2, 1, () => p.rect(0, 0, w - 6, 9, p.lin(0, 0, 0, 9, "rgba(90,20,50,.5)", "rgba(90,20,50,0)")));
+    p.box(x - ex, fy, w + ex * 2, fh, 3, p.lin(0, fy, 0, fy + fh, "#ffd0ca", "#f7939c", "#df6c7e"), () => { p.grain(x - ex, fy, w + ex * 2, fh, pink, 85); p.rect(x - ex, fy, w + 20, 2.200, "rgba(255,255,255,.8)"); }, "#7c2b40", 1.8);
+    p.box(x - ex + 4, fy + 4, w + ex * 2 - 8, fh - 8, 2, null, null, "rgba(255,246,236,.75)", 1);
+    [0.2, 0.8].forEach((k) => { const q = x + w * k; p.oval(q, fy + fh / 2 + 0.500, 3.4, 3.4, p.rad(q - 1, fy + fh / 2 - 1, 5, "#fff3c0", "#eebb50", "#96601f"), null, "#6d3a1c", 1.1); });
+    // one pair over the edge
+    p.at(x + w * 0.5, fy - 9, 0.68, () => wear(p, "boxers", "#ffffff", { bare: 1, print: "hearts", accent: "#e8504c", belt: "#e8504c", shadow: -3 }), 0.04);
+    // on top, set back
+    const [tx, ty] = back(v, (1 + f) / 2, x + w * 0.22, t);
+    if (o.flowers) p.at(tx - 9, ty + 1, 0.5, () => pot(p, "pink", 8));
+    p.at(x + w * 0.76, ty + (v.wide ? 2 : 8), 0.8, () => { p.line("M0 0L0 -12", "#8a5a34", 2); p.box(-13, -24, 26, 14, 2, "#fffaf0", null, "#7c2b40", 1.4); p.letters("$6", 0, -13.400, 8, "#c8354a", 1.8); });
+  }
+
+  const SOCKS = [["#ee5566", "#fff0dc"], ["#3f8fd0", "#f7d25c"], ["#f7bd3b", "#e0483f"], ["#5cb894", "#fff3da"], ["#a98be0", "#fff3da"], ["#fff3da", "#3f8fd0"], ["#f58d58", "#fff3da"]];
+  function sockBall(p, x, y, r, i) {
+    const [a, b] = SOCKS[i % 7];
+    p.oval(x, y, r, r * 0.9, p.rad(x - r * 0.35, y - r * 0.4, r * 1.7, light(a, 0.42), a, dark(a, 0.3)), () => {
+      [-0.55, 0.02, 0.6].forEach((k) => p.line(`M${x - r} ${y + r * (k + 0.2)}C${x - r * 0.3} ${y + r * (k - 0.3)} ${x + r * 0.4} ${y + r * (k - 0.25)} ${x + r} ${y + r * (k + 0.2)}`, b, r * 0.24));
+      p.shade(x - r, y, r * 2, r, "b", dark(a, 0.7), 0.35);
+    }, dark(a, 0.62), 1.3);
+    p.shape(`M${x + r * 0.05} ${y - r * 0.5}C${x + r * 0.7} ${y - r * 0.6} ${x + r * 0.8} ${y + r * 0.2} ${x + r * 0.2} ${y + r * 0.3}C${x + r * 0.45} ${y - r * 0.05} ${x + r * 0.3} ${y - r * 0.3} ${x + r * 0.05} ${y - r * 0.5}Z`, light(a, 0.4), null, dark(a, 0.55), 0.9);
+  }
+  // Market crate, open at the top and heaped with rolled socks; a few hang over the rim.
+  function bin(p, v, o) {
+    const { x, y, w, h } = o, d = 32, f = shrink(v, y, d), t = y - h, r = rng(8);
+    solid(p, v, x, y, w, h, d, "#5a2c14", "#a4682f", 91);
+    const a = back(v, f, x, t), b = back(v, f, x + w, t);
+    p.wood(a[0], a[1] - 3, b[0] - a[0], 5, 1, "#c08038", 92);
+    p.shade(x, a[1], w, t - a[1], "t", "#280e06", 0.5);
+    const rows = [[a[1] + 2, 0.86, 9], [(a[1] + t) / 2, 0.93, 0], [t + 1, 0.98, 4]];
+    rows.forEach(([yy, k, off], j) => {
+      const n = Math.floor((w * k - 8) / 14.5), W = w * k - 20, cx = (j === 0 ? (a[0] + b[0]) / 2 : x + w / 2);
+      for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0.5; sockBall(p, cx - W / 2 + W * u, yy - Math.sin(u * Math.PI) * (13 - j * 3) - r() * 2, 8.6 + r(), i * 3 + j * 2 + off); }
     });
-    if (w > 100) p.at(w * 0.72, -158, 1, () => {
-      p.shape("M-13 -1C-14 -12 -7 -16 0 -16C8 -16 13 -11 12 -1Z", "#5b8fd0", () => { p.line("M0 -16C-4 -10 -4 -5 -4 0M0 -16C5 -10 5 -5 5 0", "rgba(20,40,80,.45)", 1); p.shade(0, -16, 14, 16, "r", "#16305a", 0.36); }, "#23406e", 1.5);
-      p.shape("M10 -4C18 -4 23 -2 25 0L8 0Z", "#f2c14b", null, "#7a5228", 1.4);
-      p.oval(-1, -16, 1.6, 1.3, "#f2c14b", null, "#23406e", 0.8);
+    p.at(x + w * 0.2, t - 27, 0.86, () => sock(p, "#3f8fd0", "#f7d25c", "stripe"), -0.28);
+    p.at(x + w * 0.7, t - 30, 0.86, () => sock(p, "#ee5566", "#fff0dc", "dots"), 0.2);
+    // slatted front
+    const sh = h / 3;
+    p.box(x, t, w, h, 1.5, "#4a2712", null, "#4a2413", 1.8);
+    for (let i = 0; i < 3; i++) p.wood(x + 1, t + i * sh + 0.7, w - 2, sh - 1.5, 1, ["#eab868", "#dca04e", "#e3ac5a"][i], 93 + i);
+    p.shade(x, y - h * 0.55, w, h * 0.55, "b", "#5a2410", 0.34);
+    [x, x + w - 9].forEach((q, i) => { p.wood(q, t - 2, 9, h + 2, 1, "#c98a42", 96 + i, true); for (let k = 0; k < 3; k++) p.oval(q + 4.500, t + (k + 0.5) * sh, 1.2, 1.2, "#5d4636", null, 0); });
+    p.line(`M${x + 1} ${t - 0.800}L${x + w - 1} ${t - 0.800}`, "rgba(255,246,210,.85)", 1.3);
+    [[x + 8, "#a98be0", "#fff3da", "stripe"], [x + w - 17, "#5cb894", "#fff3da", "dots"]].forEach(([q, c, e, k]) => p.at(q, t - 3, 0.72, () => { p.fill("M-5 2L9 3L20 34L4 36Z", "rgba(60,20,20,.3)"); sock(p, c, e, k); }));
+    p.at(x + w * 0.46, a[1] - (v.wide ? 12 : 5), 0.8, () => { p.line("M0 8L0 -12", "#8a5a34", 2.2); p.box(-13, -25, 26, 15, 2, "#fffaf0", null, "#8a4a20", 1.4); p.letters("$4", 0, -13.600, 8, "#c8354a", 1.8); }, -0.05);
+  }
+
+  // Shop counter with a thick top, and the till standing back on it.
+  function counter(p, v, o) {
+    const { x, y, w, h } = o, d = 30, f = shrink(v, y, d), t = y - h;
+    p.wood(x + 4, t + 8, w - 8, h - 8, 1.5, "#d08a48", 31, true);
+    p.clip(A.rr(x + 4, t + 8, w - 8, h - 8, 0), () => {
+      p.shade(x, t + 8, w, 13, "t", "#3c1408", 0.7);
+      p.rect(x, y - 26, w, 26, p.lin(0, y - 26, 0, y, "rgba(255,170,70,0)", "rgba(255,176,84,.55)"));
     });
+    const n = Math.max(1, Math.round(w / 100)), pw = (w - 14) / n;
+    for (let i = 0; i < n; i++) {
+      const q = x + 7 + i * pw + 4, W = pw - 8;
+      p.box(q, t + 17, W, h - 31, 3, p.lin(0, t, 0, y, "#58b8ac", TEAL, "#328480"), () => {
+        p.grain(q, t, W, h, TEAL, 12 + i);
+        p.shade(q, t + 17, W, 6, "t", "#0c2a2c", 0.6);
+        p.box(q + 4, t + 21, W - 8, h - 39, 2, null, null, "rgba(255,241,214,.8)", 1.1);
+      }, "#4a2413", 1.6);
+      if (i === (n >> 1)) p.at(q + W / 2, t + 17 + (h - 31) / 2 - 2, 0.62, () => p.at(-72, -24, 1, () => { p.shape(LOGO.heart, p.lin(0, 12, 0, 36, "#ff8a7a", "#dc4440"), null, "#4a2413", 2); p.line("M64 18C65 15.500 67 14.500 68.500 16", "#ffe2d8", 1.8); }));
+    }
+    p.wood(x + 1, y - 8, w - 2, 8, 1.5, "#96582e", 32);
+    lid(p, v, x - 5, y, w + 10, h, f, "#eab564", 33);
+    p.wood(x - 6, t, w + 12, 10, 2.5, "#d6954a", 34);
+    p.line(`M${x - 4} ${t + 1.200}L${x + w + 4} ${t + 1.200}`, "rgba(255,250,224,.95)", 1.5);
+    const Y = back(v, (1 + f) / 2, x, t)[1] + 3, s = o.s || 1;
+    const on = (q, k, fn) => { p.fill(`M${q} ${Y}L${q + 30 * k} ${Y}L${q + 40 * k} ${Y - 3}L${q + 6 * k} ${Y - 4}Z`, "rgba(96,40,14,.35)"); p.at(q, Y, k, fn); };
+    on(x + 2, 0.94 * s, () => till(p));
+    on(x + 72 * s, 0.94 * s, () => p.at(3, 0, 1, () => tipJar(p)));
+    if (w > 130) { on(x + 92 * s, 1, () => pot3(p)); on(x + w - 52, 1, () => bags(p)); }
+  }
+  const pot3 = (p) => p.at(0, 0, 0.56, () => pot(p, "pink", 12));
+  // Paper bags ready for customers.
+  function bags(p) {
+    [[20, "#5fb9d6", 0.94], [0, "#f58d58", 1]].forEach(([x, c, k]) => p.at(x, 0, k, () => {
+      p.line("M7 -30C7 -40 17 -40 17 -30", dark(c, 0.5), 1.7);
+      p.shape("M24 -30L29 -33L29 -3L24 0Z", dark(c, 0.25), null, dark(c, 0.6), 1.2);
+      p.box(0, -30, 24, 30, 1, p.lin(0, -30, 24, 0, light(c, 0.35), c, dark(c, 0.1)), () => p.rect(0, -30, 24, 3, "rgba(255,255,255,.4)"), dark(c, 0.6), 1.4);
+      p.at(12, -13, 0.42, () => p.at(-72, -24, 1, () => p.fill(LOGO.heart, "#fff6e6")));
+    }));
   }
 
   // A solid crate: planked front, corner posts, nails, shaded inside edge. w x h.
@@ -282,24 +575,6 @@
     });
     if (word) p.letters(word, w / 2, -h * 0.5 + 3.6, 7.6, "rgba(110,32,24,.86)", 1.7);
   }
-  const jeansRolls = (w) => (p) => {
-    const cols = ["#4f78b4", "#2f4a78", "#7ba0d0", "#3a5d94"];
-    for (let i = 0; i < Math.floor((w - 10) / 11); i++) p.oval(11 + i * 11, -h38 - 4, 6, 6.4, cols[i % 4], () => { p.oval(11 + i * 11, -h38 - 4, 3.6, 3.8, null, null, "rgba(220,234,255,.65)", 1.2); p.oval(11 + i * 11, -h38 - 4, 1.2, 1.3, null, null, "rgba(220,234,255,.65)", 1); }, "#1d2f50", 1.3);
-  };
-  const h38 = 38;
-  function crates(p, wide) {
-    p.ground(wide ? 58 : 34, 1, wide ? 70 : 42, 8, 0.52);
-    if (wide) p.at(60, 0, 1, () => crate(p, 54, 38, null, (q) => q.at(4, -36, 1, () => stack(q, 46, ["#7fb8a4", "#f0c457"], 5))));
-    p.at(4, 0, 1, () => crate(p, 58, 38, "DENIM"));
-    p.at(wide ? 26 : 8, -38, 1, () => crate(p, 52, 38, null, jeansRolls(52)));
-    p.at(wide ? 52 : 34, -60, 1, () => {
-      p.cast("M-17 -9L17 -9L17 10L-17 10Z", 1.5, 2, 0.22);
-      p.shape("M-17 -9L17 -10L17.500 10L-16.500 10.500Z", "#fff6da", null, "#8a5a34", 1.2);
-      p.letters("2 FOR", 0, -1.4, 5.4, "#7a4a2a", 1.5);
-      p.letters("$20", 0, 7.8, 7, "#b0353f", 1.8);
-    }, 0.05);
-  }
-
   // A-frame menu, 62 wide, 80 tall.
   function chalkboard(p) {
     p.ground(31, 1, 40, 6, 0.48);
@@ -342,40 +617,6 @@
     p.shape("M2 -26L32 -26L28 0L6 0Z", p.lin(2, 0, 32, 0, "#e08a5a", "#cf6f42", "#a8502e"), () => { p.line("M7 -24L9 -3", "rgba(255,214,180,.7)", 2.2); p.shade(0, -9, 34, 9, "b", "#4a1c10", 0.3); p.specks(0, -26, 34, 26, 14, ["rgba(255,226,200,.4)"], 1, 2); }, "#6d2f18", 1.7);
     p.box(-1, -31, 36, 8, 2, p.lin(0, -31, 0, -23, "#ec9c6c", "#c9683f"), null, "#6d2f18", 1.7);
   }
-
-  // Open hatch with a view of the town. 104 x 88.
-  function hatch(p) {
-    const shutter = (flip) => p.at(flip ? 104 : 0, 0, [flip ? -1 : 1, 1], () => {
-      p.cast("M-30 2L-2 2L-2 86L-30 86Z", 3, 5, 0.2);
-      p.box(-30, 2, 28, 84, 1.5, "#d98a4a", () => {
-        for (let y = 8; y < 84; y += 7) { p.rect(-27, y, 22, 5, p.lin(0, y, 0, y + 5, "#f0b06a", "#b96a30")); p.line(`M-27 ${y + 5}L-5 ${y + 5}`, "rgba(80,34,12,.6)", 0.9); }
-        p.rect(-30, 2, 3, 84, "#c97b3c"); p.rect(-5, 2, 3, 84, "#c97b3c");
-      }, "#5a2c14", 1.7);
-    });
-    shutter(false); shutter(true);
-    p.box(-4, -4, 112, 96, 2, OAK, () => p.grain(-4, -4, 112, 96, OAK, 8), "#4a2413", 2);
-    p.box(3, 3, 98, 80, 1, p.lin(0, 3, 0, 83, "#6fc0ea", "#a9dcf0", "#fdeec6"), () => {
-      p.glow(80, 16, 30, "#fff2b8", 0.8);
-      p.oval(82, 17, 7, 7, "#fff8d8", null, 0);
-      p.fill("M14 22C14 17 21 16 23 19C26 14 35 16 35 21C41 20 42 27 37 27L16 27C12 27 11 23 14 22Z", "rgba(255,255,255,.96)");
-      p.fill("M54 32C54 28 60 27 62 30C65 27 71 29 70 34L54 35Z", "rgba(255,255,255,.85)");
-      p.fill("M0 62C14 50 30 54 44 50C62 44 84 52 106 46L106 90L0 90Z", "#a5d08c");
-      [[6, 48, 20, 40, "#f4d7a4", "#c9584a"], [26, 42, 17, 46, "#e9a88c", "#8a4a5a"], [44, 50, 22, 40, "#fbe9c4", "#d9794a"], [67, 40, 16, 50, "#a9c6d6", "#5a6a8a"], [83, 49, 20, 40, "#f2c49a", "#b04a44"]].forEach(([x, y, w, h, c, roof]) => {
-        p.box(x, y, w, h, 0, c, () => {
-          for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) p.box(x + w * (0.2 + i * 0.38), y + 6 + j * 11, w * 0.22, 6, 0.4, j === 1 && i ? "#ffe9a0" : "#7fb0c4", null, "rgba(90,50,30,.6)", 0.6);
-          p.shade(x + w * 0.5, y, w * 0.5, h, "r", "#5a2c14", 0.2);
-        }, "#7a4a2a", 0.9);
-        p.shape(`M${x - 2} ${y}L${x + w / 2} ${y - 11}L${x + w + 2} ${y}Z`, roof, () => p.stripes(x - 3, y - 11, w + 6, 12, 2.6, 0.7, "rgba(60,16,16,.35)"), "#7a4a2a", 0.9);
-      });
-      p.rect(0, 76, 106, 10, "#c9b08c");
-      p.oval(60, 66, 8, 9, "#6fae5c", null, "#3f6a38", 0.9); p.oval(55, 70, 6, 6, "#86c46c", null, 0); p.rect(59, 74, 2.4, 7, "#7a4a2a");
-      p.fill("M3 60L36 3L50 3L8 83L3 83Z", "rgba(255,255,255,.12)");
-    }, "#4a2413", 1.6);
-    p.wood(-8, 84, 120, 9, 2, HONEY, 9);
-    p.at(12, 84, 0.42, () => pot(p, "red", 3));
-    p.at(74, 84, 0.42, () => pot(p, "pink", 8));
-  }
-
   // Delivery bicycle, 132 wide, 84 tall.
   function bike(p) {
     const wheel = (x) => {
@@ -399,152 +640,159 @@
       p.shape("M0 -16L44 -16L39 10L5 10Z", "#d6a35e", () => { for (let y = -16, j = 0; y < 11; y += 4.8, j++) for (let x = -3 + (j % 2) * 4; x < 46; x += 8) p.box(x, y, 7.2, 4.1, 1.6, j % 2 ? "#c98f4a" : "#e2b472", null, "rgba(110,64,26,.55)", 0.7); p.shade(0, -4, 46, 15, "b", "#4a2110", 0.36); }, "#6d4220", 1.7);
     });
   }
-
-  function wallRail(p, w, items) {
-    [10, w - 10].forEach((x) => { p.line(`M${x} -12L${x} 0`, "#4a3628", 3.4); p.oval(x, -13, 3.4, 3.4, p.metal(x - 3, 0, x + 3, 0, "brass"), null, "#4a3628", 1.1); });
-    p.at(2, 5, 1, () => p.line(`M0 0L${w} 0`, "rgba(8,34,40,.35)", 5));
-    p.wood(-5, -2.500, w + 10, 5, 2.5, HONEY, 21);
-    hang(p, 24, 0, w - 48, items, "#d9a868");
+  // Bolts of cloth standing in a crate, about 74 wide.
+  function bolts(p) {
+    [[8, 58, "#e8504c", "dots"], [23, 68, "#f7bd3b", "stripe"], [38, 54, "#4aa79f", "check"], [52, 64, "#f58fae", "dots"], [65, 50, "#3f8fd0", "stripe"]].forEach(([x, h, c, k]) => {
+      p.box(x - 8, -h, 16, h, 1, p.lin(x - 8, 0, x + 8, 0, light(c, 0.3), c, dark(c, 0.3)), () => {
+        if (k === "dots") p.dots(x - 9, -h, 18, h, 7, 1.3, CREAM); else if (k === "stripe") p.stripes(x - 8, -h, 16, h, 8, 2.6, CREAM); else p.stripes(x - 8, -h, 16, h, 5, 1.2, CREAM, true);
+        p.shade(x, -h, 8, h, "r", dark(c, 0.7), 0.45);
+      }, dark(c, 0.62), 1.5);
+      p.oval(x, -h, 8, 4, light(c, 0.35), () => { p.oval(x, -h, 5, 2.4, null, null, dark(c, 0.3), 0.9); p.oval(x, -h, 2, 1, "#7a4a2a", null, 0); }, dark(c, 0.62), 1.3);
+    });
+    crate(p, 74, 34, "FABRIC");
   }
-
-  const RAIL = [["jeans", "#4f78b4"], ["shirt", "#e8776a", "check", "#fbe0cc"], ["boxers", "#fff1e0", "hearts", "#e0565a", { belt: "#e0565a" }], ["dress", "#f0b93f", "flower", "#ffffff"], ["jeans", "#2f4a78"], ["tee", "#fff0dc", "stripe", "#5b8fd0"], ["cami", "#c9a3dc"], ["skirt", "#d9594e", "check", "#7a2430"]];
+  // Wall shelf with hat boxes and a trailing plant.
+  function ledge(p, w) {
+    p.fill(`M6 6L${w + 10} 6L${w + 16} 22L14 22Z`, "rgba(8,30,44,.3)");
+    p.at(8, 0, 1, () => { [["#f58fae", 28, 17], ["#f7bd3b", 23, 13]].reduce((y, [c, bw, h]) => { p.box((28 - bw) / 2, y - h, bw, h, 2, p.lin(0, 0, bw, 0, light(c, 0.35), c, dark(c, 0.16)), () => p.stripes(0, y - h, 40, h, 6, 2, "rgba(255,255,255,.4)", true), dark(c, 0.6), 1.4); p.box((28 - bw) / 2 - 1.5, y - h - 3, bw + 3, 6, 2, light(c, 0.3), null, dark(c, 0.6), 1.3); return y - h - 3; }, 0); });
+    p.at(w * 0.56, 0, 1, () => hat(p));
+    p.at(w - 34, 0, 0.62, () => pot(p, "lav", 9));
+    [12, w - 12].forEach((x) => p.shape(`M${x - 2} 5L${x + 2} 5L${x + 2} 20C${x - 1} 18 ${x - 2} 12 ${x - 2} 5Z`, "#b0703a", null, "#5a2c14", 1.2));
+    p.shape(poly([0, 0], [5, -5], [w - 5, -5], [w, 0]), "#f0bd74", null, "#5a2c14", 1.2);
+    p.wood(-1, 0, w + 2, 6, 1.5, HONEY, 19);
+  }
 
   A.rooms[2] = {
     ink: "#4a2a1c", h: 410, minW: 334,
-    layout(W, H) {
-      const phone = W < 480, wide = W >= 740;
-      const floorH = Math.min(184, 128 + (H - 410) * 0.45), F = H - floorH;
-      const v = { W, H, F, phone, wide };
-      const ss = phone ? Math.min(0.47, (W - 72) / 540) * (F < 300 ? 0.9 : 1) : wide ? 0.62 : 0.54;
-      v.sign = { x: W / 2, y: (phone ? 84 : 86) + 68 * ss, s: ss };
-      v.signB = v.sign.y + 158 * ss;
-      v.lane = { x0: 44, x1: W - 44, y0: F + floorH * 0.6, y1: H - 14 };
-      v.home = { x: W * 0.46, y: F + floorH * 0.76 };
-      v.garland = garland(v);
-      v.door = { x: W + 30, y: F + floorH * 0.8 };
-      const at = (x, y, w, h, bx, by) => ({ x, y, w, h, bx, by });
-      if (phone) {
-        const cw = Math.min(176, W * 0.5), sw = Math.min(124, W * 0.355), ry = Math.max(v.signB + 12, F - 166), cy = F + floorH * 0.72;
-        v.store = {
-          shirts: at(24, ry, cw - 14, Math.max(44, F - 44 - ry), 24 + cw / 2, ry + 26),
-          socks: at(22, F - 44, cw, 92, 22 + cw / 2, F - 16),
-          underwear: at(W - sw - 22, F - 140, sw, 156, W - sw / 2 - 22, F - 84),
-          jeans: at(W - 86, cy - 72, 70, 74, W - 52, cy - 8),
-        };
+    layout(W, H, bleed) {
+      const wide = W >= 700, phone = W < 480, tall = !wide && H > 490, x = Math.max(0, H - 427);
+      const v = { W, H, wide, phone, tall, cx: W / 2, bleed: bleed || { t: 0, b: 0, l: 0, r: 0 } };
+      const eave = v.eave = wide ? 14 : 16 + Math.min(20, x * 0.14);
+      const s = wide ? 0.66 : Math.min(0.56, (W - 34) / 540 * (tall ? 1 : 0.84));
+      v.sign = { x: W / 2, y: eave + 10 + 66 * s, s };
+      v.signBox = { x: W / 2 - 262 * s, y: v.sign.y - 66 * s, w: 524 * s, h: 234 * s };
+      const sb = v.signB = v.sign.y + 170 * s;
+      const F = v.F = wide ? H - 156 : Math.round(Math.max(sb + 122, H * 0.565));
+      v.vy = F - 150;
+      const o = v.o = {};
+      if (wide) {
+        v.wallR = W - 138;
+        const base = F + 22, front = Math.min(H - 42, F + 108);
+        o.rail = { x: 20, y: base, w: 170, h: 134 };
+        o.cabinet = { x: v.wallR - 138, y: base, w: 130, h: 138, rows: 3, top: [["hat", 0.28], ["cap", 0.7]] };
+        o.counter = { x: W / 2 - 110, y: F + 30, w: 224, h: 62, s: 0.84 };
+        v.sign.x = (o.rail.x + o.rail.w + o.cabinet.x) / 2;
+        v.signBox.x = v.sign.x - 262 * s;
+        o.chest = { x: 118, y: front, w: 112, h: 76, flowers: true };
+        o.bin = { x: W - 362, y: front, w: 116, h: 46 };
       } else {
-        const cx = wide ? 66 : 34, cw = wide ? 196 : 176, sx = wide ? v.sign.x + 268 * ss + 6 : W - 152, jx = v.sign.x - (wide ? 92 : 78);
-        v.store = {
-          shirts: at(cx, F - 180, cw, 120, cx + cw / 2, F - 100),
-          socks: at(cx, F - 58, cw, 92, cx + cw / 2, F - 22),
-          underwear: at(sx, F - 140, 126, 156, sx + 63, F - 84),
-          jeans: at(jx, F - 46, 116, 76, jx + 58, F + 12),
-        };
+        const base = F + 20, grow = Math.min(44, base - sb - 8 - 128), front = base + Math.min(146, 99 + x * 0.3), sw = Math.min(150, (W - 116) / 2);
+        o.rail = { x: 7, y: base, w: sw, h: 124 + grow * 0.7 };
+        o.cabinet = { x: W - sw - 7, y: base, w: sw, h: 124 + grow * 0.8, rows: tall ? 3 : 2, top: tall ? [["hat", 0.34]] : [] };
+        o.counter = { x: W / 2 - 44, y: F + 28, w: 88, h: 60, s: 0.9 };
+        o.chest = { x: 11, y: front, w: 102, h: 74, flowers: tall };
+        o.bin = { x: W - 114, y: front, w: 104, h: 46 };
+        v.hole = { x: W / 2 - 50, y: sb + 10, w: 100, h: F - sb - 40 };
       }
+      const box = (q, up, by) => ({ x: q.x - 4, y: q.y - q.h - up, w: q.w + 8, h: q.h + up, bx: q.x + q.w / 2, by: q.y - by });
+      v.store = { shirts: box(o.rail, 10, 17), jeans: box(o.cabinet, 6, 17), underwear: box(o.chest, 14, 21), socks: box(o.bin, 34, 21) };
+      const fy = o.chest.y;
+      // Low enough that the counters never hide the cat; the right end of the lane stops short of the sock bin.
+      v.lane = { x0: wide ? 70 : 44, x1: o.bin.x - (wide ? 6 : 8), y0: fy + (wide ? 20 : 35), y1: H - 5 };
+      v.home = { x: W * (wide ? 0.47 : 0.5), y: Math.min(H - 10, fy + (wide ? 22 : 36)) };
+      v.door = { x: W + 40, y: v.lane.y0 + 3 };
+      v.garland = garland(v);
       return v;
     },
     paint(p, v) {
-      const { W, H, F, phone, wide } = v, fh = H - F, { x: sx, y: sy, s } = v.sign;
-      p.rect(-2, -v.bleed.t - 2, W + 4, v.bleed.t + 4, "#d6433f");
+      const { o, F, wide } = v, e = edges(v);
       wall(p, v);
-      paving(p, Object.assign({}, v, { H: H + v.bleed.b }));
-      if (phone) {
-        const cw = Math.min(176, W * 0.5), sw = Math.min(124, W * 0.355), ry = Math.max(v.signB + 12, F - 166);
-        p.at(24, ry, 1, () => wallRail(p, cw - 14, F - ry > 128 ? RAIL.slice(0, 5) : [RAIL[5], RAIL[1], RAIL[2], RAIL[6]]));
-        p.at(W - sw - 22, F + 16, Math.min(1, (F + 14 - v.signB) / 176), () => shelves(p, sw));
-        this.hangSign(p, v);
-        p.at(22, F + 48, 1, () => counter(p, cw));
-        p.at(28, F + 48 - 92, 1, () => till(p));
-        p.at(98, F + 48 - 92, 1, () => tipJar(p));
-        p.at(114, F + 48 - 92, 1, () => sockTray(p));
-        p.at(W - 82, F + fh * 0.72, 0.92, () => crates(p, false));
-      } else {
-        const right = wide ? W - 150 : W - 26;
-        const cw = wide ? 196 : 176;
-        const cx = wide ? 66 : 34;
-        p.at(cx + 2, F - 178, 1, () => wallRail(p, cw - 4, wide ? RAIL.slice(0, 7) : RAIL.slice(0, 6)));
-        if (wide) p.at(W - 124, 104, 0.94, () => hatch(p));
-        this.hangSign(p, v);
-        const sw = 126, shx = wide ? sx + 268 * s + 6 : right - sw;
-        v.shx = shx;
-        p.at(shx, F + 16, 0.98, () => shelves(p, sw));
-        p.at(cx, F + 34, 1, () => counter(p, cw));
-        p.at(cx + 10, F + 34 - 92, 1, () => till(p));
-        p.at(cx + 88, F + 34 - 92, 1, () => tipJar(p));
-        p.at(cx + 104, F + 34 - 92, 1, () => sockTray(p));
-        if (wide) p.at(cx + 160, F + 34 - 92, 0.5, () => pot(p, "pink", 12));
-        p.at(sx - (wide ? 92 : 78), F + 30, 1, () => crates(p, true));
-        p.at(sx + (wide ? 44 : 42), F + 36, 1, () => chalkboard(p));
-        if (wide) p.at(W - 151, F + 40, 0.96, () => bike(p));
-      }
-      posts(p, v);
+      paving(p, v);
+      p.rect(e.x0, F, (v.wallR || e.x1) - e.x0, 16, p.lin(0, F, 0, F + 16, "rgba(60,24,50,.5)", "rgba(60,24,50,0)"));
+      const rx = wide ? 92 : v.tall ? 74 : 54, mx = wide ? v.cx - 24 : v.cx;
+      mat(p, mx, v.home.y - 6, rx, rx * 0.27);
+      sunFloor(p, v);
+      [["rail", 24], ["cabinet", 27], ["counter", 30], ["chest", 28], ["bin", 32]].forEach(([k, d]) => shadow(p, v, o[k].x, o[k].y, o[k].w, d, 0.62));
+      p.at(o.counter.x + o.counter.w / 2, o.counter.y + 6, [1, 0.2], () => p.glow(0, 0, o.counter.w * 0.6, "#ff9f45", 0.5));
+      if (wide) p.at(38, 122, 1, () => ledge(p, 136));
       awning(p, v);
-      if (!phone) { p.at(14, F + 50, 1, () => pot(p, "sun", 4)); }
-      if (phone) p.at(6, F + fh * 0.66, 0.82, () => pot(p, "red", 5));
-      else p.at(wide ? v.shx - 34 : W - 50, F + (wide ? 40 : 62), wide ? 0.72 : 0.9, () => pot(p, "lav", 9));
-      this.light(p, v);
+      hangSign(p, v);
+      A.vignette(p, v.W, v.H, "#3a1440", 0.2);
+      valance(p, v);
       A.paper(p.c, p.c.canvas.width, p.c.canvas.height);
     },
-    hangSign(p, v) {
-      const { x, y, s } = v.sign;
-      chain(p, x - 150 * s, 50, y - 32 * s);
-      chain(p, x + 150 * s, 50, y - 32 * s);
-      p.at(x, y, s, () => p.at(-210, 0, 1, () => sign(p)));
+    props(v) {
+      const { o, F, W } = v, list = [];
+      const add = (q, draw, up, side) => list.push({ y: q.y, x: q.x - (side || 14), y0: q.y - q.h - up, w: q.w + (side || 14) * 2, h: q.h + up + 8, draw });
+      add(o.rail, (p) => rail(p, v, o.rail), 20, 24);
+      add(o.cabinet, (p) => cabinet(p, v, o.cabinet), 30, 24);
+      add(o.counter, (p) => counter(p, v, o.counter), 64);
+      add(o.chest, (p) => chest(p, v, o.chest), 46);
+      add(o.bin, (p) => bin(p, v, o.bin), 50);
+      if (v.wide) {
+        const put = (x, y, w, h, s, fn) => add({ x, y, w: w * s, h: h * s }, (p) => p.at(x, y, s, () => fn(p)), 10);
+        put(W - 144, F + 42, 134, 86, 1, bike);
+        put(o.counter.x - 66, F + 40, 62, 82, 0.95, chalkboard);
+        put(o.counter.x + o.counter.w - 8, F + 40, 36, 66, 0.86, (p) => pot(p, "sun", 4));
+      }
+      return list;
     },
-    // Noon sun in front of the awning; its scallops shade the paving behind.
-    light(p, v) {
-      const { W, H, F } = v, c = p.c, fh = H - F, y = F + fh * 0.36, n = Math.max(7, Math.round(W / 40) | 1), w = W / n;
-      let d = `M0 ${F}L${W} ${F}L${W} ${y}`;
-      for (let i = n; i > 0; i--) d += `C${i * w + 10} ${y + 17} ${(i - 1) * w + 10} ${y + 17} ${(i - 1) * w} ${y}`;
-      p.fill(d + "Z", "rgba(52,34,66,.3)");
-      c.save();
-      c.globalCompositeOperation = "soft-light";
-      p.rect(0, y, W, H - y, p.lin(0, y, 0, H, "rgba(255,232,160,.95)", "rgba(255,232,160,.35)"));
-      c.restore();
-      c.save();
-      c.globalCompositeOperation = "lighter";
-      [[0.02, 46], [0.3, 30], [0.72, 54]].forEach(([k, bw]) => {
-        for (let i = 0; i < 4; i++) p.fill(`M${W * k - i * 3} 64L${W * k + bw * 0.6 + i * 3} 64L${W * k + bw + 74 + i * 5} ${H}L${W * k + 60 - i * 5} ${H}Z`, p.lin(0, 64, 0, H, "rgba(255,236,170,.06)", "rgba(255,236,170,.02)"));
-      });
-      c.restore();
-      A.vignette(p, W, H, "#2a1a30", 0.32);
+    front(p, v) {
+      const { W, H, wide } = v, e = edges(v);
+      if (wide) {
+        p.at(-16, H + 40, 1.7, () => pot(p, "red", 5));
+        p.at(44, H + 52, 1.5, () => pot(p, "lav", 9));
+        p.at(W - 112, H + 56, 1.5, () => bolts(p));
+      } else {
+        const k = v.tall ? 1.25 : 1;
+        p.at(-12, H + 58, 1.3 * k, () => pot(p, "red", 5));
+        if (v.tall) p.at(28, H + 66, 1.2, () => pot(p, "lav", 9));
+        p.at(W - 60 * k, H + 54, 1.16 * k, () => bolts(p));
+      }
+      p.rect(e.x0, H - 10, e.x1 - e.x0, e.y1 - H + 10, p.lin(0, H - 10, 0, e.y1, "rgba(58,20,64,0)", "rgba(58,20,64,.42)"));
     },
     live(p, v, t, still) {
       const g = v.garland;
-      p.line(g.d, "#f4e3c0", 1.4);
+      p.line(g.d, "#fbeccb", 1.5);
       g.flags.forEach(([x, y, a], i) => {
-        const sway = still ? 0 : Math.sin(t * 1.5 + i * 0.62) * 0.13 + Math.sin(t * 2.7 + i) * 0.04;
-        const col = FLAGS[i % 5];
+        const sway = still ? 0 : Math.sin(t * 1.5 + i * 0.62) * 0.13 + Math.sin(t * 2.7 + i) * 0.04, col = FLAGS[i % 5];
         p.at(x, y, 1, () => {
-          p.fill("M-6.800 2L9.200 2L2.400 19Z", "rgba(8,30,34,.24)");
-          p.shape("M-7.500 0L7.500 0C6 6 3 12 0 17C-3 12 -6 6 -7.500 0Z", col, () => {
-            p.fill("M0 0L7.500 0C6 6 3 12 0 17Z", "rgba(70,24,20,.16)");
-            p.line("M-6 2.600L6 2.600", "rgba(255,255,255,.55)", 1);
-          }, "rgba(94,40,30,.85)", 1.1);
+          p.fill(FLAG_CAST, "rgba(8,30,44,.26)");
+          p.fill(FLAG, col);
+          p.fill(FLAG_SHADE, "rgba(90,24,30,.18)");
+          p.line(FLAG_HEM, "rgba(255,255,255,.7)", 1.1);
+          p.line(FLAG, dark(col, 0.5), 1.1);
         }, a + sway);
       });
       if (still) return;
-      A.motes(p, t, v.W * 0.05, 90, v.W * 0.8, v.H - 120, v.phone ? 10 : 20, "#fff4c8");
-      // butterflies over the flowers
-      [[v.phone ? 26 : 40, v.F + (v.phone ? 34 : 0), "#ffb84a"], [v.W - (v.phone ? 60 : 210), v.F - 10, "#f7a0c0"]].forEach(([x, y, col], i) => {
-        const bx = x + Math.sin(t * 0.7 + i * 2) * 20 + Math.sin(t * 1.9 + i) * 6, by = y + Math.cos(t * 0.9 + i * 3) * 13;
-        const w = Math.abs(Math.sin(t * 9 + i)) * 0.8 + 0.2;
+      [[v.wide ? v.o.chest.x + 20 : 40, v.o.chest.y - 100, "#ffb84a"], [v.W - (v.wide ? 90 : 60), v.F + 40, "#f7a0c0"]].forEach(([x, y, col], i) => {
+        const bx = x + Math.sin(t * 0.7 + i * 2) * 20 + Math.sin(t * 1.9 + i) * 6, by = y + Math.cos(t * 0.9 + i * 3) * 13, w = Math.abs(Math.sin(t * 9 + i)) * 0.8 + 0.2;
         p.at(bx, by, 1, () => {
-          p.at(0, 0, [w, 1], () => { p.oval(-3.200, -1.600, 3, 3.4, col, null, "#5a3020", 0.8); p.oval(3.200, -1.600, 3, 3.4, col, null, "#5a3020", 0.8); p.oval(-2.400, 2.400, 2, 2.2, col, null, "#5a3020", 0.7); p.oval(2.400, 2.400, 2, 2.2, col, null, "#5a3020", 0.7); });
+          p.at(0, 0, [w, 1], () => [[-3.2, -1.6, 3, 3.4], [3.2, -1.6, 3, 3.4], [-2.4, 2.4, 2, 2.2], [2.4, 2.4, 2, 2.2]].forEach((q) => p.oval(...q, col, null, "#5a3020", 0.8)));
           p.line("M0 -4L0 4", "#4a2a1c", 1.3);
         }, Math.sin(t * 0.8 + i) * 0.4);
       });
     },
+    over(p, v, t, still) {
+      const c = p.c, e = edges(v), n = v.wide ? 5 : 3;
+      c.globalCompositeOperation = "lighter";
+      for (let i = 0; i < n; i++) {
+        const x = v.W * (i / n) - 20, a = 0.09 + (still ? 0 : Math.sin(t * 0.4 + i * 1.7) * 0.025), w = 24 + (i % 2) * 18;
+        p.fill(poly([x, v.eave], [x + w, v.eave], [x + w * 2 + 110, e.y1], [x + 76, e.y1]), p.lin(0, v.eave, 0, v.H, alpha("#ffe9a0", a), alpha("#ffe9a0", 0)));
+      }
+      c.globalCompositeOperation = "source-over";
+      if (!still) A.motes(p, t, v.W * 0.04, v.eave + 40, v.W * 0.8, v.H - 80, v.phone ? 12 : 24, "#fff4c8");
+    },
   };
 
-  // String of flags just under the awning, sagging between hooks.
+  // Strings of flags under the eave, sagging between hooks.
   function garland(v) {
-    const n = v.phone ? 3 : v.wide ? 6 : 4, w = (v.W - 28) / n, flags = [];
-    let d = "M14 68";
+    const n = v.phone ? 3 : v.wide ? 6 : 4, w = (v.W + 8) / n, y = v.eave + 4, flags = [];
+    let d = `M-4 ${y}`;
     for (let i = 0; i < n; i++) {
-      const a = 14 + i * w, b = a + w, sag = 13;
-      d += `Q${(a + b) / 2} ${68 + sag} ${b} 68`;
-      const m = Math.max(4, Math.round(w / 21));
-      for (let q = 0; q < m; q++) { const u = (q + 0.5) / m; flags.push([a + w * u, 68 + 2 * u * (1 - u) * sag, (0.5 - u) * 0.3]); }
+      const a = -4 + i * w, b = a + w, sag = 15, m = Math.max(4, Math.round(w / 20));
+      d += `Q${(a + b) / 2} ${y + sag} ${b} ${y}`;
+      for (let q = 0; q < m; q++) { const u = (q + 0.5) / m; flags.push([a + w * u, y + 2 * u * (1 - u) * sag, (0.5 - u) * 0.3]); }
     }
     return { d, flags };
   }
