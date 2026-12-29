@@ -3,35 +3,52 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   root.LIUULogic = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  // Data-driven catalog and pacing. Lengthen timings here later.
+  const CONFIG = {
+    schema: 2,
+    maxStage: 3,
+    offlineCapSec: 4 * 3600,
+    offlineMinSec: 20,
+    catCdMs: 105000,
+    infWaitMs: [28000, 34000, 40000],
+    infPityMs: 90000,
+    pickCdMs: [6500, 7500, 8500],
+    levelTargetMin: [4, 5, 6],
+    momCash: 100,
+  };
+
   const CATS = {
-    socks: { name: "Socks", value: 0.08, hue: 18 },
-    shirts: { name: "Shirts", value: 0.12, hue: 200 },
-    jeans: { name: "Jeans", value: 0.18, hue: 220 },
-    underwear: { name: "Underwear", value: 0.14, hue: 330 },
-    earrings: { name: "Earrings", value: 0.16, hue: 48 },
-    jewelry: { name: "Jewelry", value: 0.24, hue: 42 },
-    jackets: { name: "Jackets", value: 0.22, hue: 12 },
-    dresses: { name: "Dresses", value: 0.26, hue: 310 },
-    bags: { name: "Bags", value: 0.28, hue: 28 },
-    shoes: { name: "Shoes", value: 0.3, hue: 8 },
-    coats: { name: "Coats", value: 0.32, hue: 250 },
-    luxury: { name: "Luxury", value: 0.42, hue: 46 },
-    hats: { name: "Hats", value: 0.34, hue: 24 },
+    socks: { name: "Socks", hue: 18, income: 0.05, cost: 9, value: 14, level: 1 },
+    shirts: { name: "Shirts", hue: 200, income: 0.08, cost: 12, value: 18, level: 1 },
+    jeans: { name: "Jeans", hue: 220, income: 0.1, cost: 16, value: 24, level: 2 },
+    underwear: { name: "Underwear", hue: 330, income: 0.09, cost: 14, value: 21, level: 2 },
+    earrings: { name: "Earrings", hue: 48, income: 0.12, cost: 18, value: 28, level: 3 },
+    jewelry: { name: "Jewelry", hue: 42, income: 0.15, cost: 24, value: 36, level: 3 },
+    bags: { name: "Bags", hue: 28, income: 0.14, cost: 22, value: 33, level: 3 },
   };
 
   const STAGES = [
-    { id: 1, name: "Broken bedroom", cats: ["socks", "shirts"], fill: 26, grant: 8, base: 0.52, growth: 1.2, scale: 1.8 },
-    { id: 2, name: "Corner stall", cats: ["socks", "shirts", "jeans"], fill: 26, grant: 14, base: 0.18, growth: 1.21, scale: 1.7 },
-    { id: 3, name: "Neighborhood shop", cats: ["socks", "shirts", "jeans", "underwear"], fill: 27, grant: 22, base: 0.28, growth: 1.22, scale: 2.25 },
-    { id: 4, name: "Charm counter", cats: ["socks", "shirts", "jeans", "underwear", "earrings"], fill: 27, grant: 32, base: 0.4, growth: 1.22, scale: 2.8 },
-    { id: 5, name: "Street boutique", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry"], fill: 28, grant: 46, base: 0.55, growth: 1.21, scale: 2.75 },
-    { id: 6, name: "Atelier", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets"], fill: 28, grant: 64, base: 0.72, growth: 1.19, scale: 7.0 },
-    { id: 7, name: "Mall store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses"], fill: 29, grant: 88, base: 0.92, growth: 1.22, scale: 5.0 },
-    { id: 8, name: "Mall promenade", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags"], fill: 29, grant: 118, base: 1.15, growth: 1.2, scale: 7.0 },
-    { id: 9, name: "Flagship store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes"], fill: 30, grant: 156, base: 1.42, growth: 1.22, scale: 6.0 },
-    { id: 10, name: "Coat gallery", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats"], fill: 30, grant: 204, base: 1.72, growth: 1.22, scale: 6.8 },
-    { id: 11, name: "Couture loft", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats", "hats"], fill: 31, grant: 264, base: 2.08, growth: 1.21, scale: 6.7 },
-    { id: 12, name: "Luxury empire", cats: Object.keys(CATS), fill: 32, grant: 340, base: 2.5, growth: 1.22, scale: 6.8 },
+    {
+      id: 1, name: "Small bedroom", look: "bedroom",
+      cats: ["socks", "shirts"],
+      slots: { socks: 5, shirts: 3 },
+      grant: 8, base: 0.18, growth: 1.16, scale: 1,
+      pickCd: CONFIG.pickCdMs[0], readyValue: 240, targetMin: CONFIG.levelTargetMin[0],
+    },
+    {
+      id: 2, name: "Corner stall", look: "stall",
+      cats: ["socks", "shirts", "jeans", "underwear"],
+      slots: { socks: 6, shirts: 4, jeans: 4, underwear: 3 },
+      grant: 22, base: 0.28, growth: 1.15, scale: 1.25,
+      pickCd: CONFIG.pickCdMs[1], readyValue: 520, targetMin: CONFIG.levelTargetMin[1],
+    },
+    {
+      id: 3, name: "LIUU JOO boutique", look: "boutique",
+      cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "bags"],
+      slots: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3 },
+      grant: 40, base: 0.4, growth: 1.14, scale: 1.5,
+      pickCd: CONFIG.pickCdMs[2], readyValue: 980, targetMin: CONFIG.levelTargetMin[2],
+    },
   ];
 
   const UPGRADES = [
@@ -42,84 +59,59 @@
 
   const STAGE_BOOSTS = {
     1: [
-      { id: "mom", title: "$100 from Mom", flavor: "A warm envelope for the new shop.", kind: "cash", cash: 100, icon: "💌" },
-      { id: "dad", title: "2 shirts from Dad", flavor: "He folded them himself. Twice.", kind: "shirts", icon: "👕" },
+      { id: "mom", title: "$100 from Mom", flavor: "A warm envelope for the new shop.", kind: "cash", cash: 100 },
+      { id: "dad", title: "2 shirts from Dad", flavor: "He folded them himself. Twice.", kind: "shirts" },
     ],
     2: [
-      { id: "loan", title: "Aunt's small loan", flavor: "Pay her back in smiles, mostly.", kind: "cash", cash: 48, icon: "🪙" },
-      { id: "supplier", title: "Supplier discount", flavor: "Boxes arrive a little cheaper.", kind: "discount", discount: 0.16, icon: "📦" },
+      { id: "loan", title: "Aunt's small loan", flavor: "Pay her back in smiles, mostly.", kind: "cash", cash: 48 },
+      { id: "supplier", title: "Supplier discount", flavor: "Boxes arrive a little cheaper.", kind: "discount", discount: 0.16 },
     ],
     3: [
-      { id: "shout", title: "Influencer shout-out", flavor: "One cute post, more footsteps.", kind: "customers", customers: 1.18, catReward: 1.2, icon: "📣" },
-      { id: "window", title: "Window display", flavor: "The street can see the new looks.", kind: "flat", flat: 0.55, catCd: 0.9, icon: "🪟" },
-    ],
-    4: [
-      { id: "grant", title: "Boutique grant", flavor: "A tidy check for nicer hangers.", kind: "cash", cash: 90, catReward: 1.15, icon: "✉️" },
-      { id: "stylist", title: "Stylist retainer", flavor: "Every category sells a bit better.", kind: "incomeMult", incomeMult: 1.14, catCd: 0.85, icon: "✨" },
-    ],
-    5: [
-      { id: "promo", title: "Mall promo budget", flavor: "Balloons today, rent tomorrow.", kind: "cash", cash: 140, catReward: 1.2, icon: "🎈" },
-      { id: "traffic", title: "Foot-traffic deal", flavor: "The mall sends shoppers your way.", kind: "customers", customers: 1.2, catCd: 0.82, icon: "🛍️" },
-    ],
-    6: [
-      { id: "investor", title: "Investor check", flavor: "They liked the window lights.", kind: "cash", cash: 210, catReward: 1.25, icon: "💼" },
-      { id: "brand", title: "Brand partnership", flavor: "Your prices can stand a little taller.", kind: "price", price: 1.16, catCd: 0.78, icon: "🏷️" },
-    ],
-    7: [
-      { id: "gala", title: "Gala night fund", flavor: "One sparkling evening of sales.", kind: "cash", cash: 280, catReward: 1.22, icon: "🥂" },
-      { id: "atelier", title: "Couture atelier", flavor: "The whole store earns like luxury.", kind: "incomeMult", incomeMult: 1.16, catCd: 0.8, catReward: 1.15, icon: "👑" },
-    ],
-    8: [
-      { id: "weekend", title: "Weekend market cash", flavor: "A busy Saturday in a paper cup.", kind: "cash", cash: 360, catReward: 1.24, icon: "🧺" },
-      { id: "playlist", title: "Store playlist deal", flavor: "The right song keeps shoppers longer.", kind: "customers", customers: 1.18, catCd: 0.8, icon: "🎧" },
-    ],
-    9: [
-      { id: "flagship", title: "Flagship opening gift", flavor: "Ribbon, cake, and a tidy check.", kind: "cash", cash: 460, catReward: 1.26, icon: "🎀" },
-      { id: "windows", title: "Night window lights", flavor: "The street stops to look in.", kind: "flat", flat: 1.4, catCd: 0.76, icon: "💡" },
-    ],
-    10: [
-      { id: "collector", title: "Collector deposit", flavor: "They paid ahead for the new coats.", kind: "cash", cash: 580, catReward: 1.28, icon: "🧥" },
-      { id: "tailor", title: "Master tailor", flavor: "Every price tag stands a little taller.", kind: "price", price: 1.16, catCd: 0.74, icon: "✂️" },
-    ],
-    11: [
-      { id: "loft", title: "Loft sponsor", flavor: "A quiet check for a louder room.", kind: "cash", cash: 720, catReward: 1.3, icon: "🏙️" },
-      { id: "editor", title: "Magazine editor", flavor: "The whole loft sells like a cover story.", kind: "incomeMult", incomeMult: 1.18, catCd: 0.72, catReward: 1.18, icon: "📰" },
-    ],
-    12: [
-      { id: "empire", title: "Empire reserve", flavor: "One last velvet envelope.", kind: "cash", cash: 900, catReward: 1.35, icon: "💎" },
-      { id: "house", title: "House of LIUU JOO", flavor: "Luxury income, all day long.", kind: "incomeMult", incomeMult: 1.2, catCd: 0.68, catReward: 1.22, icon: "👑" },
+      { id: "shout", title: "Influencer shout-out", flavor: "One cute post, more footsteps.", kind: "customers", customers: 1.18, catReward: 1.2 },
+      { id: "window", title: "Window display", flavor: "The street can see the new looks.", kind: "flat", flat: 0.55, catCd: 0.9 },
     ],
   };
 
   const NAMES = {
-    socks: ["Striped socks", "Wool socks", "Sport socks", "Glow socks", "Sock set", "Lace socks"],
-    shirts: ["House tee", "Stripe shirt", "Cotton shirt", "Logo tee", "Linen shirt", "Evening shirt"],
-    jeans: ["Straight jeans", "Light jeans", "Wide jeans", "Dark jeans", "Washed jeans"],
-    underwear: ["Cotton set", "Lace set", "Daily set", "Silk set"],
+    socks: ["Striped socks", "Wool socks", "Sport socks", "Glow socks", "Sock set", "Lace socks", "Cozy socks"],
+    shirts: ["House tee", "Stripe shirt", "Cotton shirt", "Logo tee", "Linen shirt", "Evening shirt", "Soft tee"],
+    jeans: ["Straight jeans", "Light jeans", "Wide jeans", "Dark jeans", "Washed jeans", "Crop jeans"],
+    underwear: ["Cotton set", "Lace set", "Daily set", "Silk set", "Soft set"],
     earrings: ["Hoop earrings", "Pearl earrings", "Star earrings", "Drop earrings"],
     jewelry: ["Fine chain", "Gold bracelet", "Soft ring", "Jewelry set"],
-    jackets: ["Denim jacket", "Soft blazer", "Leather jacket", "Evening jacket"],
-    dresses: ["Summer dress", "Evening dress", "Linen dress", "Silk dress"],
     bags: ["Cloth bag", "Side bag", "Evening bag", "Leather bag"],
-    shoes: ["Sneakers", "Loafers", "Heels", "Boots"],
-    coats: ["Wool coat", "Rain coat", "Evening coat", "Faux fur"],
-    luxury: ["Gold set", "Couture gown", "Luxury bag", "LIUU JOO watch"],
-    hats: ["Soft beret", "Sun hat", "Wool cap", "Ribbon hat"],
   };
 
-  const BOOSTS = ["flat", "cat", "customers", "price", "combo", "offline"];
-  const OFFLINE_CAP_SEC = 4 * 3600;
-  const INF_PITY_MS = 60 * 60 * 1000;
+  const OFFLINE_CAP_SEC = CONFIG.offlineCapSec;
+  const INF_PITY_MS = CONFIG.infPityMs;
+  const MAX_STAGE = CONFIG.maxStage;
+
+  function nowMs(now) { return now == null ? Date.now() : now; }
+
+  function safeElapsedSec(last, now) {
+    const ts = nowMs(now);
+    const prev = last == null ? ts : last;
+    if (ts < prev) return 0;
+    return (ts - prev) / 1000;
+  }
 
   function fmt(n) {
     const sign = n < 0 ? "-" : "";
-    const a = Math.abs(n);
+    let a = Math.abs(Number(n) || 0);
     const units = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]];
-    for (let i = 0; i < units.length; i++) {
-      if (a >= units[i][0]) {
+    if (a >= 999.5) {
+      if (a < 1000) return sign + "$1.00K";
+      for (let i = 0; i < units.length; i++) {
+        if (a + 1e-9 < units[i][0]) continue;
         const x = a / units[i][0];
         const d = x >= 100 ? 0 : x >= 10 ? 1 : 2;
-        return sign + "$" + x.toFixed(d) + units[i][1];
+        const rounded = Number(x.toFixed(d));
+        if (rounded >= 1000 && i > 0) {
+          a = units[i - 1][0];
+          i = -1;
+          continue;
+        }
+        return sign + "$" + rounded.toFixed(d) + units[i][1];
       }
     }
     if (a >= 100) return sign + "$" + a.toFixed(0);
@@ -137,20 +129,75 @@
     return { incomeMult: 1, discount: 0, customers: 1, price: 1, flat: 0, catCd: 1, catReward: 1 };
   }
 
+  function defaultSettings() {
+    return { music: 55, sfx: 80, bright: 100, buyMode: "1" };
+  }
+
+  function clampSettings(input) {
+    const base = defaultSettings();
+    const s = Object.assign({}, base, input || {});
+    s.music = Math.max(0, Math.min(100, Number(s.music) || 0));
+    s.sfx = Math.max(0, Math.min(100, Number(s.sfx) || 0));
+    s.bright = Math.max(70, Math.min(125, Number(s.bright) || 100));
+    if (s.buyMode !== "10" && s.buyMode !== "max") s.buyMode = "1";
+    return s;
+  }
+
   function fresh(now) {
+    const ts = nowMs(now);
     return {
-      v: 1, muted: false, money: 8, stage: 1, stars: 0,
-      owned: [], runEarn: 0, lifeEarn: 0, last: now == null ? Date.now() : now, speed: 1, prestigeCount: 0,
+      v: CONFIG.schema, muted: false, money: 8, stage: 1, stars: 0,
+      owned: [], runEarn: 0, lifeEarn: 0, last: ts, speed: 1, prestigeCount: 0,
       pendingBoost: true, stageBoost: defaultBoost(),
-      catBonus: 0, catCdLeft: 0, catShoots: 0,
+      catBonus: 0, catCdLeft: 0, catReadyAt: 0, catShoots: 0,
       followers: 0, infBonus: 0, infMet: 0, infAllBonus: 0,
-      viralLeft: 0, infPlayMs: 0, infWaitMs: 0, infPityMs: 0,
+      viralLeft: 0, infPlayMs: 0, infWaitMs: 0, infPityMs: 0, infDueAt: 0,
       ups: { lights: 0, hangers: 0, clerk: 0 }, tut: 0, pendingOffline: 0, pendingOfflineSec: 0,
+      pickCdLeft: 0, pickReadyAt: 0, swaps: 0, soldValue: 0, clearedBoutique: false,
+      clockAt: ts,
     };
   }
 
   function looksLikeSave(s) {
-    return !!(s && typeof s === "object" && (s.v === 1 || s.v == null) && (s.money != null || s.stage != null || Array.isArray(s.owned)));
+    return !!(s && typeof s === "object" && (s.money != null || s.stage != null || Array.isArray(s.owned)));
+  }
+
+  function itemIncome(it) {
+    if (it && it.income != null) return it.income;
+    if (it && it.val != null && it.boost === "flat") return it.val;
+    if (it && it.val != null) return Math.max(0.04, Number(it.val) * 0.08);
+    return 0.06;
+  }
+
+  function itemValue(it) {
+    if (it && it.value != null) return it.value;
+    if (it && it.cost) return Math.max(8, Math.round(it.cost * 1.25));
+    return 16;
+  }
+
+  function normalizeItem(it) {
+    const cat = CATS[it.cat] ? it.cat : "socks";
+    const cost = it.cost != null ? it.cost : CATS[cat].cost;
+    return {
+      id: it.id || cat + "-mig-" + Math.random().toString(36).slice(2, 8),
+      cat,
+      name: it.name || (NAMES[cat] && NAMES[cat][0]) || CATS[cat].name,
+      cost,
+      value: itemValue(it),
+      income: +itemIncome(it).toFixed(3),
+      rarity: it.rarity || 0,
+      hue: it.hue != null ? it.hue : CATS[cat].hue,
+    };
+  }
+
+  function checksum(text) {
+    let h = 2166136261;
+    const s = String(text);
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16).padStart(8, "0");
   }
 
   function migrateSave(input, now) {
@@ -160,12 +207,14 @@
       try { s = JSON.parse(input); } catch { return null; }
     }
     if (!looksLikeSave(s)) return null;
-    if (s.v != null && Number(s.v) !== 1) return null;
-    const out = Object.assign(fresh(now), s, { v: 1 });
+    const ver = s.v == null ? 1 : Number(s.v);
+    if (ver !== 1 && ver !== 2) return null;
+    const out = Object.assign(fresh(now), s, { v: CONFIG.schema });
     if (s.pendingBoost == null) out.pendingBoost = !(s.owned && s.owned.length);
     if (!out.stageBoost) out.stageBoost = defaultBoost();
     if (out.catBonus == null) out.catBonus = 0;
     if (out.catCdLeft == null) out.catCdLeft = 0;
+    if (out.catReadyAt == null) out.catReadyAt = 0;
     if (out.catShoots == null) out.catShoots = 0;
     if (out.followers == null) out.followers = 0;
     if (out.infBonus == null) out.infBonus = 0;
@@ -175,36 +224,66 @@
     if (out.infPlayMs == null) out.infPlayMs = 0;
     if (out.infWaitMs == null) out.infWaitMs = 0;
     if (out.infPityMs == null) out.infPityMs = 0;
+    if (out.infDueAt == null) out.infDueAt = 0;
     if (!out.ups) out.ups = { lights: 0, hangers: 0, clerk: 0 };
     if (s.tut == null) out.tut = out.owned && out.owned.length ? 4 : 0;
     if (out.pendingOffline == null) out.pendingOffline = 0;
     if (out.pendingOfflineSec == null) out.pendingOfflineSec = 0;
+    if (out.pickCdLeft == null) out.pickCdLeft = 0;
+    if (out.pickReadyAt == null) out.pickReadyAt = 0;
+    if (out.swaps == null) out.swaps = 0;
+    if (out.soldValue == null) out.soldValue = 0;
+    if (out.clearedBoutique == null) out.clearedBoutique = false;
+    if (out.clockAt == null) out.clockAt = nowMs(now);
     if (!Array.isArray(out.owned)) out.owned = [];
-    if (out.stage > 12) out.stage = 12;
+    if (out.stage > 12) out.stage = MAX_STAGE;
+    if (out.stage > MAX_STAGE) out.stage = MAX_STAGE;
     if (out.stage < 1) out.stage = 1;
+    const st = STAGES[out.stage - 1];
+    const kept = [];
+    const counts = {};
+    out.owned.forEach((raw) => {
+      if (!raw || !st.cats.includes(raw.cat)) return;
+      const it = normalizeItem(raw);
+      counts[it.cat] = (counts[it.cat] || 0) + 1;
+      if (counts[it.cat] <= (st.slots[it.cat] || 0)) kept.push(it);
+    });
+    out.owned = kept;
+    syncCooldownLeft(out, now);
     return out;
   }
 
   function encodeSave(state) {
-    return "LIUUJOO1." + btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    const payload = JSON.stringify(state);
+    const pack = JSON.stringify({ v: CONFIG.schema, c: checksum(payload), s: state });
+    return "LIUUJOO2." + btoa(unescape(encodeURIComponent(pack)));
   }
 
   function decodeSave(raw, now) {
     const text = String(raw || "").trim();
     if (!text) return null;
-    let json = text;
-    if (text.indexOf("LIUUJOO1.") === 0) {
-      json = decodeURIComponent(escape(atob(text.slice(9))));
+    try {
+      if (text.indexOf("LIUUJOO2.") === 0) {
+        const pack = JSON.parse(decodeURIComponent(escape(atob(text.slice(9)))));
+        if (!pack || pack.v !== CONFIG.schema || !pack.s) return null;
+        const payload = JSON.stringify(pack.s);
+        if (pack.c !== checksum(payload)) return null;
+        return migrateSave(pack.s, now);
+      }
+      if (text.indexOf("LIUUJOO1.") === 0) {
+        const json = decodeURIComponent(escape(atob(text.slice(9))));
+        return migrateSave(json, now);
+      }
+      return migrateSave(text, now);
+    } catch {
+      return null;
     }
-    return migrateSave(json, now);
   }
 
   function prestigeMult(stars) { return 1 + (stars || 0) * 0.16; }
 
   function offlineRate(state) {
-    let extra = 0;
-    for (const it of state.owned || []) if (it.boost === "offline") extra += it.val;
-    return Math.min(0.75, 0.4 + (state.stars || 0) * 0.02 + extra);
+    return Math.min(0.75, 0.4 + (state.stars || 0) * 0.02);
   }
 
   function upLevel(state, id) { return (state.ups && state.ups[id]) || 0; }
@@ -238,29 +317,49 @@
     return { flat: lights, mult: hangers };
   }
 
+  function slotCap(state, cat) {
+    const st = STAGES[(state.stage || 1) - 1];
+    return (st && st.slots[cat]) || 0;
+  }
+
+  function catItems(owned, cat) {
+    return (owned || []).filter((it) => it.cat === cat);
+  }
+
+  function slotCount(state, cat) {
+    return catItems(state.owned, cat).length;
+  }
+
+  function slotsFilled(state) {
+    const st = STAGES[state.stage - 1];
+    return st.cats.reduce((n, cat) => n + slotCount(state, cat), 0);
+  }
+
+  function slotsTotal(state) {
+    const st = STAGES[state.stage - 1];
+    return st.cats.reduce((n, cat) => n + (st.slots[cat] || 0), 0);
+  }
+
+  function isCatFull(state, cat) {
+    return slotCount(state, cat) >= slotCap(state, cat);
+  }
+
+  function lowestInCat(state, cat) {
+    const items = catItems(state.owned, cat).slice().sort((a, b) => itemValue(a) - itemValue(b) || (a.cost || 0) - (b.cost || 0));
+    return items[0] || null;
+  }
+
+  function storeValue(state) {
+    let v = 0;
+    for (const it of state.owned || []) v += itemValue(it);
+    return v;
+  }
+
   function incomeOf(owned, stg, stars) {
-    const st = STAGES[stg - 1];
-    let flat = st.base, price = 1, customers = 1;
-    const catCount = {}, catMult = {}, comboNeed = {};
-    for (const it of owned) {
-      catCount[it.cat] = (catCount[it.cat] || 0) + 1;
-      if (it.boost === "flat") flat += it.val;
-      else if (it.boost === "price") price *= it.val;
-      else if (it.boost === "customers") customers *= it.val;
-      else if (it.boost === "cat") catMult[it.cat] = (catMult[it.cat] || 1) * it.val;
-      else if (it.boost === "combo") comboNeed[it.cat] = (comboNeed[it.cat] || 0) + 1;
-    }
-    let catBonus = 0;
-    for (const c of Object.keys(catCount)) catBonus += catCount[c] * CATS[c].value * (catMult[c] || 1);
-    let sets = 1;
-    for (const c of Object.keys(catCount)) {
-      if (catCount[c] >= 3) sets *= 1.08;
-      if (comboNeed[c] && catCount[c] >= 3) sets *= 1.1;
-    }
-    if ((catCount.shirts || 0) && (catCount.jeans || 0)) sets *= 1.06;
-    if ((catCount.earrings || 0) && (catCount.jewelry || 0)) sets *= 1.07;
-    if ((catCount.dresses || 0) && (catCount.shoes || 0)) sets *= 1.07;
-    return (flat + catBonus) * price * customers * sets * prestigeMult(stars);
+    const st = STAGES[Math.max(1, Math.min(MAX_STAGE, stg)) - 1];
+    let n = st.base;
+    for (const it of owned || []) n += itemIncome(it);
+    return n * prestigeMult(stars);
   }
 
   function incomeNow(state, owned) {
@@ -276,55 +375,39 @@
 
   function itemCost(cat, ownedN, stg, discount) {
     const st = STAGES[stg - 1];
-    const base = 4 + CATS[cat].value * 12 + stg * 1.4;
-    const raw = Math.round(base * Math.pow(st.growth, ownedN) * st.scale);
+    const info = CATS[cat];
+    const base = (info.cost + stg * 1.4) * st.scale;
+    const raw = Math.round(base * Math.pow(st.growth, ownedN));
     const disc = discount || 0;
     return Math.max(3, Math.round(raw * (1 - disc)));
   }
 
-  function boostVal(type, stg, rarity) {
-    const r = 1 + rarity * 0.1;
-    if (type === "flat") return +((0.055 + 0.03 * stg) * r).toFixed(2);
-    if (type === "cat") return +(1.05 + 0.015 * stg + rarity * 0.015).toFixed(2);
-    if (type === "customers") return +(1.03 + rarity * 0.01).toFixed(2);
-    if (type === "price") return +(1.028 + rarity * 0.01).toFixed(2);
-    if (type === "combo") return 1.055;
-    return +(0.02 + rarity * 0.01).toFixed(2);
-  }
-
-  function boostText(it) {
-    const cat = CATS[it.cat].name;
-    if (it.boost === "flat") return "+" + fmt(it.val).slice(1) + "/s";
-    if (it.boost === "cat") return cat + " ×" + it.val;
-    if (it.boost === "customers") return "More customers ×" + it.val;
-    if (it.boost === "price") return "Higher prices ×" + it.val;
-    if (it.boost === "combo") return "Set bonus: 3 of this category";
-    return "Offline earnings +" + Math.round(it.val * 100) + "%";
-  }
-
   function makeItem(cat, idx, stg, ownedN, discount) {
     const names = NAMES[cat];
-    const boost = BOOSTS[(idx + stg + cat.length) % BOOSTS.length];
     const rarity = idx % 3;
+    const cost = itemCost(cat, ownedN, stg, discount);
+    const bump = 1 + rarity * 0.18 + (idx % 5) * 0.04;
+    const incomeVal = +(CATS[cat].income * (1 + (stg - 1) * 0.22) * bump).toFixed(3);
+    const value = Math.max(cost + 2, Math.round(Math.max(CATS[cat].value, cost) * (1.12 + rarity * 0.16)));
     return {
-      id: cat + "-" + stg + "-" + idx + "-" + ownedN,
-      cat, name: names[idx % names.length], boost, rarity,
-      val: boostVal(boost, stg, rarity),
-      cost: itemCost(cat, ownedN, stg, discount),
+      id: cat + "-" + stg + "-" + idx + "-" + ownedN + "-" + rarity,
+      cat, name: names[idx % names.length], rarity,
+      cost, value, income: incomeVal,
       hue: CATS[cat].hue + idx * 17,
+      level: CATS[cat].level,
     };
   }
 
   function giftShirt(name, hue, n) {
     return {
-      id: "dad-shirt-" + n, cat: "shirts", name, boost: "flat", rarity: 1,
-      val: 0.20, cost: 0, hue,
+      id: "dad-shirt-" + n, cat: "shirts", name, rarity: 1,
+      cost: 0, value: 28, income: 0.17, hue, level: 1,
     };
   }
 
   function boostEffect(b) {
     if (b.kind === "cash") return "Instant +" + fmt(b.cash);
-    if (b.kind === "shirts") return "Adds 2 shirts, about +" + fmt(0.40) + "/s";
+    if (b.kind === "shirts") return "Adds 2 shirts, about +" + fmt(0.34) + "/s";
     if (b.kind === "discount") return "Items cost " + Math.round(b.discount * 100) + "% less this stage";
     if (b.kind === "customers") return "More customers ×" + b.customers;
     if (b.kind === "flat") return "+" + fmt(b.flat).slice(1) + "/s this stage";
@@ -337,8 +420,9 @@
     if (b.kind === "cash") {
       state.money += b.cash; state.runEarn += b.cash; state.lifeEarn += b.cash;
     } else if (b.kind === "shirts") {
-      state.owned.push(giftShirt("Dad's striped shirt", 200, 1));
-      state.owned.push(giftShirt("Dad's cozy shirt", 18, 2));
+      const cap = slotCap(state, "shirts");
+      if (slotCount(state, "shirts") < cap) state.owned.push(giftShirt("Dad's striped shirt", 200, 1));
+      if (slotCount(state, "shirts") < cap) state.owned.push(giftShirt("Dad's cozy shirt", 18, 2));
     } else {
       const next = defaultBoost();
       if (b.discount) next.discount = b.discount;
@@ -366,49 +450,135 @@
     return gain;
   }
 
-  function buyItem(state, it) {
-    if (state.money < it.cost) return false;
+  function pickCooldownMs(state) {
+    const st = STAGES[state.stage - 1];
+    return (st && st.pickCd) || CONFIG.pickCdMs[0];
+  }
+
+  function syncCooldownLeft(state, now) {
+    const ts = nowMs(now);
+    if (state.clockAt && ts < state.clockAt) {
+      const pickLeft = Math.max(0, (state.pickReadyAt || 0) - state.clockAt);
+      const catLeft = Math.max(0, (state.catReadyAt || 0) - state.clockAt);
+      const infLeft = Math.max(0, (state.infDueAt || 0) - state.clockAt);
+      if (state.pickReadyAt) state.pickReadyAt = ts + pickLeft;
+      if (state.catReadyAt) state.catReadyAt = ts + catLeft;
+      if (state.infDueAt) state.infDueAt = ts + infLeft;
+    }
+    state.clockAt = ts;
+    state.pickCdLeft = Math.max(0, (state.pickReadyAt || 0) - ts);
+    state.catCdLeft = Math.max(0, (state.catReadyAt || 0) - ts);
+    if (state.pickCdLeft < 1) state.pickCdLeft = 0;
+    if (state.catCdLeft < 1) state.catCdLeft = 0;
+  }
+
+  function tickPickCd(state, sec, now) {
+    if (now != null || state.pickReadyAt) {
+      syncCooldownLeft(state, now);
+      return;
+    }
+    if (!(state.pickCdLeft > 0)) { state.pickCdLeft = 0; return; }
+    state.pickCdLeft = Math.max(0, state.pickCdLeft - sec * 1000 * (state.speed || 1));
+    if (state.pickCdLeft < 1) state.pickCdLeft = 0;
+  }
+
+  function pickReady(state, now) {
+    syncCooldownLeft(state, now);
+    return !(state.pickCdLeft >= 1);
+  }
+
+  function startPickCd(state, now) {
+    const ts = nowMs(now);
+    const wait = pickCooldownMs(state) / (state.speed || 1);
+    state.pickReadyAt = ts + wait;
+    state.pickCdLeft = wait;
+    state.clockAt = ts;
+  }
+
+  function canPlace(state, it) {
+    if (!it || !CATS[it.cat]) return false;
+    if (!isCatFull(state, it.cat)) return true;
+    const low = lowestInCat(state, it.cat);
+    return !!(low && itemValue(it) > itemValue(low));
+  }
+
+  function buyItem(state, it, now) {
+    if (!it || state.money < it.cost) return false;
+    if (!pickReady(state, now)) return false;
+    if (!isCatFull(state, it.cat)) {
+      state.money -= it.cost;
+      state.owned.push(normalizeItem(it));
+      if (state.tut < 2) state.tut = 2;
+      startPickCd(state, now);
+      return "buy";
+    }
+    const low = lowestInCat(state, it.cat);
+    if (!low || itemValue(it) <= itemValue(low)) return false;
     state.money -= it.cost;
-    state.owned.push(it);
+    state.owned = state.owned.filter((x) => x.id !== low.id);
+    state.owned.push(normalizeItem(it));
+    state.swaps = (state.swaps || 0) + 1;
     if (state.tut < 2) state.tut = 2;
-    return true;
+    startPickCd(state, now);
+    return "swap";
   }
 
   function canSell(state) {
-    const st = STAGES[state.stage - 1];
-    return state.owned.length >= st.fill;
+    return !state.pendingBoost;
+  }
+
+  function sellProceeds(state) {
+    const value = storeValue(state);
+    const filled = slotsFilled(state);
+    const bonus = 1 + filled * 0.02;
+    return Math.round(value * bonus);
   }
 
   function prestigeGain(state) {
-    return 1 + Math.floor(state.stage * 0.5) + Math.floor(Math.sqrt(Math.max(0, state.runEarn) / 25));
+    const sold = sellProceeds(state);
+    return 1 + Math.floor(state.stage * 0.5) + Math.floor(Math.sqrt(Math.max(0, sold) / 20));
   }
 
   function applyPrestige(state) {
     if (!canSell(state)) return 0;
+    const sold = sellProceeds(state);
     const gained = prestigeGain(state);
     if (state.tut < 4) state.tut = 4;
     state.stars += gained;
     state.prestigeCount += 1;
-    state.stage = Math.min(12, state.stage + 1);
+    state.soldValue = sold;
+    if (state.stage >= MAX_STAGE) {
+      state.clearedBoutique = true;
+      state.stage = 1;
+    } else {
+      state.stage += 1;
+    }
     state.owned = [];
     state.runEarn = 0;
+    state.swaps = 0;
+    state.pickCdLeft = 0;
+    state.pickReadyAt = 0;
     const st = STAGES[state.stage - 1];
-    state.money = st.grant + state.stars * 10;
+    state.money = st.grant + state.stars * 10 + Math.round(sold * 0.08);
     state.ups = { lights: 0, hangers: 0, clerk: 0 };
     state.pendingBoost = true;
     state.stageBoost = defaultBoost();
     return gained;
   }
 
-  function tickCatCd(state, sec) {
+  function tickCatCd(state, sec, now) {
+    if (now != null || state.catReadyAt) {
+      syncCooldownLeft(state, now);
+      return;
+    }
     if (!(state.catCdLeft > 0)) { state.catCdLeft = 0; return; }
     state.catCdLeft = Math.max(0, state.catCdLeft - sec * 1000 * (state.speed || 1));
+    if (state.catCdLeft < 1) state.catCdLeft = 0;
   }
 
   function catCooldownMs(state) {
     const b = state.stageBoost || defaultBoost();
-    const stageCut = Math.max(0.7, 1 - (state.stage - 1) * 0.04);
-    return 20 * 60 * 1000 * stageCut * (b.catCd || 1);
+    return CONFIG.catCdMs * (b.catCd || 1);
   }
 
   function catShootReward(state) {
@@ -417,42 +587,65 @@
     return +raw.toFixed(2);
   }
 
-  function catReadyNow(state) { return !(state.catCdLeft > 0); }
+  function catReadyNow(state, now) {
+    syncCooldownLeft(state, now);
+    return !(state.catCdLeft > 0);
+  }
 
-  function applyCatShoot(state) {
-    if (!catReadyNow(state)) return 0;
+  function applyCatShoot(state, now) {
+    if (!catReadyNow(state, now)) return 0;
+    const ts = nowMs(now);
     const gain = catShootReward(state);
     state.catBonus = +((state.catBonus || 0) + gain).toFixed(2);
     state.catShoots = (state.catShoots || 0) + 1;
-    state.catCdLeft = catCooldownMs(state);
+    const wait = catCooldownMs(state) / (state.speed || 1);
+    state.catReadyAt = ts + wait;
+    state.catCdLeft = wait;
+    state.clockAt = ts;
     return gain;
   }
 
-  function nextVisitWait(rand) {
+  function nextVisitWait(rand, stage) {
     const r = typeof rand === "function" ? rand() : Math.random();
-    return (25 + r * 15) * 60 * 1000;
+    const base = CONFIG.infWaitMs[Math.max(0, Math.min(2, (stage || 1) - 1))];
+    return Math.round(base * (0.85 + r * 0.3));
   }
 
-  function influencerDue(state) {
-    return state.infPlayMs >= state.infWaitMs || state.infPityMs >= INF_PITY_MS;
+  function influencerDue(state, now) {
+    const ts = nowMs(now);
+    if (!state.infDueAt) return false;
+    return ts >= state.infDueAt;
+  }
+
+  function scheduleVisit(state, now, rand) {
+    const ts = nowMs(now);
+    const wait = Math.min(CONFIG.infPityMs, nextVisitWait(rand, state.stage));
+    state.infWaitMs = wait;
+    state.infDueAt = ts + wait;
+    state.infPlayMs = 0;
+    state.infPityMs = 0;
+    state.clockAt = ts;
+    return wait;
   }
 
   function offlinePreview(state, now) {
-    const ts = now == null ? Date.now() : now;
-    const last = state.last == null ? ts : state.last;
-    const elapsed = Math.max(0, (ts - last) / 1000);
-    if (elapsed < 20) return { elapsed, capped: 0, gain: 0 };
+    const ts = nowMs(now);
+    const elapsed = safeElapsedSec(state.last, ts);
+    if (elapsed < CONFIG.offlineMinSec) return { elapsed, capped: 0, gain: 0 };
     const capped = Math.min(elapsed, OFFLINE_CAP_SEC);
     const gain = income(state) * capped * offlineRate(state);
     return { elapsed, capped, gain: gain < 0.05 ? 0 : gain };
   }
 
   function applyOffline(state, now) {
-    const ts = now == null ? Date.now() : now;
-    const last = state.last == null ? ts : state.last;
-    const elapsed = Math.max(0, (ts - last) / 1000);
-    tickCatCd(state, elapsed);
-    const preview = offlinePreview(state, now);
+    const ts = nowMs(now);
+    if (state.last != null && ts < state.last) {
+      state.last = ts;
+      syncCooldownLeft(state, ts);
+      return { elapsed: 0, capped: 0, gain: 0 };
+    }
+    syncCooldownLeft(state, ts);
+    const preview = offlinePreview(state, ts);
     if (preview.gain) {
       state.pendingOffline = (state.pendingOffline || 0) + preview.gain;
       state.pendingOfflineSec = Math.max(state.pendingOfflineSec || 0, preview.elapsed);
@@ -470,68 +663,120 @@
     return gain;
   }
 
+  function offerPriceN(state, cat) {
+    return slotCount(state, cat) + (isCatFull(state, cat) ? (state.swaps || 0) : 0);
+  }
+
   function stageOffers(state) {
     const st = STAGES[state.stage - 1];
-    const ownedN = state.owned.length;
     const disc = (state.stageBoost && state.stageBoost.discount) || 0;
     const pool = [];
     st.cats.forEach((cat, ci) => {
-      for (let i = 0; i < 4; i++) pool.push(makeItem(cat, ownedN + i + ci, st.id, ownedN, disc));
+      if (CATS[cat].level > state.stage) return;
+      const n = offerPriceN(state, cat);
+      for (let i = 0; i < 4; i++) {
+        const it = makeItem(cat, n + i + ci + (state.swaps || 0), st.id, n, disc);
+        if (canPlace(state, it) || !isCatFull(state, cat)) pool.push(it);
+      }
     });
     return pool;
   }
 
-  function simulateStageFill(opts) {
+  function nextGoal(state) {
+    if (state.pendingBoost) return "Pick a starting boost";
+    if (!pickReady(state)) return "Wait for the next marketplace pick";
+    const st = STAGES[state.stage - 1];
+    const open = st.cats.find((cat) => !isCatFull(state, cat));
+    if (open) return "Fill " + CATS[open].name + " slots";
+    if (storeValue(state) < st.readyValue) return "Swap in better pieces";
+    return "Sell the store when you are ready";
+  }
+
+  function typicalReady(state) {
+    const st = STAGES[state.stage - 1];
+    return slotsFilled(state) >= slotsTotal(state) && storeValue(state) >= st.readyValue;
+  }
+
+  function simulateStage(opts) {
     const options = opts || {};
     const boostId = options.boostId || "mom";
     const stars = options.stars || 0;
-    const dt = options.dt || 0.5;
-    const tapEvery = options.tapEvery == null ? 8 : options.tapEvery;
-    const maxSec = options.maxSec || 60 * 40;
+    const stage = options.stage || 1;
+    const dt = options.dt || 0.25;
+    const tapEvery = options.tapEvery == null ? 6 : options.tapEvery;
+    const maxSec = options.maxSec || 60 * 20;
     const state = fresh(0);
+    state.stage = stage;
     state.stars = stars;
-    if (stars) state.money = STAGES[0].grant + stars * 10;
-    const boost = (STAGE_BOOSTS[1] || []).find((b) => b.id === boostId) || STAGE_BOOSTS[1][0];
+    state.money = STAGES[stage - 1].grant + stars * 10;
+    const boosts = STAGE_BOOSTS[stage] || STAGE_BOOSTS[1];
+    const boost = boosts.find((b) => b.id === boostId) || boosts[0];
     applyStageBoost(state, boost);
     let t = 0;
     let lastTap = -tapEvery;
     let buys = 0;
-    while (!canSell(state) && t < maxSec) {
+    let swaps = 0;
+    let clock = 0;
+    while (!typicalReady(state) && t < maxSec) {
+      clock += dt * 1000;
       const inc = income(state);
       state.money += inc * dt;
       state.runEarn += inc * dt;
       state.lifeEarn += inc * dt;
+      tickPickCd(state, dt, clock);
       if (t - lastTap >= tapEvery) {
         applyTap(state);
         lastTap = t;
       }
-      const pool = stageOffers(state).slice().sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id));
-      const pick = pool.find((it) => state.money >= it.cost);
-      if (pick && buyItem(state, pick)) buys += 1;
+      if (pickReady(state, clock)) {
+        const pool = stageOffers(state).filter((it) => canPlace(state, it) && state.money >= it.cost);
+        pool.sort((a, b) => {
+          const aFull = isCatFull(state, a.cat) ? 1 : 0;
+          const bFull = isCatFull(state, b.cat) ? 1 : 0;
+          if (aFull !== bFull) return aFull - bFull;
+          return a.cost - b.cost || a.id.localeCompare(b.id);
+        });
+        const pick = pool[0];
+        if (pick) {
+          const kind = buyItem(state, pick, clock);
+          if (kind === "buy") buys += 1;
+          if (kind === "swap") swaps += 1;
+        }
+      }
       t += dt;
     }
     return {
-      boostId,
-      stars,
-      sec: t,
-      min: t / 60,
-      owned: state.owned.length,
-      money: state.money,
-      income: income(state),
-      buys,
-      filled: canSell(state),
-      runEarn: state.runEarn,
+      boostId, stars, stage, sec: t, min: t / 60,
+      owned: state.owned.length, money: state.money, income: income(state),
+      buys, swaps, filled: slotsFilled(state) >= slotsTotal(state),
+      value: storeValue(state), proceeds: sellProceeds(state),
+      ready: typicalReady(state), runEarn: state.runEarn,
     };
   }
 
+  function simulateRun(opts) {
+    const options = opts || {};
+    const boosts = options.boosts || ["mom", "loan", "window"];
+    const levels = [1, 2, 3].map((stage, i) => simulateStage({ stage, boostId: boosts[i], stars: options.stars || 0 }));
+    const totalMin = levels.reduce((n, lv) => n + lv.min, 0);
+    return { levels, totalMin, ready: levels.every((lv) => lv.ready) };
+  }
+
+  function simulateStageFill(opts) {
+    return simulateStage(opts);
+  }
+
   return {
-    CATS, STAGES, UPGRADES, STAGE_BOOSTS, NAMES, BOOSTS, OFFLINE_CAP_SEC, INF_PITY_MS,
-    fmt, fmtWait, defaultBoost, fresh, migrateSave, encodeSave, decodeSave,
+    CONFIG, CATS, STAGES, UPGRADES, STAGE_BOOSTS, NAMES, OFFLINE_CAP_SEC, INF_PITY_MS, MAX_STAGE,
+    fmt, fmtWait, defaultBoost, defaultSettings, clampSettings, fresh, migrateSave, encodeSave, decodeSave, checksum,
     prestigeMult, offlineRate, upLevel, upgradeCost, upgradeBundle, upgradeBonus,
-    incomeOf, incomeNow, income, itemCost, boostVal, boostText, makeItem, giftShirt,
-    boostEffect, applyStageBoost, tapGain, applyTap, buyItem, canSell, prestigeGain, applyPrestige,
+    slotCap, catItems, slotCount, slotsFilled, slotsTotal, isCatFull, lowestInCat,
+    storeValue, sellProceeds, itemIncome, itemValue, normalizeItem,
+    incomeOf, incomeNow, income, itemCost, makeItem, giftShirt,
+    boostEffect, applyStageBoost, tapGain, applyTap, buyItem, canPlace, canSell,
+    prestigeGain, applyPrestige, pickCooldownMs, tickPickCd, pickReady, startPickCd, syncCooldownLeft,
     tickCatCd, catCooldownMs, catShootReward, catReadyNow, applyCatShoot,
-    nextVisitWait, influencerDue, offlinePreview, applyOffline, collectOffline,
-    stageOffers, simulateStageFill,
+    nextVisitWait, influencerDue, scheduleVisit, offlinePreview, applyOffline, collectOffline,
+    stageOffers, typicalReady, nextGoal, simulateStage, simulateRun, simulateStageFill, safeElapsedSec,
   };
 });

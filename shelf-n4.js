@@ -48,39 +48,35 @@ export async function start(api, token, hash) {
     if (!live) return;
     const state = api.getState();
     modal.hidden = false;
-    const jumpLabel = "Jump stage " + (state.stage % 12 + 1);
     grid.innerHTML = "";
+    const jumpTo = (level) => {
+      const s = api.getState();
+      s.stage = level;
+      s.owned = [];
+      s.money = api.stage().grant;
+      s.stageBoost = api.defaultBoost();
+      s.ups = { lights: 0, hangers: 0, clerk: 0 };
+      s.pickCdLeft = 0;
+      s.pickReadyAt = 0;
+      s.swaps = 0;
+      s.pendingBoost = true;
+      api.setOffer([]);
+      api.setVisit(null);
+      api.loadStageInfluencer();
+      api.closeChoice(false);
+      api.renderStore();
+      api.startStageChoice();
+    };
     const acts = [
-      ["+$100", () => { api.getState().money += 100; }],
-      ["+$1,000", () => { api.getState().money += 1000; }],
-      ["+$10,000", () => { api.getState().money += 10000; }],
-      ["Speed ×1", () => { api.getState().speed = 1; }],
+      ["Add $100", () => { api.getState().money += 100; }],
+      ["Add $1,000", () => { api.getState().money += 1000; }],
+      ["Add $10,000", () => { api.getState().money += 10000; }],
       ["Speed ×3", () => { api.getState().speed = 3; }],
       ["Speed ×10", () => { api.getState().speed = 10; }],
-      [jumpLabel, () => {
-        const s = api.getState();
-        s.stage = s.stage % 12 + 1;
-        s.owned = [];
-        s.money += api.stage().grant;
-        s.stageBoost = api.defaultBoost();
-        s.ups = { lights: 0, hangers: 0, clerk: 0 };
-        api.setOffer([]);
-        api.setVisit(null);
-        api.loadStageInfluencer();
-        api.closeChoice(false);
-        api.renderStore();
-        api.startStageChoice();
-      }],
+      ["Jump level 1", () => jumpTo(1)],
+      ["Jump level 2", () => jumpTo(2)],
+      ["Jump level 3", () => jumpTo(3)],
       ["Spawn influencer", () => { api.spawnInfluencer(true); }],
-      ["Fill stage", () => {
-        const s = api.getState();
-        const st = api.stage();
-        while (s.owned.length < st.fill) {
-          s.owned.push(api.makeItem(st.cats[s.owned.length % st.cats.length], s.owned.length, s.stage, s.owned.length));
-        }
-        api.renderStore();
-        api.ui();
-      }],
       ["Reset save", () => {
         localStorage.removeItem(api.SAVE);
         api.setState(api.fresh());

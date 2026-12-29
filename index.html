@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect fill='%23f4b8c5' rx='16' width='64' height='64'/><text x='32' y='42' text-anchor='middle' font-size='28' font-family='sans-serif' fill='%235a3040'>LJ</text></svg>">
   <style>
-    html,body{margin:0;height:100%;background:#f6e4d4;color:#4a3340;font-family:ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif}
-    #boot{min-height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+    html,body{margin:0;height:100dvh;background:#f6e4d4;color:#4a3340;font-family:ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+    #boot{min-height:100dvh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
     #boot[hidden],#app[hidden]{display:none!important}
     #boot b{font-size:28px;letter-spacing:.12em}
     #boot span{opacity:.7}
@@ -53,6 +53,13 @@
         </button>
       </div>
     </header>
+
+    <div class="slot-row" id="slotRow" aria-live="polite"></div>
+    <div class="store-worth" id="storeWorth">Store value $0</div>
+    <div class="next-goal" id="nextGoal">Pick a starting boost</div>
+    <button type="button" class="actor-hit" id="catHit" aria-label="Mascot cat"></button>
+    <button type="button" class="actor-hit" id="infHit" aria-label="Visiting influencer" hidden></button>
+
     <button type="button" class="album-btn" id="albumBtn">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3" fill="#fff" stroke="#c98498" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="#e2b15a"/><path d="M5.5 16.5l4.2-4.2 2.6 2.4 2.4-2.8 3.8 4.6" fill="none" stroke="#d9899a" stroke-width="1.5" stroke-linejoin="round"/></svg>
       Album
@@ -64,23 +71,19 @@
       <button type="button" class="tut-next" id="tutNext">Next</button>
     </div>
 
-    <div class="fill-row">
-      <div class="fill-meta"><span>Fill</span><span id="starsLbl"></span></div>
-      <div class="fill-bar" aria-hidden="true"><i id="fillBar"></i></div>
-    </div>
-
     <button type="button" class="tap-sell" id="tapSell">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8.5h10l-.8 9.2H7.8z" fill="#f4c8d0" stroke="#c98498" stroke-width="1.4"/><path d="M9 8.5c0-2.2 6-2.2 6 0" fill="none" stroke="#c98498" stroke-width="1.4"/><circle cx="12" cy="13.2" r="1.5" fill="#e2b15a"/></svg>
       Manual sale
     </button>
-    <button type="button" class="choice-badge" id="choiceBadge" hidden>Pick a boost</button>
-    <button type="button" class="sell-btn float-sell" id="sellBtn" hidden>Sell the store and move up</button>
+    <button type="button" class="choice-badge" id="choiceBadge" hidden>Pick an item</button>
+    <button type="button" class="sell-btn float-sell" id="sellBtn" hidden>Sell the store</button>
   </div>
 
   <div class="modal choice-modal" id="choiceModal" hidden>
-    <div class="sheet choice-sheet" role="dialog" aria-labelledby="offerTitle">
+    <div class="sheet choice-sheet market-sheet" role="dialog" aria-labelledby="offerTitle">
       <button type="button" class="choice-close" id="choiceClose" aria-label="Close">×</button>
       <h2 id="offerTitle">A little help to start</h2>
+      <p class="market-lead" id="marketLead" hidden>Pick a listing. Buy fills a slot. When a category is full, a better piece can swap in.</p>
       <div class="cards" id="cards"></div>
     </div>
   </div>
@@ -119,6 +122,15 @@
       </div>
       <div class="upgrade-list" id="upgradeList"></div>
       <button type="button" class="close-btn" id="upgradeClose">Close</button>
+    </div>
+  </div>
+
+  <div class="modal" id="sellModal" hidden>
+    <div class="sheet cele" role="dialog" aria-labelledby="sellAskTitle">
+      <h2 id="sellAskTitle">Sell this store?</h2>
+      <p id="sellAskBody"></p>
+      <button type="button" class="sell-btn" id="sellYes">Sell and move on</button>
+      <button type="button" class="close-btn" id="sellNo">Keep playing</button>
     </div>
   </div>
 
