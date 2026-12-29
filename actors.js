@@ -311,16 +311,49 @@
   // Things a character should not stand on or hide: furniture feet, counter tags and the sign.
   // On short screens they may step a little below the lane to get their head out from behind a tag.
   const SPARE = 14;
+  // Page layout fills these in. Node tests leave them empty and use the nominal size.
+  let view = null, cat = null;
+  // Drawn reach from the anchor, in sprite pixels. A Special pose is wider than the idle body.
+  const drawnHalf = (who, unit) => (who === CAT ? 14 : 12) * unit;
+  function unitOf(who) {
+    if (!view) return who.tall / who.art;
+    const per = (view.k || 1) * (view.d || 1);
+    return fitScale(who, per) / per;
+  }
+  // Live plates are fitted to their words, and the bedroom plates hang a string above the box.
+  function tagBoxes(v) {
+    const k = v.k || 1, ox = v.ox || 0, oy = v.oy || 0;
+    if (typeof document !== "undefined") {
+      const live = [...document.querySelectorAll(".store-tag")];
+      if (live.length) {
+        const hang = v.n === 1 ? 12 : 3;
+        return live.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x0: (r.left - ox) / k - 3 / k, x1: (r.right - ox) / k + 3 / k, y0: (r.top - hang - oy) / k, y1: (r.bottom + 4 - oy) / k };
+        });
+      }
+    }
+    const tagW = 62 / k, tagH = 20 / k, hang = (v.n === 1 ? 12 : 4) / k;
+    return Object.values(v.store || {}).map((s) => ({ x0: s.bx - tagW, x1: s.bx + tagW, y0: s.by - tagH - hang, y1: s.by + tagH }));
+  }
   function readRoom(v, props) {
-    const k = v.k || 1, tagW = 50 / k, tagH = 18 / k;
+    const k = v.k || 1, H = v.H || v.lane.y1, W = v.W || v.lane.x1;
+    // Step below the lane only while the feet stay inside the room. Past that they slide under the bottom buttons.
+    const spare = Math.min(SPARE, Math.max(0, H - v.lane.y1 - 2));
+    const ox = v.ox || 0, screen = v.w || W * k;
     return {
-      sign: 64 / k, lane: { ...v.lane, y1: v.lane.y1 + SPARE }, floor: v.lane.y1, home: v.home, door: v.door, W: v.W || v.lane.x1, H: v.H || v.lane.y1,
-      tags: Object.values(v.store || {}).map((s) => ({ x0: s.bx - tagW, x1: s.bx + tagW, y0: s.by - tagH, y1: s.by + tagH })),
+      sign: 64 / k, lane: { ...v.lane, y1: v.lane.y1 + spare }, floor: v.lane.y1, home: v.home, door: v.door, film: v.film ? { x: v.film.x, y: v.film.y } : null, W, H,
+      edge0: Math.max(0, -ox / k), edge1: Math.min(W, (screen - ox) / k),
+      tags: tagBoxes(v),
       feet: props.filter((p) => p.w && p.y > v.lane.y0 && p.y < v.lane.y1 + 30).map((p) => ({ x0: p.x, x1: p.x + p.w, y0: p.y - Math.min(26, p.w * 0.35), y1: p.y + 3 })),
+      // Tall pieces the feet can stand in front of. A body that shares their depth reads as standing inside them.
+      props: props.filter((p) => p.w && p.h).map((p) => ({ x0: p.x, x1: p.x + p.w, y: p.y })),
     };
   }
   const blocksFor = (room, pad) => room.feet.map((r) => ({ x0: r.x0 - pad, x1: r.x1 + pad, y0: r.y0 - 3, y1: r.y1 + 3 }));
   const inLane = (lane, pad) => (p) => p.x >= lane.x0 + pad && p.x <= lane.x1 - pad && p.y >= lane.y0 && p.y <= lane.y1;
+  // Feet stay a little inside the lane. The body may reach past the lane edge, and is checked against the tags at its full width.
+  const standHalf = (half, lane) => Math.min(8, Math.max(0, (lane.x1 - lane.x0) / 2 - 1));
 
   // How bad it is to stand at `p`: covering tags, standing in furniture, crowding someone.
   // The space above the head (`halo`) holds the tap sign or the phone, and should stay clear too.
@@ -330,25 +363,55 @@
     let n = Math.max(0, p.y - room.floor) * 3;
     for (const t of room.tags) {
       const o = overlap(bodyAt(p, half, tall), t);
-      if (o) n += 200 + o / 10;
-      if (halo) n += overlap(bodyAt(p, halo.half, halo.tall), t) / 40;
+      // A counter tag over the body beats every other reason to stand somewhere.
+      if (o) n += 4000 + o / 10;
+      if (halo) {
+        const h = overlap(bodyAt(p, halo.half, halo.tall), t);
+        // The tap sign sits above the head. Keep it off a counter tag when a clear spot exists.
+        if (h) n += 240 + h / 20;
+      }
     }
     for (const r of blocksFor(room, half * 0.7)) if (within(p, r)) n += 60;
     for (const r of room.feet) if (r.y1 > p.y && r.x0 < p.x + half && r.x1 > p.x - half) n += 14;
+    for (const r of room.props || []) {
+      if (p.x + half * 0.45 > r.x0 && p.x - half * 0.45 < r.x1 && p.y > r.y - 8 && p.y < r.y + 22) n += 180;
+    }
+    // The drawn body has to stay on the screen, even when the feet may stand near the lane edge.
+    const left = p.x - half - (room.edge0 ?? 0), right = (room.edge1 ?? room.W) - (p.x + half);
+    if (left < 2) n += 900 + (2 - left) * 24;
+    if (right < 2) n += 900 + (2 - right) * 24;
     for (const o of others || []) if (o) {
-      const gap = half + o.half + 14, d = Math.abs(o.x - p.x);
-      if (d < gap) n += 90 + (gap - d) * 3;
+      const gap = half + (o.half || 16) + 16, d = Math.abs(o.x - p.x);
+      if (d < gap) n += 640 + (gap - d) * 10;
     }
     return n;
   }
 
   function pickSpot(room, half, tall, others, want, rand, halo) {
     const { lane } = room;
-    let best = null, low = Infinity;
+    let best = null, low = Infinity, clear = null, clearLow = Infinity;
+    const inset = standHalf(half, lane);
     for (let i = 0; i <= 14; i++) {
       for (let j = 0; j <= 5; j++) {
-        const p = { x: mix(lane.x0 + half, lane.x1 - half, i / 14), y: mix(lane.y0, lane.y1, j / 5) };
+        const p = { x: mix(lane.x0 + inset, lane.x1 - inset, i / 14), y: mix(lane.y0, lane.y1, j / 5) };
         const n = cost(room, p, half, tall, others, halo) + want(p) + rand() * 4;
+        if (n < low) { low = n; best = p; }
+        if (!covered(room, p, half, tall) && n < clearLow) { clearLow = n; clear = p; }
+      }
+    }
+    return clear || best;
+  }
+  // Phone boutique aisles are barely wider than the two bodies. Search every clear stand, not a coarse grid.
+  const tightLane = (room) => room.lane.x1 - room.lane.x0 < 150;
+  function bestClear(room, half, tall, others, score, rand, halo) {
+    const { lane } = room;
+    const inset = standHalf(half, lane);
+    let best = null, low = Infinity;
+    for (let i = 0; i <= 24; i++) {
+      for (let j = 0; j <= 10; j++) {
+        const p = { x: mix(lane.x0 + inset, lane.x1 - inset, i / 24), y: mix(lane.y0, lane.y1, j / 10) };
+        if (covered(room, p, half, tall)) continue;
+        const n = score(p) + cost(room, p, half, tall, others, halo) * 0.02 + (rand ? rand() * 2 : 0);
         if (n < low) { low = n; best = p; }
       }
     }
@@ -397,14 +460,20 @@
 
   const catHalo = (room) => ({ half: 22, tall: CAT.tall + room.sign });
   function catHome(room, rand) {
-    return pickSpot(room, 15 * (CAT.tall / CAT.art), CAT.tall, [], (p) => Math.hypot(p.x - room.home.x, p.y - room.home.y) * 0.4, rand, catHalo(room));
+    const half = drawnHalf(CAT, cat ? cat.unit : unitOf(CAT));
+    if (tightLane(room)) {
+      const side = bestClear(room, half, CAT.tall, [], (p) => p.x * 3 - p.y * 0.35, rand, catHalo(room));
+      if (side) return side;
+    }
+    return pickSpot(room, half, CAT.tall, [], (p) => Math.hypot(p.x - room.home.x, p.y - room.home.y) * 0.4, rand, catHalo(room));
   }
 
   // The cat's day: rest, wander, now and then pounce.
   function catTurn(cat, room, others, rand, tricks) {
     const roll = rand();
-    const half = 15 * cat.unit;
-    if (roll < 0.26) {
+    const half = drawnHalf(cat.who, cat.unit);
+    const guestNear = (others || []).some((o) => o && Math.abs(o.x - cat.x) < half + (o.half || 16) + 18);
+    if (roll < 0.26 && !guestNear) {
       const reach = 24 * cat.unit;
       if (cat.x + cat.face * reach > room.lane.x1 || cat.x + cat.face * reach < room.lane.x0) cat.face = -cat.face;
       const land = { x: cat.x + cat.face * 17 * cat.unit, y: cat.y };
@@ -416,14 +485,25 @@
     }
     const goHome = roll > 0.8;
     const far = beatLen(cat.who.clips.Walk, cat.unit);
-    const to = pickSpot(room, half, cat.who.tall, others, (p) => {
-      const d = Math.abs(p.x - cat.x);
-      return (d < far * 0.8 ? 40 : 0) + Math.abs(p.y - cat.y) * 0.3 + (goHome ? Math.hypot(p.x - room.home.x, p.y - room.home.y) * 0.3 : rand() * 26);
-    }, rand, catHalo(room));
+    const pad = half;
+    const guest = (others || []).find(Boolean);
+    const crowded = guest && Math.abs(guest.x - cat.x) < half + (guest.half || 16) + 10;
+    const pair = guest && tightLane(room);
+    const to = pair
+      ? (bestClear(room, pad, cat.who.tall, others, (p) => p.x * 5 - p.y * 0.45 - Math.abs(p.x - guest.x), rand, null)
+        || pickSpot(room, pad, cat.who.tall, others, (p) => p.x, rand, null))
+      : pickSpot(room, pad, cat.who.tall, others, (p) => {
+        const d = Math.abs(p.x - cat.x);
+        // When a visitor is waiting on the same patch of floor, the open side beats every other preference.
+        if (crowded) return -Math.abs(p.x - guest.x) * 40 + Math.abs(p.y - cat.y) * 0.2;
+        const away = (others || []).reduce((n, o) => n + (o ? Math.max(0, 170 - Math.abs(p.x - o.x)) * 5.4 : 0), 0);
+        return (d < far * 0.8 ? 40 : 0) + Math.abs(p.y - cat.y) * 0.3 + away + (goHome ? Math.hypot(p.x - room.home.x, p.y - room.home.y) * 0.3 : rand() * 8);
+      }, rand, crowded ? null : catHalo(room));
     const path = route({ x: cat.x, y: cat.y }, to, blocksFor(room, half * 0.6), room.lane);
     if (!path) return;
-    const free = inLane(room.lane, half);
-    startWalk(cat, fitEnd(path, cat.who.clips.Walk, cat.unit, (p) => free(p) && !covered(room, p, half, cat.who.tall)));
+    const free = inLane(room.lane, standHalf(half, room.lane));
+    // A short boutique sidestep has to land on the clear rim, even if the last beat is a little short.
+    startWalk(cat, pair ? path : fitEnd(path, cat.who.clips.Walk, cat.unit, (p) => free(p) && !covered(room, p, half, cat.who.tall)));
   }
 
   // enter > look > browse > look2 > settle > wait > film > post > leave > gone
@@ -432,25 +512,42 @@
     const who = CAST[level];
     const a = makeActor(who, room.door);
     const v = { level, handle: who.handle, a, room, rand, phase: "enter", clock: 0, waited: 0, called: false, still };
-    v.half = 13 * a.unit;
+    if (view) a.unit = unitOf(who);
+    v.half = drawnHalf(who, a.unit);
     if (still) {
-      Object.assign(a, spotFor(v, null));
+      Object.assign(a, spotFor(v, cat ? { x: cat.x, half: drawnHalf(CAT, cat.unit) } : null));
       v.phase = "wait";
       a.face = a.x > (room.lane.x0 + room.lane.x1) / 2 ? -1 : 1;
     }
     return v;
   }
   function spotFor(v, other) {
-    const { room } = v, unit = v.a.unit, mid = (room.lane.x0 + room.lane.x1) / 2, side = v.half * 1.5;
-    return pickSpot(room, Math.min(side, (room.lane.x1 - room.lane.x0) / 2), v.a.who.tall, [other, { ...room.home, half: 20 }],
-      (p) => Math.abs(p.x - mid) * 0.05 + Math.max(0, 110 - Math.abs(p.x - room.door.x)) * 0.2 - (p.y - room.lane.y0) * 0.05, v.rand,
-      { half: 21 * unit, tall: Math.max(47 * unit, v.a.who.tall + room.sign) });
+    const { room } = v, unit = v.a.unit, mid = (room.lane.x0 + room.lane.x1) / 2;
+    v.half = drawnHalf(v.a.who, v.a.unit);
+    const half = v.half;
+    const crowd = [other, other ? null : { ...room.home, half: 20 }].filter(Boolean);
+    if (tightLane(room)) {
+      const side = bestClear(room, half, v.a.who.tall, crowd, (p) => other
+        ? -p.x * 5 - Math.abs(p.x - other.x)
+        : -p.x * 2 + Math.abs(p.y - room.lane.y0) * 0.05, v.rand, null);
+      if (side) return side;
+    }
+    return pickSpot(room, half, v.a.who.tall, crowd,
+      (p) => other
+        ? -Math.abs(p.x - other.x) * 40 + Math.abs(p.x - mid) * 0.02
+        : Math.abs(p.x - mid) * 0.04 + Math.max(0, 110 - Math.abs(p.x - room.door.x)) * 0.2 - (p.y - room.lane.y0) * 0.05,
+      v.rand,
+      other ? null : { half: 21 * unit, tall: Math.max(47 * unit, v.a.who.tall + room.sign) });
   }
   function walkTo(v, to, exact) {
     const { a, room } = v;
+    v.half = drawnHalf(v.a.who, v.a.unit);
     const path = route({ x: a.x, y: a.y }, to, blocksFor(room, v.half * 0.5), room.lane) || [{ x: a.x, y: a.y }, to];
-    const free = inLane(room.lane, v.half);
-    return startWalk(a, exact ? path : fitEnd(path, a.who.clips.Walk, a.unit, (p) => free(p) && !covered(room, p, v.half, a.who.tall)));
+    const free = inLane(room.lane, standHalf(v.half, room.lane));
+    if (!exact) return startWalk(a, fitEnd(path, a.who.clips.Walk, a.unit, (p) => free(p) && !covered(room, p, v.half, a.who.tall)));
+    const fitted = fitEnd(path, a.who.clips.Walk, a.unit, free);
+    const end = fitted[fitted.length - 1];
+    return startWalk(a, ground(end, to) <= beatLen(a.who.clips.Walk, a.unit) * 0.45 ? fitted : path);
   }
   function setPhase(v, phase) { v.phase = phase; v.clock = 0; }
 
@@ -462,7 +559,9 @@
     const { a } = v;
     v.clock += dt * 1000;
     if (tappable(v)) v.waited += dt * 1000;
-    const done = advance(a, dt, v.still);
+    // Filming lasts 3 s. A long walk to the mark is sped up so Special still gets a full turn.
+    const pace = v.phase === "film" && a.walk ? Math.max(1, a.walk.ms / 1100) : 1;
+    const done = advance(a, dt * pace, v.still);
     const leaving = v.phase === "leave";
     if (!leaving) a.alpha = Math.min(1, a.alpha + (dt * 1000) / FADE_MS);
 
@@ -491,7 +590,11 @@
       setPhase(v, "wait");
       a.face = a.x > (v.room.lane.x0 + v.room.lane.x1) / 2 ? -1 : 1;
     } else if (v.phase === "step" && !a.walk) return "ready";
-    else if (leaving) {
+    else if (v.phase === "film" && !a.walk && a.clip !== "Special") {
+      rest(a);
+      a.clip = "Special";
+      a.alpha = 1;
+    } else if (leaving) {
       const left = v.still ? FADE_MS - v.clock : a.walk ? a.walk.ms - a.t : 0;
       a.alpha = clamp(left / FADE_MS, 0, 1);
       if (done || (!a.walk && left <= 0)) return "gone";
@@ -501,17 +604,29 @@
   // Tapped behind a counter tag: a few quick steps into the open first. True when already clear.
   function stepClear(v) {
     const { a, room } = v;
-    if (!covered(room, a, v.half, a.who.tall)) return true;
+    if (v.still || !covered(room, a, v.half, a.who.tall)) return true;
     const to = pickSpot(room, v.half, a.who.tall, [], (p) => ground(a, p) * 0.6, v.rand);
     if (covered(room, to, v.half, a.who.tall) || !walkTo(v, to)) return true;
     setPhase(v, "step");
     return false;
   }
   function film(v) {
-    rest(v.a);
-    v.a.clip = "Special";
+    const spot = v.room.film;
     v.a.alpha = 1;
     setPhase(v, "film");
+    if (spot) {
+      const at = { x: clamp(spot.x, v.room.lane.x0, v.room.lane.x1), y: clamp(spot.y, v.room.lane.y0, v.room.lane.y1) };
+      if (v.still || ground(v.a, at) <= 3) {
+        rest(v.a);
+        v.a.x = at.x; v.a.y = at.y;
+        v.a.clip = "Special";
+        return;
+      }
+      rest(v.a);
+      if (walkTo(v, at, true)) return;
+    }
+    rest(v.a);
+    v.a.clip = "Special";
   }
   function post(v) { rest(v.a); setPhase(v, "post"); }
   function leave(v) {
@@ -534,8 +649,8 @@
   const FILM_MS = 3000;
   const G = () => root.LIUU;
   const rand = Math.random;
-  let view = null, room = null, level = 0;
-  let cat = null, visit = null, expected = false;
+  let room = null, level = 0;
+  let visit = null, expected = false;
   let ticks = 0, clock = 0, restMs = 1800, wasReady = false, readyAt = 0, tapsWhileResting = 0;
   let bits = [];
   let bug = null;
@@ -596,7 +711,7 @@
     return { k: m.a, x: m.e, y: m.f, d: m.a / (view.k || 1) };
   }
   function place(a, sp) {
-    const s = pixelScale(a.who, sp.k);
+    const s = fitScale(a.who, sp.k);
     a.unit = s / sp.k;
     return { s, x: Math.round(sp.x + a.x * sp.k + a.shift * s), y: Math.round(sp.y + a.y * sp.k) };
   }
@@ -873,7 +988,7 @@
     g.fillStyle = "#9fe6ff"; g.beginPath(); g.roundRect(9.6, 7.3, 2.8, 6, 0.4); g.fill();
   });
 
-  const lightLevel = () => (visit && visit.phase === "film" ? (G().still ? 1 : easeOut(visit.clock / 260)) : visit && visit.phase === "post" ? 1 - clamp(visit.clock / 500, 0, 1) : 0);
+  const lightLevel = () => (visit && visit.phase === "film" && visit.a.clip === "Special" ? (G().still ? 1 : easeOut(visit.clock / 260)) : visit && visit.phase === "post" ? 1 - clamp(visit.clock / 500, 0, 1) : 0);
 
   function lampAt(b, sp) {
     const side = b.x + b.w / 2 - sp.x > (room.W * sp.k) / 2 ? -1 : 1;
@@ -919,7 +1034,7 @@
   function short(n) { return n >= 1000 ? (n / 1000).toFixed(1) + "K" : String(Math.floor(n)); }
 
   function drawPhone(ctx) {
-    if (!visit || (visit.phase !== "film" && visit.phase !== "post")) return;
+    if (!visit || !((visit.phase === "film" && visit.a.clip === "Special") || visit.phase === "post")) return;
     const still = G().still, sp = space(ctx), b = phoneBox(sp), s = b.s;
     const film01 = visit.phase === "film" ? Math.min(1, visit.clock / FILM_MS) : 1;
     const inn = visit.phase === "film" && !still ? pop(visit.clock / 300) : 1;
@@ -976,17 +1091,22 @@
   // ---------------------------------------------------------------- the engine's hooks
 
   const hits = {};
-  function hit(name, on, a, up) {
+  // The cat's tap box follows its drawn height. The influencer's is exactly twice that, at every size.
+  function catHitH() {
+    const unit = cat ? cat.unit : CAT.tall / CAT.art;
+    return Math.max(56, Math.round(CAT.art * unit * view.k + 40));
+  }
+  function hit(name, on, a, h) {
     const el = hits[name] || (hits[name] = document.getElementById(name));
     if (!el) return;
     if (el.hidden === on) el.hidden = !on;
     if (!on) return;
-    const w = Math.max(64, 26 * a.unit * view.k), h = Math.max(64, a.who.art * a.unit * view.k + up);
+    const w = Math.max(64, Math.round(26 * a.unit * view.k));
     const x = clamp(view.ox + a.x * view.k - w / 2, 0, view.w - w), y = view.oy + a.y * view.k + 8 - h;
     const css = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
     if (el.dataset.at === css + w + h) return;
     el.dataset.at = css + w + h;
-    Object.assign(el.style, { left: "0", top: "0", width: Math.round(w) + "px", height: Math.round(h) + "px", transform: css });
+    Object.assign(el.style, { left: "0", top: "0", width: w + "px", height: h + "px", transform: css });
   }
 
   const ready = () => G().L.catReadyNow(G().state);
@@ -1024,6 +1144,7 @@
   }
   function reset() {
     cat = makeActor(CAT, catHome(room, rand));
+    cat.unit = unitOf(CAT);
     visit = null; expected = false; bits = []; bug = null; flash = 0; restMs = 1800; ticks = 0; wasReady = false;
   }
 
@@ -1046,6 +1167,8 @@
     try { props = art && art.props ? art.props(v) : []; } catch { props = []; }
     room = readRoom(v, props);
     cache.clear();
+    if (cat) cat.unit = unitOf(CAT);
+    if (visit) visit.a.unit = unitOf(visit.a.who);
     if (first) reset();
     else if (old) {
       // A resize keeps everyone at the same place in the room.
@@ -1059,10 +1182,12 @@
       if (cat.mode === "idle") Object.assign(cat, catHome(room, rand));
       if (visit) {
         move(visit.a);
+        visit.half = drawnHalf(visit.a.who, visit.a.unit);
         visit.room = room;
         if (visit.a.walk && visit.phase === "leave") walkTo(visit, room.door, true);
+        else if (visit.phase === "film") film(visit);
         else if (visit.a.walk) { rest(visit.a); setPhase(visit, "look2"); }
-        else if (visit.phase === "wait") Object.assign(visit.a, spotFor(visit, null));
+        else if (visit.phase === "wait") Object.assign(visit.a, spotFor(visit, cat ? { x: cat.x, half: drawnHalf(CAT, cat.unit) } : null));
       }
     }
   }
@@ -1089,7 +1214,7 @@
     if (done === "pounce") restMs = 900 + rand() * 900;
     else if (done) restMs = 1700 + rand() * 3200;
     if (cat.mode === "idle" && !still) {
-      if (visit && !["film", "post", "leave"].includes(visit.phase) && Math.abs(cat.x - visit.a.x) < 16 * cat.unit + visit.half + 16) restMs = 0;
+      if (visit && !["film", "post", "leave"].includes(visit.phase) && Math.abs(cat.x - visit.a.x) < drawnHalf(CAT, cat.unit) + visit.half) restMs = 0;
       restMs -= dt * 1000;
       if (restMs <= 0 && !(visit && visit.phase === "film")) {
         const others = visit ? [{ x: visit.a.x, half: visit.half * 1.5 }, { x: goalX(visit.a), half: visit.half * 1.5 }] : [];
@@ -1113,9 +1238,15 @@
       expected = false;
     }
     if (!visit) return;
-    const what = stepVisit(visit, dt, cat ? { x: cat.x, half: 18 * cat.unit } : null);
+    const mate = cat ? { x: cat.x, half: drawnHalf(CAT, cat.unit) } : null;
+    const what = stepVisit(visit, dt, mate);
+    if (visit.phase === "wait" && !visit.a.walk && mate && Math.abs(visit.a.x - mate.x) < visit.half + mate.half) {
+      const to = spotFor(visit, mate);
+      // A narrow lane can leave no farther clear spot. Walking in place would never settle.
+      if (ground(visit.a, to) > 6) walkTo(visit, to, tightLane(room));
+    }
     const { a } = visit;
-    if (visit.phase === "film") {
+    if (visit.phase === "film" && a.clip === "Special") {
       const p = Math.min(1, visit.clock / FILM_MS);
       visit.likes = 40 + 2360 * p * p;
       visit.next = (visit.next || 0) - dt;
@@ -1141,8 +1272,9 @@
     stepBug(dt);
     stepBits(dt);
     flash = Math.max(0, flash - dt * 3.6);
-    hit("catHit", !!here, cat, 40);
-    hit("infHit", canTap(), visit && visit.a, 44);
+    const tall = catHitH();
+    hit("catHit", !!here, cat, tall);
+    hit("infHit", canTap(), visit && visit.a, tall * 2);
   }
 
   const items = { cat: { y: 0, draw: drawCat }, visitor: { y: 0, draw: drawVisitor }, over: { y: 1e6, draw: drawOver } };
