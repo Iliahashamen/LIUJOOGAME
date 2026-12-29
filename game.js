@@ -1,8 +1,8 @@
 (() => {
   const SAVE = "liuuj-oo-save-v1";
   const SETTINGS = "liuuj-oo-settings-v1";
-  const ADMIN_STORE = "liuuj-oo-admin-v1";
-  const ADMIN_HASH = "397c527b61e10df5ab2ae88bcc3df758bbe3fe94d07341f39c73d0185eda5a77";
+  const GATE_STORE = "liuuj-oo-k2";
+  const GATE_HASH = "397c527b61e10df5ab2ae88bcc3df758bbe3fe94d07341f39c73d0185eda5a77";
   const TICK_MS = 100;
 
   const TXT = {
@@ -11,11 +11,8 @@
     soldBody: "You earned prestige stars. The next location is ready.",
     prestigeLoop: "New empire",
     prestigeLoopBody: "The store sold again. Your bonus stays and luxury grows.",
-    mute: "Mute", unmute: "Sound", admin: "Testing tools",
-    add100: "+$100", add1k: "+$1,000", add10k: "+$10,000",
-    spd1: "Speed ×1", spd3: "Speed ×3", spd10: "Speed ×10",
-    jump: "Jump stage", reset: "Reset save", fillNow: "Fill stage", adminOff: "Turn admin off",
-    spawnInf: "Spawn influencer", album: "Album", viral: "Viral",
+    mute: "Mute", unmute: "Sound",
+    album: "Album", viral: "Viral",
     walkedIn: "An influencer just walked in! ⭐", left: "They left...",
     postedVideo: "posted a video of LIUU JOO!", followers: "followers",
     offline: "Earnings while you were away", needCash: "Not enough cash",
@@ -180,7 +177,6 @@
     viralBadge: $("viralBadge"), postModal: $("postModal"), postBody: $("postBody"), postOk: $("postOk"),
     settingsModal: $("settingsModal"), settingsClose: $("settingsClose"),
     musicVol: $("musicVol"), sfxVol: $("sfxVol"), brightVol: $("brightVol"),
-    adminModal: $("adminModal"), adminGrid: $("adminGrid"), adminClose: $("adminClose"),
     cele: $("celeModal"), celeTitle: $("celeTitle"), celeBody: $("celeBody"), celeOk: $("celeOk"),
     toast: $("toast"), brand: $("brandBtn"),
     choiceModal: $("choiceModal"), choiceClose: $("choiceClose"), choiceBadge: $("choiceBadge"),
@@ -193,8 +189,6 @@
   let acc = 0, saveAcc = 0, roomAcc = 0, walkT = 0;
   let particles = [];
   let fxOn = false;
-  let brandTaps = 0, brandTimer = 0;
-  let adminOn = false;
   let audioCtx = null, masterGain = null, musicGain = null, sfxGain = null;
   let musicTimer = 0, musicStep = 0, musicStarted = false;
   const WORLD_W = 1600, WORLD_H = 1200;
@@ -1329,66 +1323,55 @@
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
     return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
   }
-  function stripAdminFragment() {
+  function stripFragment() {
     if (!location.hash) return;
     history.replaceState(null, "", location.pathname + location.search);
   }
-  async function resolveAdmin() {
+  async function tokenMatches(token) {
+    if (!token || !crypto.subtle) return false;
+    try { return (await sha256Hex(token)) === GATE_HASH; } catch { return false; }
+  }
+  function forgetGate() {
+    try { localStorage.removeItem(GATE_STORE); } catch {}
+  }
+  async function resolveGate() {
     const raw = location.hash || "";
     const match = raw.match(/^#admin=([^&]+)$/);
     if (match) {
       let token = match[1];
       try { token = decodeURIComponent(token); } catch {}
-      stripAdminFragment();
-      try {
-        if (crypto.subtle && (await sha256Hex(token)) === ADMIN_HASH) {
-          adminOn = true;
-          try { localStorage.setItem(ADMIN_STORE, "1"); } catch {}
-          return;
-        }
-      } catch {}
-      adminOn = false;
-      try { localStorage.removeItem(ADMIN_STORE); } catch {}
-      return;
+      stripFragment();
+      if (await tokenMatches(token)) {
+        try { localStorage.setItem(GATE_STORE, token); } catch {}
+        return token;
+      }
+      forgetGate();
+      return null;
     }
-    try { adminOn = localStorage.getItem(ADMIN_STORE) === "1"; } catch { adminOn = false; }
+    let stored = null;
+    try { stored = localStorage.getItem(GATE_STORE); } catch { stored = null; }
+    if (stored && await tokenMatches(stored)) return stored;
+    if (stored) forgetGate();
+    return null;
   }
-  function disableAdmin() {
-    adminOn = false;
-    try { localStorage.removeItem(ADMIN_STORE); } catch {}
-    els.adminModal.hidden = true;
+  function kitApi() {
+    return {
+      SAVE, els, sfx, save, ui, stage, fresh, makeItem, defaultBoost,
+      closeChoice, renderStore, startStageChoice, spawnInfluencer, loadStageInfluencer,
+      getState: () => state,
+      setState: (next) => { state = next; },
+      setOffer: (next) => { offer = next; },
+      setVisit: (next) => { visit = next; },
+      forget: forgetGate,
+    };
   }
-  function openAdmin() {
-    if (!adminOn) return;
-    els.adminModal.hidden = false;
-    const jumpLabel = t("jump") + " " + (state.stage % 12 + 1);
-    els.adminGrid.innerHTML = "";
-    const acts = [
-      [t("add100"), () => { state.money += 100; }],
-      [t("add1k"), () => { state.money += 1000; }],
-      [t("add10k"), () => { state.money += 10000; }],
-      [t("spd1"), () => { state.speed = 1; }],
-      [t("spd3"), () => { state.speed = 3; }],
-      [t("spd10"), () => { state.speed = 10; }],
-      [jumpLabel, () => { state.stage = state.stage % 12 + 1; state.owned = []; state.money += stage().grant; state.stageBoost = defaultBoost(); offer = []; visit = null; loadStageInfluencer(); closeChoice(false); renderStore(); startStageChoice(); }],
-      [t("spawnInf"), () => { spawnInfluencer(true); }],
-      [t("fillNow"), () => {
-        while (state.owned.length < stage().fill) {
-          state.owned.push(makeItem(stage().cats[state.owned.length % stage().cats.length], state.owned.length, state.stage, state.owned.length));
-        }
-        renderStore();
-        ui();
-      }],
-      [t("reset"), () => { localStorage.removeItem(SAVE); state = fresh(); offer = []; closeChoice(false); renderStore(); startStageChoice(); }],
-      [t("adminOff"), () => { disableAdmin(); }],
-    ];
-    acts.forEach(([label, fn]) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = label;
-      b.addEventListener("click", () => { fn(); save(); ui(); sfx("coin"); });
-      els.adminGrid.appendChild(b);
-    });
+  async function maybeLoadKit() {
+    const token = await resolveGate();
+    if (!token) return;
+    try {
+      const mod = await import(new URL("./shelf-n4.js", location.href).href);
+      if (mod && typeof mod.start === "function") await mod.start(kitApi(), token, GATE_HASH);
+    } catch {}
   }
 
   function catCooldownMs() {
@@ -1906,25 +1889,9 @@
     els.musicVol.addEventListener("input", onSlide);
     els.sfxVol.addEventListener("input", onSlide);
     els.brightVol.addEventListener("input", onSlide);
-    els.adminClose.addEventListener("click", () => { els.adminModal.hidden = true; });
-    els.adminModal.addEventListener("click", (e) => { if (e.target === els.adminModal) els.adminModal.hidden = true; });
     els.sellBtn.addEventListener("click", sellStore);
     els.celeOk.addEventListener("click", () => { sfx("click"); els.cele.hidden = true; startStageChoice(); });
     els.tapSell.addEventListener("click", tapSale);
-    els.brand.addEventListener("click", () => {
-      if (!adminOn) return;
-      brandTaps++;
-      clearTimeout(brandTimer);
-      brandTimer = setTimeout(() => { brandTaps = 0; }, 800);
-      if (brandTaps >= 5) { brandTaps = 0; openAdmin(); }
-    });
-    let stagePress = 0;
-    els.stage.addEventListener("pointerdown", () => { stagePress = Date.now(); });
-    els.stage.addEventListener("pointerup", () => { if (adminOn && Date.now() - stagePress > 900) openAdmin(); });
-    window.addEventListener("keydown", (e) => {
-      if (!adminOn) return;
-      if (e.key === "`" || (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a")) openAdmin();
-    });
     window.addEventListener("pointerdown", unlockAudio, { once: true });
     window.addEventListener("resize", resizeFx);
     document.addEventListener("visibilitychange", () => {
@@ -1935,7 +1902,7 @@
   }
 
   async function boot() {
-    await resolveAdmin();
+    await maybeLoadKit();
     applySettingsLive();
     applyOffline();
     if (!state.owned.length && state.money < 1) state.money = stage().grant;
