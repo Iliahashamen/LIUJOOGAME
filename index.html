@@ -22,6 +22,9 @@
     #boot .bar{width:min(240px,62vw);height:22px;border-radius:99px;background:#5b1238;box-shadow:0 0 0 4px #7a1540,0 5px 0 4px #5b1030,inset 0 3px 5px rgba(0,0,0,.4);padding:3px;box-sizing:border-box}
     #boot .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(rgba(255,255,255,.65),transparent 55%),repeating-linear-gradient(115deg,#ffd040 0 12px,#ffb52b 12px 24px);animation:bootFill 1.6s cubic-bezier(.2,.7,.3,1) both}
     #boot span{color:#7a1540;font-size:17px}
+    #boot .wait{display:flex;flex-direction:column;align-items:center;gap:26px}
+    #titleActions{display:flex;flex-direction:column;gap:14px;width:min(280px,78vw)}
+    #titleActions .btn{width:100%}
     @keyframes bootHop{50%{transform:translateY(-8px)}}@keyframes bootFill{from{width:16%}to{width:94%}}
     @media(prefers-reduced-motion:reduce){#boot *{animation:none!important}#boot .bar i{width:60%}}
   </style>
@@ -30,7 +33,7 @@
   <link rel="preload" as="script" href="./room1.js">
 </head>
 <body>
-  <div id="boot" role="status"><div class="awn"></div><b aria-label="LIUU JOO"><i>L</i><i>I</i><i>U</i><i>U</i><i>J</i><i>O</i><i>O</i></b><div class="bar"><i></i></div><span>Opening the store…</span></div>
+  <div id="boot" role="status"><div class="awn"></div><b aria-label="LIUU JOO"><i>L</i><i>I</i><i>U</i><i>U</i><i>J</i><i>O</i><i>O</i></b><div class="wait" id="bootWait"><div class="bar"><i></i></div><span>Opening the store…</span></div><div id="titleActions" hidden><button type="button" class="btn green lg" id="continueBtn">Continue</button><button type="button" class="btn pink lg" id="newGameBtn">New Game</button><button type="button" class="btn green lg" id="playBtn">Play</button></div></div>
 <svg id="icons" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
 <defs>
 <linearGradient id="gGold" x2="0" y2="1"><stop stop-color="#fff2a6"/><stop offset=".5" stop-color="#ffd040"/><stop offset="1" stop-color="#f6991c"/></linearGradient>
@@ -331,6 +334,7 @@
             <button type="button" class="btn violet sm" id="importBtn">Import save</button>
           </div>
         </div>
+        <button type="button" class="btn pink wide-btn" id="newGameSettingsBtn">New Game</button>
       </div>
     </div>
   </div>
@@ -375,6 +379,15 @@
         <button type="button" class="btn gold wide-btn" id="sellYes">Sell whole store</button>
       </div>
       <button type="button" class="btn sky" id="sellNo">Keep playing</button>
+    </div>
+  </div>
+
+  <div class="modal" id="newGameModal" hidden>
+    <div class="sheet panel t-pink" role="dialog" aria-modal="true" aria-labelledby="newGameTitle" aria-describedby="newGameAsk">
+      <h2 class="ribbon" id="newGameTitle"><span>New Game</span></h2>
+      <p id="newGameAsk">Start over? Your current store will be lost.</p>
+      <button type="button" class="btn red wide-btn" id="newGameYes">Start over</button>
+      <button type="button" class="btn sky wide-btn" id="newGameNo">Keep playing</button>
     </div>
   </div>
 

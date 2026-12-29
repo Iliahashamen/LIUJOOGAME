@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { boot, buyOnce, confirmSell, pickBoost, seed, watch } from "./helpers.js";
+import { boot, buyOnce, confirmSell, enterFromTitle, pickBoost, seed, watch } from "./helpers.js";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -10,6 +10,7 @@ test("public play hides admin tools, including ?admin=true", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "A little help to start" })).toBeVisible();
   await expect(page.locator("#kitModal")).toHaveCount(0);
   await page.goto("/#admin=not-the-token");
+  await enterFromTitle(page);
   await expect(page.locator("#kitModal")).toHaveCount(0);
   expect(kitRequests).toEqual([]);
   expect(errors, errors.join("\n")).toEqual([]);

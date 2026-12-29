@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { boot, seed, watch } from "./helpers.js";
+import { boot, enterFromTitle, seed, watch } from "./helpers.js";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -153,6 +153,7 @@ for (const stage of [1, 2, 3]) {
     await expect(page.locator("#fullTitle")).toHaveAttribute("aria-label", "Store full!");
     if (stage === 3) await expect(page.locator("#fullWholeTitle")).toHaveText("Sell the boutique");
     await page.reload();
+    await enterFromTitle(page);
     await expect(page.locator("#boot")).toBeHidden();
     await page.clock.runFor(600);
     await expect(page.locator("#fullModal")).toBeVisible();
@@ -160,6 +161,7 @@ for (const stage of [1, 2, 3]) {
     await expect(page.locator("#fullModal")).toBeHidden();
     expect(await page.evaluate(() => window.LIUU.state.fullMoment)).toBe(2);
     await page.reload();
+    await enterFromTitle(page);
     await expect(page.locator("#boot")).toBeHidden();
     await page.clock.runFor(800);
     await expect(page.locator("#fullModal")).toBeHidden();
