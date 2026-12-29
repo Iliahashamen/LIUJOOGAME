@@ -313,7 +313,7 @@
         <div class="fm-sash" id="fullSlots"></div>
         <div class="fm-value"><small>Store value</small><strong id="fullValue"></strong><em id="fullBonus"></em></div>
         <div class="fm-picks">
-          <button type="button" id="fullItems"><i>${TAG_ART}</i><span><b>Manual sale</b><small>Make room for better pieces</small></span><em id="fullItemsSum"></em></button>
+          <button type="button" id="fullItems"><i>${TAG_ART}</i><span><b>Manual sale</b><small>Swap in better pieces</small></span><em id="fullItemsSum"></em></button>
           <button type="button" id="fullWhole"><i id="fullArt"></i><span><b id="fullWholeTitle"></b><small id="fullWholeSub"></small></span><em id="fullWholeSum"></em></button>
         </div>
         <button type="button" class="fm-stay" id="fullClose">Keep swapping</button>
@@ -350,7 +350,7 @@
     $("fullItemsSum").textContent = low === high ? price(low) + " each" : price(low) + " to " + price(high) + " each";
     $("fullArt").innerHTML = shopArt(state.stage);
     $("fullWholeTitle").textContent = sale.ending ? "Sell the boutique" : "Sell whole store";
-    $("fullWholeSub").textContent = sale.ending ? "Finish the game in style" : "Move up to the " + sale.next.toLowerCase();
+    $("fullWholeSub").textContent = sale.ending ? "Finish the game in style" : "Move up to the " + (state.stage === 1 ? "stall" : "boutique");
     $("fullWholeSum").textContent = "for " + price(sale.proceeds);
     moment.hidden = false;
     moment.classList.toggle("calm", G.still);
