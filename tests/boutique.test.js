@@ -35,4 +35,16 @@ describe.each(SCREENS)("boutique at %ix%i", (w, h) => {
     expect(v.home.x).toBeGreaterThanOrEqual(v.lane.x0);
     expect(v.lane.y1).toBeLessThanOrEqual(v.H);
   });
+  it("keeps a chandelier in view, and a dress form on the shortest phone", () => {
+    const { v } = layout(w, h);
+    expect(v.lamps.length).toBeGreaterThan(0);
+    // The chain may start in the bleed; the candles and crystals have to sit in the clear area.
+    v.lamps.forEach((l) => expect(l.y + 70 * l.s).toBeGreaterThan(8));
+    if (w === 360 && h === 640) expect(room.props(v).length).toBeGreaterThan(6);
+  });
+  it("puts the underwear and jewelry counters on the lower front of each piece", () => {
+    const { v } = layout(w, h);
+    expect(v.store.underwear.fy - v.store.underwear.by).toBeLessThanOrEqual(14);
+    expect(v.store.jewelry.fy - v.store.jewelry.by).toBeLessThanOrEqual(12);
+  });
 });
