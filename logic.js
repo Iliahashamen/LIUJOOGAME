@@ -15,6 +15,10 @@
     pickCdMs: [6500, 7500, 8500],
     levelTargetMin: [4, 5, 6],
     momCash: 100,
+    resaleRate: 0.6,
+    // Next piece for a sold slot also costs this many times the sold piece.
+    // One times the cost still let an early resale finish a level sooner.
+    restockRate: 2,
   };
 
   const CATS = {
@@ -53,8 +57,8 @@
 
   const UPGRADES = [
     { id: "lights", name: "Window lights", desc: "Adds a little income every second.", base: 16, growth: 1.16, kind: "flat", val: 0.035 },
-    { id: "hangers", name: "Better hangers", desc: "Every sale pays a bit more.", base: 22, growth: 1.17, kind: "mult", val: 0.03 },
-    { id: "clerk", name: "Shop helper", desc: "Manual sales earn more cash.", base: 18, growth: 1.155, kind: "tap", val: 0.06 },
+    { id: "hangers", name: "Better hangers", desc: "Every customer pays a bit more.", base: 22, growth: 1.17, kind: "mult", val: 0.03 },
+    { id: "clerk", name: "Shop helper", desc: "Serving a customer earns more cash.", base: 18, growth: 1.155, kind: "tap", val: 0.06 },
   ];
 
   const STAGE_BOOSTS = {
@@ -118,6 +122,11 @@
     return sign + "$" + a.toFixed(2);
   }
 
+  // Exact whole-dollar price. fmt() shortens from $1,000 up, which is too vague for a sale.
+  function fmtPrice(n) {
+    return "$" + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+$)/g, ",");
+  }
+
   function fmtWait(ms) {
     const s = Math.max(0, Math.ceil(ms / 1000));
     const m = Math.floor(s / 60);
@@ -154,6 +163,7 @@
       viralLeft: 0, infPlayMs: 0, infWaitMs: 0, infPityMs: 0, infDueAt: 0,
       ups: { lights: 0, hangers: 0, clerk: 0 }, tut: 0, pendingOffline: 0, pendingOfflineSec: 0,
       pickCdLeft: 0, pickReadyAt: 0, swaps: 0, soldValue: 0, clearedBoutique: false,
+      freed: null, fullMoment: 0,
       clockAt: ts,
     };
   }
@@ -177,7 +187,8 @@
 
   function normalizeItem(it) {
     const cat = CATS[it.cat] ? it.cat : "socks";
-    const cost = it.cost != null ? it.cost : CATS[cat].cost;
+    // Gifts and very old items carry no price, so they take the catalog one.
+    const cost = it.cost > 0 ? it.cost : CATS[cat].cost;
     return {
       id: it.id || cat + "-mig-" + Math.random().toString(36).slice(2, 8),
       cat,
@@ -240,15 +251,27 @@
     if (out.stage > MAX_STAGE) out.stage = MAX_STAGE;
     if (out.stage < 1) out.stage = 1;
     const st = STAGES[out.stage - 1];
-    const kept = [];
-    const counts = {};
+    const items = [];
     out.owned.forEach((raw) => {
       if (!raw || !st.cats.includes(raw.cat)) return;
-      const it = normalizeItem(raw);
-      counts[it.cat] = (counts[it.cat] || 0) + 1;
-      if (counts[it.cat] <= (st.slots[it.cat] || 0)) kept.push(it);
+      let src = raw;
+      // Items saved before store values existed were priced for a 12-level economy.
+      if (raw.value == null && raw.cost > 0) {
+        src = Object.assign({}, raw, { cost: Math.min(raw.cost, itemCost(raw.cat, st.slots[raw.cat], st.id, 0)) });
+      }
+      const it = normalizeItem(src);
+      it.id = uniqueId(items, it.id);
+      items.push(it);
     });
-    out.owned = kept;
+    // Each category keeps its best pieces. Any that no longer fit are sold at the usual price.
+    const extra = new Set();
+    st.cats.forEach((cat) => {
+      catItems(items, cat).sort((a, b) => itemValue(b) - itemValue(a)).slice(st.slots[cat]).forEach((it) => extra.add(it));
+    });
+    out.owned = items.filter((it) => !extra.has(it));
+    out.money = Number(out.money) || 0;
+    extra.forEach((it) => { out.money += resalePrice(out, it); });
+    syncFullMoment(out);
     syncCooldownLeft(out, now);
     return out;
   }
@@ -344,6 +367,68 @@
     return slotCount(state, cat) >= slotCap(state, cat);
   }
 
+  function isStoreFull(state) {
+    return STAGES[state.stage - 1].cats.every((cat) => isCatFull(state, cat));
+  }
+
+  // fullMoment: 0 = room left, 1 = full and not celebrated yet, 2 = celebrated.
+  function syncFullMoment(state) {
+    if (!isStoreFull(state)) state.fullMoment = 0;
+    else if (!state.fullMoment) state.fullMoment = 1;
+    return state.fullMoment;
+  }
+
+  function markFullSeen(state) {
+    if (state.fullMoment === 1) state.fullMoment = 2;
+  }
+
+  function uniqueId(owned, id) {
+    let out = id;
+    for (let n = 2; owned.some((it) => it.id === out); n++) out = id + "." + n;
+    return out;
+  }
+
+  // Slots opened by manual sales on this level: { n, owed } per category.
+  // The next piece for such a slot keeps the price level of the old one and also costs
+  // restockRate times what the sold piece cost. A cheaper restock let selling and
+  // rebuying beat ordinary play, because the replacement could be the better piece.
+  function freedIn(state, cat) {
+    const f = state.freed;
+    return (f && f.stage === state.stage && f[cat]) || { n: 0, owed: 0 };
+  }
+
+  function setFreed(state, cat, n, owed) {
+    if (!state.freed || state.freed.stage !== state.stage) state.freed = { stage: state.stage };
+    state.freed[cat] = { n: Math.max(0, n), owed: Math.max(0, owed) };
+  }
+
+  function restockCost(state, cat) {
+    const f = freedIn(state, cat);
+    return Math.ceil(f.owed / Math.max(1, f.n));
+  }
+
+  function pieceCost(it) { return it.cost > 0 ? it.cost : CATS[it.cat].cost; }
+
+  function resalePrice(state, it) {
+    return it ? Math.max(1, Math.round(pieceCost(it) * CONFIG.resaleRate)) : 0;
+  }
+
+  function itemSalePrice(it) { return resalePrice(null, it); }
+
+  // Returns { item, cash }, or null when the item is not in the store.
+  function sellItem(state, id) {
+    const i = (state.owned || []).findIndex((it) => it.id === id);
+    if (i < 0) return null;
+    const it = state.owned[i];
+    const cash = resalePrice(state, it);
+    state.owned.splice(i, 1);
+    state.money += cash;
+    const f = freedIn(state, it.cat);
+    setFreed(state, it.cat, f.n + 1, f.owed + pieceCost(it) * CONFIG.restockRate);
+    syncFullMoment(state);
+    return { item: it, cash };
+  }
+
   function lowestInCat(state, cat) {
     const items = catItems(state.owned, cat).slice().sort((a, b) => itemValue(a) - itemValue(b) || (a.cost || 0) - (b.cost || 0));
     return items[0] || null;
@@ -401,7 +486,7 @@
   function giftShirt(name, hue, n) {
     return {
       id: "dad-shirt-" + n, cat: "shirts", name, rarity: 1,
-      cost: 0, value: 28, income: 0.32, hue, level: 1,
+      cost: CATS.shirts.cost, value: 28, income: 0.32, hue, level: 1,
     };
   }
 
@@ -435,6 +520,8 @@
       state.stageBoost = next;
     }
     state.pendingBoost = false;
+    state.freed = null;
+    syncFullMoment(state);
     if (state.tut === 0) state.tut = 1;
     return state;
   }
@@ -502,39 +589,40 @@
     return !!(low && itemValue(it) > itemValue(low));
   }
 
+  function place(state, it) {
+    const piece = normalizeItem(it);
+    piece.id = uniqueId(state.owned, piece.id);
+    state.owned.push(piece);
+    syncFullMoment(state);
+  }
+
   function buyItem(state, it, now) {
-    if (!it || state.money < it.cost) return false;
-    if (!pickReady(state, now)) return false;
+    if (!it || !pickReady(state, now)) return false;
+    // A listing rolled before a sale does not include the restock yet. Charge it anyway.
+    const extra = it.restock ? 0 : restockCost(state, it.cat);
+    const price = it.cost + extra;
+    if (state.money < price) return false;
+    const freed = freedIn(state, it.cat);
+    const owed = freed.owed - (it.restock || extra);
     if (!isCatFull(state, it.cat)) {
-      state.money -= it.cost;
-      state.owned.push(normalizeItem(it));
+      state.money -= price;
+      if (freed.n && slotCount(state, it.cat) + freed.n >= slotCap(state, it.cat)) state.swaps = (state.swaps || 0) + 1;
+      setFreed(state, it.cat, freed.n - 1, owed);
+      place(state, it);
       if (state.tut < 2) state.tut = 2;
       startPickCd(state, now);
       return "buy";
     }
     const low = lowestInCat(state, it.cat);
     if (!low || itemValue(it) <= itemValue(low)) return false;
-    state.money -= it.cost;
-    state.owned = state.owned.filter((x) => x.id !== low.id);
-    state.owned.push(normalizeItem(it));
+    state.money -= price;
+    state.owned.splice(state.owned.indexOf(low), 1);
+    setFreed(state, it.cat, 0, owed);
+    place(state, it);
     state.swaps = (state.swaps || 0) + 1;
     if (state.tut < 2) state.tut = 2;
     startPickCd(state, now);
     return "swap";
-  }
-
-  // One piece sold by hand. Always less than it cost, so buying and reselling never makes money.
-  function itemSalePrice(it) {
-    return Math.max(1, Math.round((it.cost || 10) * 0.6));
-  }
-
-  function sellItem(state, id) {
-    const item = (state.owned || []).find((it) => it.id === id);
-    if (!item) return null;
-    const cash = itemSalePrice(item);
-    state.owned = state.owned.filter((it) => it !== item);
-    state.money += cash;
-    return { item, cash };
   }
 
   function canSell(state) {
@@ -553,10 +641,24 @@
     return 1 + Math.floor(state.stage * 0.5) + Math.floor(Math.sqrt(Math.max(0, sold) / 20));
   }
 
+  // What selling the whole store gives: the sale price sets the stars and the cash
+  // the next store opens with. Cash in hand stays behind.
+  function salePreview(state) {
+    const proceeds = sellProceeds(state);
+    const stars = prestigeGain(state);
+    const ending = state.stage >= MAX_STAGE;
+    const next = STAGES[ending ? 0 : state.stage];
+    return {
+      proceeds, stars, ending, next: next.name,
+      cash: next.grant + (state.stars + stars) * 10 + Math.round(proceeds * 0.08),
+    };
+  }
+
   function applyPrestige(state) {
     if (!canSell(state)) return 0;
-    const sold = sellProceeds(state);
-    const gained = prestigeGain(state);
+    const sale = salePreview(state);
+    const sold = sale.proceeds;
+    const gained = sale.stars;
     if (state.tut < 4) state.tut = 4;
     state.stars += gained;
     state.prestigeCount += 1;
@@ -570,10 +672,11 @@
     state.owned = [];
     state.runEarn = 0;
     state.swaps = 0;
+    state.freed = null;
+    state.fullMoment = 0;
     state.pickCdLeft = 0;
     state.pickReadyAt = 0;
-    const st = STAGES[state.stage - 1];
-    state.money = st.grant + state.stars * 10 + Math.round(sold * 0.08);
+    state.money = sale.cash;
     state.ups = { lights: 0, hangers: 0, clerk: 0 };
     state.pendingBoost = true;
     state.stageBoost = defaultBoost();
@@ -678,7 +781,8 @@
   }
 
   function offerPriceN(state, cat) {
-    return slotCount(state, cat) + (isCatFull(state, cat) ? (state.swaps || 0) : 0);
+    const n = slotCount(state, cat) + freedIn(state, cat).n;
+    return n + (n >= slotCap(state, cat) ? (state.swaps || 0) : 0);
   }
 
   function stageOffers(state) {
@@ -688,8 +792,10 @@
     st.cats.forEach((cat, ci) => {
       if (CATS[cat].level > state.stage) return;
       const n = offerPriceN(state, cat);
+      const restock = restockCost(state, cat);
       for (let i = 0; i < 4; i++) {
         const it = makeItem(cat, n + i + ci + (state.swaps || 0), st.id, n, disc);
+        if (restock) { it.cost += restock; it.restock = restock; }
         if (canPlace(state, it) || !isCatFull(state, cat)) pool.push(it);
       }
     });
@@ -719,10 +825,13 @@
     const dt = options.dt || 0.25;
     const tapEvery = options.tapEvery == null ? 6 : options.tapEvery;
     const maxSec = options.maxSec || 60 * 20;
-    const state = fresh(0);
-    state.stage = stage;
-    state.stars = stars;
-    state.money = STAGES[stage - 1].grant + stars * 10;
+    // options.state continues a run, options.turn(state, clock) plays extra moves such as sales.
+    const state = options.state || fresh(0);
+    if (!options.state) {
+      state.stage = stage;
+      state.stars = stars;
+      state.money = STAGES[stage - 1].grant + stars * 10;
+    }
     const boosts = STAGE_BOOSTS[stage] || STAGE_BOOSTS[1];
     const boost = boosts.find((b) => b.id === boostId) || boosts[0];
     applyStageBoost(state, boost);
@@ -742,6 +851,7 @@
         applyTap(state);
         lastTap = t;
       }
+      if (options.turn) options.turn(state, clock);
       if (pickReady(state, clock)) {
         const pool = stageOffers(state).filter((it) => canPlace(state, it) && state.money >= it.cost);
         pool.sort((a, b) => {
@@ -771,7 +881,7 @@
   function simulateRun(opts) {
     const options = opts || {};
     const boosts = options.boosts || ["mom", "loan", "window"];
-    const levels = [1, 2, 3].map((stage, i) => simulateStage({ stage, boostId: boosts[i], stars: options.stars || 0 }));
+    const levels = [1, 2, 3].map((stage, i) => simulateStage({ stage, boostId: boosts[i], stars: options.stars || 0, turn: options.turn }));
     const totalMin = levels.reduce((n, lv) => n + lv.min, 0);
     return { levels, totalMin, ready: levels.every((lv) => lv.ready) };
   }
@@ -782,12 +892,13 @@
 
   return {
     CONFIG, CATS, STAGES, UPGRADES, STAGE_BOOSTS, NAMES, OFFLINE_CAP_SEC, INF_PITY_MS, MAX_STAGE,
-    fmt, fmtWait, defaultBoost, defaultSettings, clampSettings, fresh, migrateSave, encodeSave, decodeSave, checksum,
+    fmt, fmtPrice, fmtWait, defaultBoost, defaultSettings, clampSettings, fresh, migrateSave, encodeSave, decodeSave, checksum,
     prestigeMult, offlineRate, upLevel, upgradeCost, upgradeBundle, upgradeBonus,
-    slotCap, catItems, slotCount, slotsFilled, slotsTotal, isCatFull, lowestInCat,
+    slotCap, catItems, slotCount, slotsFilled, slotsTotal, isCatFull, isStoreFull, lowestInCat,
+    resalePrice, itemSalePrice, sellItem, salePreview, markFullSeen, syncFullMoment, restockCost,
     storeValue, sellProceeds, itemIncome, itemValue, normalizeItem,
     incomeOf, incomeNow, income, itemCost, makeItem, giftShirt,
-    boostEffect, applyStageBoost, tapGain, applyTap, buyItem, itemSalePrice, sellItem, canPlace, canSell,
+    boostEffect, applyStageBoost, tapGain, applyTap, buyItem, canPlace, canSell,
     prestigeGain, applyPrestige, pickCooldownMs, tickPickCd, pickReady, startPickCd, syncCooldownLeft,
     tickCatCd, catCooldownMs, catShootReward, catReadyNow, applyCatShoot,
     nextVisitWait, influencerDue, scheduleVisit, offlinePreview, applyOffline, collectOffline,
