@@ -47,4 +47,9 @@ describe.each(SCREENS)("bedroom at %i x %i", (...size) => {
     expect(apart(body, socks)).toBe(true);
     expect(apart(body, shirts)).toBe(true);
   });
+
+  it("keeps a laptop filming visitor clear of the cat home", () => {
+    if (v.phone) expect(v.film.x).toBeGreaterThan(v.home.x);
+    else expect(v.film.x - v.home.x).toBeGreaterThan(90);
+  });
 });

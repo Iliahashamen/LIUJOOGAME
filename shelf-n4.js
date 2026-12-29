@@ -44,6 +44,13 @@ export async function start(api, token, hash) {
     modal.remove();
   }
 
+  function registeredLevels() {
+    if (api.levels && api.levels.length) return api.levels;
+    if (window.LIUULogic && window.LIUULogic.STAGES) return window.LIUULogic.STAGES;
+    if (window.LIUULevels && window.LIUULevels.LEVELS) return window.LIUULevels.LEVELS;
+    return [];
+  }
+
   function open() {
     if (!live) return;
     modal.hidden = false;
@@ -54,9 +61,7 @@ export async function start(api, token, hash) {
       ["Add $10,000", () => { api.getState().money += 10000; }],
       ["Speed ×3", () => { api.getState().speed = 3; }],
       ["Speed ×10", () => { api.getState().speed = 10; }],
-      ["Jump level 1", () => api.jump(1)],
-      ["Jump level 2", () => api.jump(2)],
-      ["Jump level 3", () => api.jump(3)],
+      ...registeredLevels().map((level) => ["Jump level " + level.id, () => api.jump(level.id)]),
       ["Spawn influencer", () => { api.visit(); }],
       ["Reset save", () => api.reset()],
       ["Turn tools off", () => { stop(); }],

@@ -137,7 +137,7 @@ test("pick button cools down, then rings when it is ready", async ({ page }) => 
   await expect(page.locator("#choiceModal")).toBeHidden();
   await expect(page.locator("#choiceBadge")).toContainText("Next pick");
   await expect(page.locator("#choiceBadge")).toHaveClass(/waiting/);
-  await page.clock.runFor(7000);
+  await page.clock.runFor(11000);
   await expect(page.locator("#choiceBadge")).toContainText("Pick an item");
   await expect(page.locator("#choiceBadge")).toHaveClass(/ready/);
   await expect(page.locator("#choiceBadge")).toHaveClass(/ring/);
@@ -179,7 +179,8 @@ test("settings, album, upgrades, welcome, posted, and sale screens open", async 
 
   await page.locator("#upgradeBtn").click();
   await expect(page.locator("#upgradeModal")).toBeVisible();
-  await expect(page.locator(".upgrade-row")).toHaveCount(3);
+  await expect(page.locator(".upgrade-row")).toHaveCount(4);
+  await expect(page.locator(".upgrade-row").filter({ hasText: "Social Media Ad" })).toHaveCount(1);
   await page.locator("#upgradeClose").click();
 
   await page.evaluate(() => window.LIUU.emit("visit", { id: 1, phase: "posted", fans: 18, together: true }));

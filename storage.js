@@ -350,7 +350,9 @@
     $("fullItemsSum").textContent = low === high ? price(low) + " each" : price(low) + " to " + price(high) + " each";
     $("fullArt").innerHTML = shopArt(state.stage);
     $("fullWholeTitle").textContent = sale.ending ? "Sell the boutique" : "Sell whole store";
-    $("fullWholeSub").textContent = sale.ending ? "Finish the game in style" : "Move up to the " + (state.stage === 1 ? "stall" : "boutique");
+    const next = L.STAGES[state.stage];
+    const nextName = next ? (next.look === "stall" || next.look === "boutique" ? next.look : next.name.toLowerCase()) : "next store";
+    $("fullWholeSub").textContent = sale.ending ? "Finish the game in style" : "Move up to the " + nextName;
     $("fullWholeSum").textContent = "for " + price(sale.proceeds);
     moment.hidden = false;
     moment.classList.toggle("calm", G.still);

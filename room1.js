@@ -817,8 +817,8 @@
         v.rug = { x: cx + 32, y: F + 104, rx: 150, ry: 27 };
         v.lane = { x0: 70, x1: W - 70, y0: F + 86, y1: H - 6 };
         v.home = { x: cx + 48, y: F + 108 };
-        // Open floor between the sock basket and the wardrobe.
-        v.film = { x: cx + 100, y: F + 118 };
+        // Far enough right of the cat that a filming visitor stays clear, still left of the wardrobe.
+        v.film = { x: cx + 150, y: F + 118 };
         v.dollar = { x: cx - 10, y: v.signB + 8, s: 1.1 };
       }
       v.door = { x: -30, y: v.lane.y1 - 14 };

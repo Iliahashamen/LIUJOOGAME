@@ -230,6 +230,46 @@ describe("a visit", () => {
     const spot = core.pickSpot(room, 28, 100, [{ x: 250, half: 30 }], () => 0, seeded(2));
     expect(core.covered(room, spot, 28, 100)).toBe(false);
   });
+  it("keeps the cat and visitor apart when the on-screen band is tight", () => {
+    const room = core.readRoom({
+      k: 1, w: 322, W: 322, H: 460,
+      lane: { x0: 34, x1: 288, y0: 400, y1: 450 },
+      home: { x: 168, y: 420 }, door: { x: -30, y: 430 },
+      store: { socks: { bx: 72, by: 360 } },
+    }, []);
+    const cat = core.makeActor(CAT, { x: 178, y: 420 });
+    cat.unit = CAT.tall / CAT.art;
+    const visit = core.makeVisit(1, room, seeded(3), true);
+    visit.a.unit = CAST[1].tall / CAST[1].art;
+    visit.a.x = 229;
+    visit.a.y = 430;
+    visit.half = 12 * visit.a.unit;
+    const pair = core.shareFloor(visit, cat);
+    expect(pair).toBeTruthy();
+    Object.assign(cat, pair.cat);
+    Object.assign(visit.a, pair.guest);
+    const gap = Math.abs(cat.x - visit.a.x) - (14 * cat.unit + 12 * visit.a.unit);
+    expect(gap).toBeGreaterThan(0);
+    expect(core.onScreen(room, cat, core.frameReach(CAT, cat.unit))).toBe(true);
+    expect(core.onScreen(room, visit.a, core.frameReach(CAST[1], visit.a.unit))).toBe(true);
+    expect(core.covered(room, cat, 14 * cat.unit, CAT.tall)).toBe(false);
+    expect(core.covered(room, visit.a, visit.half, CAST[1].tall)).toBe(false);
+  });
+  it("steps the cat off a filming visitor without leaving the screen", () => {
+    const room = core.readRoom({
+      k: 1, w: 744, W: 744, H: 372,
+      lane: { x0: 70, x1: 674, y0: 316, y1: 370 },
+      home: { x: 420, y: 338 }, door: { x: -30, y: 356 }, store: {},
+    }, []);
+    const cat = core.makeActor(CAT, { x: 420, y: 338 });
+    cat.unit = CAT.tall / CAT.art;
+    const guest = { x: 472, y: 348, half: 12 * (CAST[1].tall / CAST[1].art) };
+    const to = core.asideFrom(cat, guest, room);
+    expect(to).toBeTruthy();
+    Object.assign(cat, to);
+    expect(Math.abs(cat.x - guest.x) - (14 * cat.unit + guest.half)).toBeGreaterThan(0);
+    expect(core.onScreen(room, cat, core.frameReach(CAT, cat.unit))).toBe(true);
+  });
   it("keeps the cat on screen when a visitor takes the open side", () => {
     const room = core.readRoom({
       k: 1, w: 322, W: 322, H: 420,

@@ -1,24 +1,28 @@
 (function (root, factory) {
-  const api = factory();
+  const levels = root.LIUULevels || (typeof require === "function" ? require("./levels.js") : null);
+  const api = factory(levels);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.LIUULogic = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  // Data-driven catalog and pacing. Lengthen timings here later.
+})(typeof globalThis !== "undefined" ? globalThis : this, function (Levels) {
+  // Level rows come from levels.js. Lengthen timings on that list later.
+  const LEVELS = Levels.LEVELS;
   const CONFIG = {
     schema: 2,
-    maxStage: 3,
+    maxStage: LEVELS.length,
     offlineCapSec: 4 * 3600,
     offlineMinSec: 20,
     catCdMs: 105000,
-    infWaitMs: [28000, 34000, 40000],
+    infWaitMs: LEVELS.map((level) => level.infWaitMs),
     infPityMs: 90000,
-    pickCdMs: [6500, 7500, 8500],
-    levelTargetMin: [4, 5, 6],
+    // Missing pickCd follows 10s + 3s per level index, so a later level keeps the same step.
+    pickCdMs: LEVELS.map((level, i) => level.pickCd != null ? level.pickCd : 10000 + 3000 * i),
+    levelTargetMin: LEVELS.map((level) => level.targetMin),
+    socialAd: { infWait: 0.9, catCd: 0.92, floor: 0.5 },
     momCash: 100,
     resaleRate: 0.6,
     // Next piece for a sold slot also costs this many times the sold piece.
-    // One times the cost still let an early resale finish a level sooner.
-    restockRate: 2,
+    // Two times the cost still let a resale finish a level sooner after the longer pick waits.
+    restockRate: 2.2,
   };
 
   const CATS = {
@@ -31,50 +35,23 @@
     bags: { name: "Bags", hue: 28, income: 0.14, cost: 22, value: 33, level: 3 },
   };
 
-  const STAGES = [
-    {
-      id: 1, name: "Small bedroom", look: "bedroom",
-      cats: ["socks", "shirts"],
-      slots: { socks: 5, shirts: 3 },
-      grant: 8, base: 0.18, growth: 1.16, scale: 1,
-      pickCd: CONFIG.pickCdMs[0], readyValue: 240, targetMin: CONFIG.levelTargetMin[0],
-    },
-    {
-      id: 2, name: "Corner stall", look: "stall",
-      cats: ["socks", "shirts", "jeans", "underwear"],
-      slots: { socks: 6, shirts: 4, jeans: 4, underwear: 3 },
-      grant: 22, base: 0.28, growth: 1.15, scale: 1.25,
-      pickCd: CONFIG.pickCdMs[1], readyValue: 520, targetMin: CONFIG.levelTargetMin[1],
-    },
-    {
-      id: 3, name: "LIUU JOO boutique", look: "boutique",
-      cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "bags"],
-      slots: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3 },
-      grant: 40, base: 0.4, growth: 1.14, scale: 1.5,
-      pickCd: CONFIG.pickCdMs[2], readyValue: 980, targetMin: CONFIG.levelTargetMin[2],
-    },
-  ];
+  const STAGES = LEVELS.map((level) => ({
+    id: level.id, name: level.name, look: level.look,
+    cats: level.cats, slots: level.slots,
+    grant: level.grant, base: level.base, growth: level.growth, scale: level.scale,
+    pickCd: level.pickCd != null ? level.pickCd : 10000 + 3000 * LEVELS.indexOf(level),
+    readyValue: level.readyValue, targetMin: level.targetMin, social: level.social || 1,
+  }));
 
   const UPGRADES = [
     { id: "lights", name: "Window lights", desc: "Adds a little income every second.", base: 16, growth: 1.16, kind: "flat", val: 0.035 },
     { id: "hangers", name: "Better hangers", desc: "Every customer pays a bit more.", base: 22, growth: 1.17, kind: "mult", val: 0.03 },
     { id: "clerk", name: "Shop helper", desc: "Serving a customer earns more cash.", base: 18, growth: 1.155, kind: "tap", val: 0.06 },
+    { id: "social", name: "Social Media Ad", desc: "Pays for ads so influencers visit more and the cat rests less.", base: 48, growth: 1.18, kind: "social" },
   ];
+  const defaultUps = () => ({ lights: 0, hangers: 0, clerk: 0, social: 0 });
 
-  const STAGE_BOOSTS = {
-    1: [
-      { id: "mom", title: "$100 from Mom", flavor: "A warm envelope for the new shop.", kind: "cash", cash: 100 },
-      { id: "dad", title: "2 shirts from Dad", flavor: "He folded them himself. Twice.", kind: "shirts" },
-    ],
-    2: [
-      { id: "loan", title: "Aunt's small loan", flavor: "Pay her back in smiles, mostly.", kind: "cash", cash: 48 },
-      { id: "supplier", title: "Supplier discount", flavor: "Boxes arrive a little cheaper.", kind: "discount", discount: 0.44 },
-    ],
-    3: [
-      { id: "shout", title: "Influencer shout-out", flavor: "One cute post, more footsteps.", kind: "customers", customers: 1.32, catReward: 1.2 },
-      { id: "window", title: "Window display", flavor: "The street can see the new looks.", kind: "flat", flat: 0.55, catCd: 0.9 },
-    ],
-  };
+  const STAGE_BOOSTS = Object.fromEntries(LEVELS.map((level) => [level.id, level.boosts]));
 
   const NAMES = {
     socks: ["Striped socks", "Wool socks", "Sport socks", "Glow socks", "Sock set", "Lace socks", "Cozy socks"],
@@ -161,7 +138,7 @@
       catBonus: 0, catCdLeft: 0, catReadyAt: 0, catShoots: 0,
       followers: 0, infBonus: 0, infMet: 0, infAllBonus: 0,
       viralLeft: 0, infPlayMs: 0, infWaitMs: 0, infPityMs: 0, infDueAt: 0,
-      ups: { lights: 0, hangers: 0, clerk: 0 }, tut: 0, pendingOffline: 0, pendingOfflineSec: 0,
+      ups: defaultUps(), tut: 0, pendingOffline: 0, pendingOfflineSec: 0,
       pickCdLeft: 0, pickReadyAt: 0, swaps: 0, soldValue: 0, clearedBoutique: false,
       freed: null, fullMoment: 0,
       clockAt: ts,
@@ -236,7 +213,7 @@
     if (out.infWaitMs == null) out.infWaitMs = 0;
     if (out.infPityMs == null) out.infPityMs = 0;
     if (out.infDueAt == null) out.infDueAt = 0;
-    if (!out.ups) out.ups = { lights: 0, hangers: 0, clerk: 0 };
+    out.ups = Object.assign(defaultUps(), out.ups || {});
     if (s.tut == null) out.tut = out.owned && out.owned.length ? 4 : 0;
     if (out.pendingOffline == null) out.pendingOffline = 0;
     if (out.pendingOfflineSec == null) out.pendingOfflineSec = 0;
@@ -539,7 +516,20 @@
 
   function pickCooldownMs(state) {
     const st = STAGES[state.stage - 1];
-    return (st && st.pickCd) || CONFIG.pickCdMs[0];
+    if (st && st.pickCd) return st.pickCd;
+    const i = Math.max(0, (state.stage || 1) - 1);
+    return 10000 + 3000 * i;
+  }
+
+  function socialScale(state) {
+    const st = STAGES[(state.stage || 1) - 1];
+    return (st && st.social) || 1;
+  }
+  function socialMult(state, key) {
+    const n = upLevel(state, "social");
+    if (!n) return 1;
+    const step = CONFIG.socialAd[key] || 1;
+    return Math.max(CONFIG.socialAd.floor, Math.pow(step, n * socialScale(state)));
   }
 
   function syncCooldownLeft(state, now) {
@@ -677,7 +667,7 @@
     state.pickCdLeft = 0;
     state.pickReadyAt = 0;
     state.money = sale.cash;
-    state.ups = { lights: 0, hangers: 0, clerk: 0 };
+    state.ups = defaultUps();
     state.pendingBoost = true;
     state.stageBoost = defaultBoost();
     return gained;
@@ -695,7 +685,7 @@
 
   function catCooldownMs(state) {
     const b = state.stageBoost || defaultBoost();
-    return CONFIG.catCdMs * (b.catCd || 1);
+    return CONFIG.catCdMs * (b.catCd || 1) * socialMult(state, "catCd");
   }
 
   function catShootReward(state) {
@@ -722,10 +712,11 @@
     return gain;
   }
 
-  function nextVisitWait(rand, stage) {
+  function nextVisitWait(rand, stage, state) {
     const r = typeof rand === "function" ? rand() : Math.random();
-    const base = CONFIG.infWaitMs[Math.max(0, Math.min(2, (stage || 1) - 1))];
-    return Math.round(base * (0.85 + r * 0.3));
+    const base = CONFIG.infWaitMs[Math.max(0, Math.min(MAX_STAGE - 1, (stage || 1) - 1))];
+    const social = state ? socialMult(state, "infWait") : 1;
+    return Math.round(base * social * (0.85 + r * 0.3));
   }
 
   function influencerDue(state, now) {
@@ -736,7 +727,7 @@
 
   function scheduleVisit(state, now, rand) {
     const ts = nowMs(now);
-    const wait = Math.min(CONFIG.infPityMs, nextVisitWait(rand, state.stage));
+    const wait = Math.min(CONFIG.infPityMs, nextVisitWait(rand, state.stage, state));
     state.infWaitMs = wait;
     state.infDueAt = ts + wait;
     state.infPlayMs = 0;
@@ -881,7 +872,7 @@
   function simulateRun(opts) {
     const options = opts || {};
     const boosts = options.boosts || ["mom", "loan", "window"];
-    const levels = [1, 2, 3].map((stage, i) => simulateStage({ stage, boostId: boosts[i], stars: options.stars || 0, turn: options.turn }));
+    const levels = LEVELS.map((level, i) => simulateStage({ stage: level.id, boostId: boosts[i], stars: options.stars || 0, turn: options.turn }));
     const totalMin = levels.reduce((n, lv) => n + lv.min, 0);
     return { levels, totalMin, ready: levels.every((lv) => lv.ready) };
   }

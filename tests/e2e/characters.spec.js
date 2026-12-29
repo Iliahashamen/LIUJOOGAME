@@ -10,9 +10,12 @@ async function play(page, stage = 1, extra = {}) {
   page.on("request", (r) => { const m = r.url().match(/(cat|influencers)\/.*\.png/); if (m) sheets.push(m[0]); });
   await seed(page, { stage, pendingBoost: false, infDueAt: Date.now() + 9e6, ...extra });
   await boot(page);
-  for (let i = 0; i < 40 && sheets.length <= 6; i++) await page.clock.runFor(60);
-  expect(sheets.length).toBeGreaterThan(6);
+  for (let i = 0; i < 80 && sheets.length <= 6; i++) {
+    await page.clock.runFor(60);
+    if (sheets.length <= 6) await page.waitForTimeout(50);
+  }
   await page.waitForLoadState("networkidle");
+  expect(sheets.length).toBeGreaterThan(6);
   await page.clock.runFor(600);
   // install() keeps real time flowing, and a slow peek can skip a short Special frame.
   for (let i = 0; i < 4; i++) {
@@ -137,6 +140,28 @@ for (const stage of [1, 2, 3]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("a tap during the level 2 walk-in starts filming", async ({ page }) => {
+  const { errors } = await play(page, 2);
+  await page.evaluate(() => { window.LIUU.state.infDueAt = Date.now(); });
+  const phone = page.viewportSize().width < 480;
+  let walkingIn = false;
+  for (let i = 0; i < 50 && !walkingIn; i++) {
+    await page.clock.runFor(80);
+    walkingIn = await page.evaluate((needCover) => {
+      const { visit, room } = window.LIUUActors.peek();
+      if (!visit || visit.phase !== "enter" || !visit.a.walk || document.getElementById("infHit").hidden) return false;
+      return !needCover || window.LIUUActors.core.covered(room, visit.a, visit.half, visit.a.who.tall);
+    }, phone);
+  }
+  expect(walkingIn).toBe(true);
+  await page.locator("#infHit").click({ force: true });
+  expect(await page.evaluate(() => window.LIUU.visit && window.LIUU.visit.phase)).toBe("film");
+  expect((await peek(page)).visit.phase).toBe("film");
+  await visitUntil(page, "post");
+  await expect(page.locator("#postModal")).toBeVisible();
+  expect(errors).toEqual([]);
+});
 
 test("a visitor nobody taps goes home", async ({ page }) => {
   await play(page);

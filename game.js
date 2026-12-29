@@ -451,7 +451,7 @@
     await roomReady(level);
     Object.assign(state, {
       stage: level, owned: [], money: L.STAGES[level - 1].grant, stageBoost: L.defaultBoost(),
-      ups: { lights: 0, hangers: 0, clerk: 0 }, pickCdLeft: 0, pickReadyAt: 0, pickBell: false, swaps: 0, pendingBoost: true,
+      ups: { lights: 0, hangers: 0, clerk: 0, social: 0 }, pickCdLeft: 0, pickReadyAt: 0, pickBell: false, swaps: 0, pendingBoost: true,
     });
     sale = visit = null;
     showLevel();
@@ -468,7 +468,7 @@
       const kit = await import(new URL("./shelf-n4.js", location.href).href);
       await kit.start({
         els: { brand: $("brandBtn"), stage: $("stageName") },
-        getState: () => state, save, ui: refresh, sfx: window.LIUU.sfx, jump, reset, forget,
+        getState: () => state, save, ui: refresh, sfx: window.LIUU.sfx, jump, reset, forget, levels: L.STAGES,
         visit() { if (visit) leave(); arrive(); },
       }, token, GATE_HASH);
     } catch {}
@@ -531,7 +531,7 @@
 
     gate.then(loadKit);
     whenIdle(() => {
-      [1, 2, 3].forEach((n) => loadRoom(n).catch(() => {}));
+      L.STAGES.forEach((level) => loadRoom(level.id).catch(() => {}));
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
     });
   }

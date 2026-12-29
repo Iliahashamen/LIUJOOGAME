@@ -30,11 +30,23 @@ describe("interface kit", () => {
     expect(audio).not.toMatch(/\.mp3|\.ogg|\.wav/);
   });
 
+  it("builds jump buttons from the registered level list", () => {
+    const kit = read("shelf-n4.js");
+    expect(kit).toMatch(/Jump level " \+ level\.id/);
+    expect(kit).toMatch(/LIUULogic && window\.LIUULogic\.STAGES/);
+    expect(kit).toMatch(/LIUULevels && window\.LIUULevels\.LEVELS/);
+  });
+
   it("keeps marketplace cards as text and exposes room insets", () => {
     const ui = read("ui.js");
     expect(ui).toMatch(/function insets\(/);
     expect(ui).toMatch(/market-card/);
     expect(ui).not.toMatch(/marketCard[\s\S]{0,400}createElement\("img"/);
+    expect(ui).not.toMatch(/Best deal/);
+    expect(read("game.css")).not.toMatch(/\.best/);
+    expect(read("index.html")).toMatch(/id="u-social"/);
+    expect(read("actors.js")).toMatch(/Tappable for the whole visit walk/);
+    expect(read("game.css")).toMatch(/#infHit \{ z-index: 11; \}/);
     expect(read("game.css")).toMatch(/\.btn\.sm \{ min-height: 44px/);
     expect(read("game.css")).toMatch(/min-height: 48px/);
   });

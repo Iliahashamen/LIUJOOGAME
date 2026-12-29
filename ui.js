@@ -228,9 +228,8 @@
       b.addEventListener("click", () => { G.sfx("click"); filter = cat; renderChoice(); $("cards").scrollTop = 0; });
       return b;
     }));
-    const list = G.offers.filter((it) => filter === "all" || it.cat === filter), rate = (it) => it.income / it.cost;
-    const best = G.offers.length > 1 && G.offers.reduce((a, b) => (rate(b) > rate(a) ? b : a));
-    $("cards").replaceChildren(...(list.length ? list.map((it) => marketCard(it, it === best)) : [make("p", "empty", "No " + lower(filter) + " today. New listings arrive after every pick.")]));
+    const list = G.offers.filter((it) => filter === "all" || it.cat === filter);
+    $("cards").replaceChildren(...(list.length ? list.map((it) => marketCard(it)) : [make("p", "empty", "No " + lower(filter) + " today. New listings arrive after every pick.")]));
     drawnCards = signature();
     tickCards();
   }
@@ -248,12 +247,11 @@
     s.append(make("b", "", value));
     return s;
   }
-  function marketCard(it, best) {
+  function marketCard(it) {
     const { state } = G, low = L.isCatFull(state, it.cat) ? L.lowestInCat(state, it.cat) : null, short = poor(it);
     const rest = state.owned.filter((o) => o !== low), now = L.incomeNow(state, state.owned), after = L.incomeNow(state, rest.concat([it]));
     const card = make("article", "card market-card" + (low ? " swap" : "") + (short ? " unaffordable" : "")), top = make("div", "top"), stats = make("div", "stats");
     top.append(make("span", "cat", L.CATS[it.cat].name));
-    if (best) top.append(make("span", "chip best", "Best deal"));
     stats.append(stat("Value", L.fmt(it.value)), stat("Income", "+" + L.fmt(after - L.incomeNow(state, rest)) + "/s", "inc"));
     const btn = make("button", "btn sm buy-btn " + (short ? "off" : low ? "violet" : "green")), text = make("span", "", low ? "Swap" : "Buy");
     if (!L.canPlace(state, it)) btn.disabled = true;

@@ -27,7 +27,7 @@ test("plays marketplace, cooldown, cat, settings, and a confirmed sale on level 
   await expect(page.locator("#sellBtn")).toBeVisible();
   await buyOnce(page);
   await expect(page.locator("#choiceBadge")).toContainText("Next pick");
-  await page.clock.runFor(8000);
+  await page.clock.runFor(11000);
   await expect(page.locator("#choiceBadge")).toContainText("Pick an item");
 
   await page.locator("#tapSell").click();
@@ -99,7 +99,9 @@ for (const level of [
     await page.clock.runFor(50000);
     await expect(page.locator("#infHit")).toBeVisible({ timeout: 10000 });
     await page.locator("#infHit").click({ force: true });
-    await page.clock.runFor(4000);
+    // The tap starts the film. The walk to the mark plus the 3s clip can outlast 4s.
+    expect(await page.evaluate(() => window.LIUU.visit && window.LIUU.visit.phase)).toBe("film");
+    await page.clock.runFor(6000);
     await expect(page.locator("#postModal")).toBeVisible();
     await page.locator("#postOk").click();
     await confirmSell(page);
