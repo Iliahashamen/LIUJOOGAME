@@ -436,7 +436,8 @@
   // CSS pixels covered by the bars, measured so the room always fits between them.
   function insets() {
     const top = $("hud").getBoundingClientRect(), dock = $("dock").getBoundingClientRect(), side = innerWidth < 860 ? 8 : 16;
-    return { t: top.bottom + 8, b: innerHeight - dock.top + 8, l: Math.max(0, top.left - side), r: Math.max(0, innerWidth - top.right - side) };
+    const pad = innerWidth < 860 && innerHeight <= 700 ? 1 : 8;
+    return { t: top.bottom + pad, b: innerHeight - dock.top + pad, l: Math.max(0, top.left - side), r: Math.max(0, innerWidth - top.right - side) };
   }
 
   // ---------------------------------------------------------------- wiring
