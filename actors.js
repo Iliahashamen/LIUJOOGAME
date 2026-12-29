@@ -195,8 +195,23 @@
 
   // ---------------------------------------------------------------- light
 
-  // Whole device pixels per sprite pixel.
+  // Whole device pixels per sprite pixel. People stay about twice the cat, even when rounding would drift.
   const pixelScale = (who, perUnit) => Math.max(1, Math.round((who.tall * perUnit) / who.art));
+  function fitScale(who, perUnit) {
+    const own = pixelScale(who, perUnit);
+    if (who === CAT) return own;
+    const catH = pixelScale(CAT, perUnit) * CAT.art;
+    let best = own, score = Infinity;
+    for (const n of [own - 1, own, own + 1]) {
+      if (n < 1) continue;
+      const tall = (n * who.art) / perUnit;
+      if (Math.abs(tall - who.tall) / who.tall > 0.18) continue;
+      const ratio = (n * who.art) / catH;
+      const next = Math.abs(ratio - 2) * 2 + Math.abs(tall - who.tall) / who.tall;
+      if (next < score) { score = next; best = n; }
+    }
+    return best;
+  }
 
   function flip(src, w, h) {
     const out = new Uint8ClampedArray(src.length);
@@ -269,7 +284,7 @@
         const up = CELL - 1 - y;
         const sx = Math.round(SHADE.x + x + up * 0.5), sy = Math.round(SHADE.y + up * 0.3);
         if (sx < W && sy < H) far[sy * W + sx] = Math.max(far[sy * W + sx], 0.42 * (1 - up / 52));
-        if (up < 2) for (let q = -1; q <= 1; q++) near[(SHADE.y + q) * W + SHADE.x + x] = up ? 0.55 : 0.95;
+        if (up < 3) for (let q = -1; q <= 2; q++) near[(SHADE.y + q) * W + SHADE.x + x] = Math.max(near[(SHADE.y + q) * W + SHADE.x + x], up ? 0.62 : 1);
       }
     }
     const blur = (a, rx, ry) => {
@@ -286,7 +301,7 @@
     };
     far = blur(blur(far, 1, 1), 1, 1);
     const tight = blur(near, 1, 1);
-    return far.map((v, i) => Math.min(0.78, v + tight[i] * 0.8));
+    return far.map((v, i) => Math.min(0.88, v * 1.15 + tight[i]));
   }
 
   // ---------------------------------------------------------------- choosing places
@@ -320,7 +335,10 @@
     }
     for (const r of blocksFor(room, half * 0.7)) if (within(p, r)) n += 60;
     for (const r of room.feet) if (r.y1 > p.y && r.x0 < p.x + half && r.x1 > p.x - half) n += 14;
-    for (const o of others || []) if (o) n += Math.max(0, 1 - Math.abs(o.x - p.x) / (half + o.half)) * 70;
+    for (const o of others || []) if (o) {
+      const gap = half + o.half + 14, d = Math.abs(o.x - p.x);
+      if (d < gap) n += 90 + (gap - d) * 3;
+    }
     return n;
   }
 
@@ -506,7 +524,7 @@
 
   const core = {
     CELL, CAT, CAST, LIGHT, ACTS, SHADE, frameAt, sampleAct, actMs, deadAct, planWalk, walkAt, fitEnd, route, beatLen, pixelScale,
-    flip, relight, shadow, readRoom, pickSpot, cost, makeActor, startAct, startWalk, advance, catTurn, covered, catHome, makeVisit, stepVisit, stepClear, film, post, leave, tappable,
+    fitScale, flip, relight, shadow, readRoom, pickSpot, cost, makeActor, startAct, startWalk, advance, catTurn, covered, catHome, makeVisit, stepVisit, stepClear, film, post, leave, tappable,
   };
   if (typeof document === "undefined") return { core, CAST: album() };
 
@@ -594,7 +612,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = a.alpha * (1 - Math.min(0.55, a.lift * 0.07));
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(art.shade, f * SHADE.w, 0, SHADE.w, SHADE.h, left - SHADE.x * p.s, p.y - (SHADE.y + 0.5) * p.s, SHADE.w * p.s, SHADE.h * p.s);
+    ctx.drawImage(art.shade, f * SHADE.w, 0, SHADE.w, SHADE.h, left - SHADE.x * p.s, p.y - SHADE.y * p.s, SHADE.w * p.s, SHADE.h * p.s);
     ctx.globalAlpha = a.alpha;
     ctx.imageSmoothingEnabled = false;
     const x = Math.round(left), y = p.y - CELL * p.s - up;
@@ -1064,17 +1082,18 @@
         if (n < 2) { flash = 1; if (n) G().sfx("shutter"); burst("spark", cat.x + cat.face * 6, cat.y - 24, 9, { speed: 120 }); }
         else {
           burst("heart", cat.x, cat.y - 34, 5, { speed: 46, sway: 6, life: 1.3, vy: -46 });
-          const p = { x: view.ox + cat.x * view.k, y: view.oy + (cat.y - 62) * view.k };
-          if (cat.reward) G().fx.float("+" + G().L.fmt(cat.reward) + "/s", p.x, p.y, "ad");
+          // The interface already floats the reward for the cat-ad event.
         }
       }
     }
     if (done === "pounce") restMs = 900 + rand() * 900;
     else if (done) restMs = 1700 + rand() * 3200;
     if (cat.mode === "idle" && !still) {
+      if (visit && !["film", "post", "leave"].includes(visit.phase) && Math.abs(cat.x - visit.a.x) < 16 * cat.unit + visit.half + 16) restMs = 0;
       restMs -= dt * 1000;
       if (restMs <= 0 && !(visit && visit.phase === "film")) {
-        catTurn(cat, room, visit ? [{ x: goalX(visit.a), half: visit.half * 1.4 }] : [], rand, tricks);
+        const others = visit ? [{ x: visit.a.x, half: visit.half * 1.5 }, { x: goalX(visit.a), half: visit.half * 1.5 }] : [];
+        catTurn(cat, room, others, rand, tricks);
         restMs = 1200;
         if (cat.mode === "pounce") {
           const x0 = cat.x + cat.face * 31 * cat.unit;
@@ -1094,7 +1113,7 @@
       expected = false;
     }
     if (!visit) return;
-    const what = stepVisit(visit, dt, cat ? { x: goalX(cat), half: 16 * cat.unit } : null);
+    const what = stepVisit(visit, dt, cat ? { x: cat.x, half: 18 * cat.unit } : null);
     const { a } = visit;
     if (visit.phase === "film") {
       const p = Math.min(1, visit.clock / FILM_MS);

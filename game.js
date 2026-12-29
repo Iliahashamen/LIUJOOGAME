@@ -124,12 +124,15 @@
       };
       if (visit) leave();
       emit("sold", sale);
+      paintNext();
       return sale;
     },
     async next() {
       if (!sale || sale.moving) return;
       sale.moving = true;
       await roomReady(sale.ending ? 1 : sale.stage + 1);
+      if (painting) await painting;
+      if (!held) holdNext();
       sale = null;
       L.applyPrestige(state);
       L.scheduleVisit(state);
@@ -270,11 +273,11 @@
   const pens = {};
 
   // Redraws `draw` on its own canvas, cropped to a box in room units and aligned to device pixels.
-  function bake(v, box, draw) {
+  function bake(v, box, draw, layer) {
     const d = v.d, s = v.k * d;
     const left = Math.max(0, Math.floor((v.ox + box.x * v.k) * d)), top = Math.max(0, Math.floor((v.oy + box.y * v.k) * d));
-    const right = Math.min(scene.width, Math.ceil((v.ox + (box.x + box.w) * v.k) * d));
-    const bottom = Math.min(scene.height, Math.ceil((v.oy + (box.y + box.h) * v.k) * d));
+    const right = Math.min(layer.width, Math.ceil((v.ox + (box.x + box.w) * v.k) * d));
+    const bottom = Math.min(layer.height, Math.ceil((v.oy + (box.y + box.h) * v.k) * d));
     const img = document.createElement("canvas");
     img.width = Math.max(1, right - left);
     img.height = Math.max(1, bottom - top);
@@ -284,10 +287,11 @@
     return { img, left, top };
   }
 
-  function layoutRoom() {
+  // Paints room n for the current screen. Pass spare canvases to paint off screen.
+  function paintRoom(n, wall, layer) {
     const w = back.clientWidth, h = back.clientHeight;
-    if (!w || !h) return;
-    const n = state.stage, room = A.rooms[n], pad = insets(w, h);
+    if (!w || !h || !A.rooms[n]) return null;
+    const room = A.rooms[n], pad = insets(w, h);
     const cw = w - pad.l - pad.r, ch = Math.max(120, h - pad.t - pad.b);
     const k = Math.min(ch / room.h, cw / room.minW);
     const bleed = { t: pad.t / k, b: pad.b / k, l: pad.l / k, r: pad.r / k };
@@ -297,32 +301,73 @@
 
     // The back wall never moves, so it gets full sharpness. The moving layer is capped at 2x.
     const sharp = Math.min(3, ratio, Math.sqrt(7e6 / (w * h)));
-    back.width = Math.round(w * sharp);
-    back.height = Math.round(h * sharp);
-    scene.width = Math.round(w * v.d);
-    scene.height = Math.round(h * v.d);
-    const c = back.getContext("2d");
+    wall.width = Math.round(w * sharp);
+    wall.height = Math.round(h * sharp);
+    layer.width = Math.round(w * v.d);
+    layer.height = Math.round(h * v.d);
+    const c = wall.getContext("2d");
     c.setTransform(k * sharp, 0, 0, k * sharp, v.ox * sharp, v.oy * sharp);
     room.paint(new A.Pen(c, room.ink), v);
 
-    props = (room.props ? room.props(v) : []).map((o) => {
+    const baked = (room.props ? room.props(v) : []).map((o) => {
       const m = o.pad == null ? 28 : o.pad;
-      return Object.assign(bake(v, { x: o.x - m, y: o.y - o.h - m, w: o.w + m * 2, h: o.h + m * 2 }, o.draw), { y: o.y });
+      return Object.assign(bake(v, { x: o.x - m, y: o.y - o.h - m, w: o.w + m * 2, h: o.h + m * 2 }, o.draw, layer), { y: o.y });
     });
-    front = room.front ? bake(v, { x: -bleed.l, y: -bleed.t, w: w / k, h: h / k }, (p) => room.front(p, v)) : null;
-    pens.scene = new A.Pen(scene.getContext("2d"), room.ink);
+    const near = room.front ? bake(v, { x: -bleed.l, y: -bleed.t, w: w / k, h: h / k }, (p) => room.front(p, v), layer) : null;
+    return { n, w, h, wall, layer, props: baked, front: near, view: v };
+  }
 
-    view = v;
+  function showPainted(built) {
+    if (built.wall !== back) {
+      back.width = built.wall.width;
+      back.height = built.wall.height;
+      const wall = back.getContext("2d");
+      wall.setTransform(1, 0, 0, 1, 0, 0);
+      wall.drawImage(built.wall, 0, 0);
+      scene.width = built.layer.width;
+      scene.height = built.layer.height;
+    }
+    props = built.props;
+    front = built.front;
+    view = built.view;
     drawn = -1;
-    Storage.layout(v);
-    Actors.layout(v);
-    emit("view", v);
+    pens.scene = new A.Pen(scene.getContext("2d"), A.rooms[view.n].ink);
+    Storage.layout(view);
+    Actors.layout(view);
+    emit("view", view);
+  }
+
+  function layoutRoom() {
+    const built = paintRoom(state.stage, back, scene);
+    if (built) showPainted(built);
+  }
+
+  // The next room is painted while the sale celebration is on screen, so Continue does not wait.
+  let held = null, painting = null;
+  function nextRoom() { return sale.ending ? 1 : sale.stage + 1; }
+  function holdNext() {
+    if (!sale || !A.rooms[nextRoom()]) return;
+    const n = nextRoom(), w = back.clientWidth;
+    if (held && held.n === n && held.w === w) return;
+    held = paintRoom(n, document.createElement("canvas"), document.createElement("canvas"));
+  }
+  function paintNext() {
+    const n = nextRoom();
+    painting = roomReady(n).then(() => new Promise((ok) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (sale) holdNext();
+        ok();
+      }));
+    }));
   }
 
   function showLevel() {
     if (!state.pendingBoost) rollOffers();
     else offers = [];
-    layoutRoom();
+    if (held && held.n === state.stage && held.w === back.clientWidth) showPainted(held);
+    else layoutRoom();
+    held = null;
+    painting = null;
     save();
     refresh();
     emit("level", { stage: state.stage });
@@ -466,10 +511,15 @@
 
     let timer = 0;
     const later = () => { clearTimeout(timer); timer = setTimeout(layoutRoom, 120); };
-    let size = back.clientWidth + "x" + back.clientHeight;
+    // A phone address bar changes only the height. Repainting for that would hitch, so width decides.
+    let width = back.clientWidth;
     new ResizeObserver(() => {
-      const now = back.clientWidth + "x" + back.clientHeight;
-      if (now !== size) { size = now; later(); }
+      const now = back.clientWidth;
+      if (now === width) return;
+      width = now;
+      held = null;
+      later();
+      if (sale) paintNext();
     }).observe(back);
     calm.addEventListener("change", later);
     window.addEventListener("pointerdown", () => Audio.start(), { once: true });
