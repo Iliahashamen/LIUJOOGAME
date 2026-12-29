@@ -394,8 +394,9 @@
   function pickSpot(room, half, tall, others, want, rand, halo, reach) {
     const { lane } = room;
     const span = reach ?? half;
-    let best = null, low = Infinity, clear = null, clearLow = Infinity, shown = null, shownLow = Infinity;
+    let best = null, low = Infinity, clear = null, clearLow = Infinity, shown = null, shownLow = Infinity, apart = null, apartLow = Infinity;
     const inset = standHalf(half, lane);
+    const spaced = (p) => !(others || []).some((o) => o && Math.abs(p.x - o.x) < half + (o.half || 16));
     for (let i = 0; i <= 14; i++) {
       for (let j = 0; j <= 5; j++) {
         const p = { x: mix(lane.x0 + inset, lane.x1 - inset, i / 14), y: mix(lane.y0, lane.y1, j / 5) };
@@ -404,9 +405,11 @@
         if (!covered(room, p, half, tall) && n < clearLow) { clearLow = n; clear = p; }
         // A clear stand still loses if the frame would hang off the screen.
         if (!covered(room, p, half, tall) && onScreen(room, p, span) && n < shownLow) { shownLow = n; shown = p; }
+        // Keeping the frame on screen must not park two bodies on top of each other.
+        if (!covered(room, p, half, tall) && onScreen(room, p, span) && spaced(p) && n < apartLow) { apartLow = n; apart = p; }
       }
     }
-    return shown || clear || best;
+    return apart || shown || clear || best;
   }
   // Phone boutique aisles are barely wider than the two bodies. Search every clear stand, not a coarse grid.
   const tightLane = (room) => room.lane.x1 - room.lane.x0 < 150;
@@ -516,7 +519,7 @@
     if (!path) return;
     const free = inLane(room.lane, standHalf(half, room.lane));
     // A short boutique sidestep has to land on the clear rim, even if the last beat is a little short.
-    startWalk(cat, pair ? path : fitEnd(path, cat.who.clips.Walk, cat.unit, (p) => free(p) && !covered(room, p, half, cat.who.tall)));
+    startWalk(cat, pair ? path : fitEnd(path, cat.who.clips.Walk, cat.unit, (p) => free(p) && !covered(room, p, half, cat.who.tall) && onScreen(room, p, reach)));
   }
 
   // enter > look > browse > look2 > settle > wait > film > post > leave > gone
@@ -557,7 +560,7 @@
     v.half = drawnHalf(v.a.who, v.a.unit);
     const path = route({ x: a.x, y: a.y }, to, blocksFor(room, v.half * 0.5), room.lane) || [{ x: a.x, y: a.y }, to];
     const free = inLane(room.lane, standHalf(v.half, room.lane));
-    if (!exact) return startWalk(a, fitEnd(path, a.who.clips.Walk, a.unit, (p) => free(p) && !covered(room, p, v.half, a.who.tall)));
+    if (!exact) return startWalk(a, fitEnd(path, a.who.clips.Walk, a.unit, (p) => free(p) && !covered(room, p, v.half, a.who.tall) && onScreen(room, p, frameReach(a.who, a.unit))));
     const fitted = fitEnd(path, a.who.clips.Walk, a.unit, free);
     const end = fitted[fitted.length - 1];
     return startWalk(a, ground(end, to) <= beatLen(a.who.clips.Walk, a.unit) * 0.45 ? fitted : path);
@@ -623,6 +626,39 @@
     setPhase(v, "step");
     return false;
   }
+  // Stands whose whole frame stays on screen and whose body stays off the counter tags.
+  function openStands(room, half, tall, reach) {
+    const { lane } = room, inset = standHalf(half, lane), out = [];
+    for (let i = 0; i <= 24; i++) {
+      for (let j = 0; j <= 8; j++) {
+        const p = { x: mix(lane.x0 + inset, lane.x1 - inset, i / 24), y: mix(lane.y0, lane.y1, j / 8) };
+        if (!covered(room, p, half, tall) && onScreen(room, p, reach)) out.push(p);
+      }
+    }
+    return out;
+  }
+  const bodyGap = (ax, ah, bx, bh) => Math.abs(ax - bx) - (ah + bh);
+  // The on-screen band can be too narrow for a visitor beside a centred cat. Pick a pair that both fit, apart.
+  function shareFloor(v, who) {
+    if (!v || !who || !v.room) return null;
+    const room = v.room;
+    const catHalf = drawnHalf(CAT, who.unit), visHalf = drawnHalf(v.a.who, v.a.unit);
+    const catReach = frameReach(CAT, who.unit), visReach = frameReach(v.a.who, v.a.unit);
+    if (bodyGap(who.x, catHalf, v.a.x, visHalf) > 0 && onScreen(room, who, catReach) && onScreen(room, v.a, visReach)
+      && !covered(room, who, catHalf, CAT.tall) && !covered(room, v.a, visHalf, v.a.who.tall)) return null;
+    let best = null, low = Infinity;
+    const cats = openStands(room, catHalf, CAT.tall, catReach);
+    const guests = openStands(room, visHalf, v.a.who.tall, visReach);
+    for (const c of cats) {
+      for (const g of guests) {
+        if (bodyGap(c.x, catHalf, g.x, visHalf) <= 1) continue;
+        const n = Math.abs(c.x - who.x) + Math.abs(c.y - who.y) * 0.25 + Math.abs(g.x - v.a.x) * 0.7 + Math.abs(g.y - v.a.y) * 0.2;
+        if (n < low) { low = n; best = { cat: c, guest: g }; }
+      }
+    }
+    return best;
+  }
+
   function film(v) {
     const spot = v.room.film;
     v.a.alpha = 1;
@@ -652,7 +688,7 @@
 
   const core = {
     CELL, CAT, CAST, LIGHT, ACTS, SHADE, frameAt, sampleAct, actMs, deadAct, planWalk, walkAt, fitEnd, route, beatLen, pixelScale,
-    fitScale, flip, relight, shadow, readRoom, pickSpot, cost, makeActor, startAct, startWalk, advance, catTurn, covered, catHome, makeVisit, stepVisit, stepClear, film, post, leave, tappable, frameReach, onScreen,
+    fitScale, flip, relight, shadow, readRoom, pickSpot, cost, makeActor, startAct, startWalk, advance, catTurn, covered, catHome, makeVisit, stepVisit, stepClear, film, post, leave, tappable, frameReach, onScreen, shareFloor,
   };
   if (typeof document === "undefined") return { core, CAST: album() };
 
@@ -1253,10 +1289,28 @@
     if (!visit) return;
     const mate = cat ? { x: cat.x, half: drawnHalf(CAT, cat.unit) } : null;
     const what = stepVisit(visit, dt, mate);
-    if (visit.phase === "wait" && !visit.a.walk && mate && Math.abs(visit.a.x - mate.x) < visit.half + mate.half) {
-      const to = spotFor(visit, mate);
-      // A narrow lane can leave no farther clear spot. Walking in place would never settle.
-      if (ground(visit.a, to) > 6) walkTo(visit, to, tightLane(room));
+    if (visit.phase === "wait" && cat && !visit.a.walk && cat.mode === "idle") {
+      const pair = shareFloor(visit, cat);
+      if (pair) {
+        if (visit.still) {
+          Object.assign(cat, pair.cat);
+          rest(cat);
+          Object.assign(visit.a, pair.guest);
+          rest(visit.a);
+          visit.a.face = visit.a.x > (room.lane.x0 + room.lane.x1) / 2 ? -1 : 1;
+        } else if (ground(cat, pair.cat) <= 6 && ground(visit.a, pair.guest) <= 6) {
+          Object.assign(cat, pair.cat);
+          rest(cat);
+          Object.assign(visit.a, pair.guest);
+          rest(visit.a);
+        } else {
+          if (ground(cat, pair.cat) > 6) {
+            const path = route({ x: cat.x, y: cat.y }, pair.cat, blocksFor(room, drawnHalf(CAT, cat.unit) * 0.6), room.lane);
+            if (path) startWalk(cat, path);
+          }
+          if (ground(visit.a, pair.guest) > 6) walkTo(visit, pair.guest, true);
+        }
+      }
     }
     const { a } = visit;
     if (visit.phase === "film" && a.clip === "Special") {
