@@ -156,8 +156,9 @@
 @keyframes fm-rise { from { transform: translateY(60px) scale(.8); opacity: 0; } }
 .fm-picks i { width: min(84px, 11dvh); }
 .fm-picks svg { display: block; width: 100%; }
+.fm-picks span { display: block; width: 100%; min-width: 0; }
 .fm-picks b { display: block; font-size: 17px; line-height: 1.15; }
-.fm-picks small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.25; color: #6c4149; }
+.fm-picks small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.25; color: #6c4149; text-wrap: balance; }
 .fm-picks em { margin-top: auto; padding: 5px 10px 6px; border-radius: 10px; font: 800 14.5px/1 var(--font); color: #fff; background: #b8641f; white-space: nowrap; }
 .fm-picks button + button em { background: #1f8a4c; }
 .fm-stay { min-height: 46px; margin-top: 12px; padding: 0 24px; border: 2px solid rgba(255, 255, 255, .65); border-radius: 999px; cursor: pointer; font: 800 15px/1 var(--font); color: #fff; background: rgba(40, 6, 22, .4); }
@@ -168,7 +169,13 @@
   .fm-box { width: min(620px, 100%); }
   .fm-box h2 { width: max-content; }
 }
-@media (max-width: 380px) { .ss-tabs i { width: 36px; } .ss-tabs b { font-size: 13.5px; } .fm-picks b { font-size: 15.5px; } .fm-picks em { font-size: 13.5px; padding-inline: 7px; } }
+@media (max-width: 380px) {
+  .ss-tabs i { width: 36px; } .ss-tabs b { font-size: 13.5px; }
+  .fm-picks button { padding-inline: 6px; }
+  .fm-picks b { font-size: 15.5px; }
+  .fm-picks small { font-size: 12px; }
+  .fm-picks em { font-size: 13.5px; padding-inline: 7px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .st-body.pop, .full-ribbon, .fm-rays, .fm-box h2 i, .fm-value strong.done, .fm-picks button { animation: none; }
