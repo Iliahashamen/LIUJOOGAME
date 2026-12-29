@@ -1191,7 +1191,8 @@
     cat.shot = 0;
   }
   function tapVisitor() {
-    if (canTap() && stepClear(visit)) G().act.film();
+    // The film mark is the clear spot. Start that walk on the tap, even if the sprite is still under a counter tag.
+    if (canTap()) G().act.film();
   }
   // Tappable for the whole visit walk, as soon as any of the sprite is on screen.
   const canTap = () => {

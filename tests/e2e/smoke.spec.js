@@ -99,7 +99,8 @@ for (const level of [
     await page.clock.runFor(50000);
     await expect(page.locator("#infHit")).toBeVisible({ timeout: 10000 });
     await page.locator("#infHit").click({ force: true });
-    // A tap during the walk-in still films, and that walk plus the 3s clip can outlast 4s.
+    // The tap starts the film. The walk to the mark plus the 3s clip can outlast 4s.
+    expect(await page.evaluate(() => window.LIUU.visit && window.LIUU.visit.phase)).toBe("film");
     await page.clock.runFor(6000);
     await expect(page.locator("#postModal")).toBeVisible();
     await page.locator("#postOk").click();

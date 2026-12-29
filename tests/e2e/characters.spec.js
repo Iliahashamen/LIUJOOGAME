@@ -141,6 +141,28 @@ for (const stage of [1, 2, 3]) {
   });
 }
 
+test("a tap during the level 2 walk-in starts filming", async ({ page }) => {
+  const { errors } = await play(page, 2);
+  await page.evaluate(() => { window.LIUU.state.infDueAt = Date.now(); });
+  const phone = page.viewportSize().width < 480;
+  let walkingIn = false;
+  for (let i = 0; i < 50 && !walkingIn; i++) {
+    await page.clock.runFor(80);
+    walkingIn = await page.evaluate((needCover) => {
+      const { visit, room } = window.LIUUActors.peek();
+      if (!visit || visit.phase !== "enter" || !visit.a.walk || document.getElementById("infHit").hidden) return false;
+      return !needCover || window.LIUUActors.core.covered(room, visit.a, visit.half, visit.a.who.tall);
+    }, phone);
+  }
+  expect(walkingIn).toBe(true);
+  await page.locator("#infHit").click({ force: true });
+  expect(await page.evaluate(() => window.LIUU.visit && window.LIUU.visit.phase)).toBe("film");
+  expect((await peek(page)).visit.phase).toBe("film");
+  await visitUntil(page, "post");
+  await expect(page.locator("#postModal")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a visitor nobody taps goes home", async ({ page }) => {
   await play(page);
   await page.evaluate(() => { window.LIUU.state.infDueAt = Date.now(); });

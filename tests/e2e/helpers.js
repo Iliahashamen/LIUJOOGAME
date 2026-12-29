@@ -45,8 +45,9 @@ export async function buyOnce(page) {
   await expect(card.locator(".nm")).toBeVisible();
   await expect(card.locator(".cost")).toBeVisible();
   await expect(card.locator("img, svg, .art")).toHaveCount(0);
-  await card.getByRole("button", { name: /Buy|Swap/ }).click({ force: true });
+  await card.getByRole("button", { name: /Buy|Swap/ }).click();
   await page.clock.runFor(300);
+  await expect(page.locator("#choiceModal")).toBeHidden();
 }
 
 export async function confirmSell(page) {
