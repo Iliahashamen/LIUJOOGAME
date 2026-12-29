@@ -1,5 +1,5 @@
-const CACHE = "liuuj-oo-v19";
-const ASSETS = ["./", "./index.html", "./game.css", "./game.js", "./manifest.webmanifest"];
+const CACHE = "liuuj-oo-v20";
+const ASSETS = ["./", "./index.html", "./game.css", "./logic.js", "./game.js", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
