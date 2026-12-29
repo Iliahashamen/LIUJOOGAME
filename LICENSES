@@ -1,0 +1,29 @@
+LIUU JOO licenses
+================
+
+Audio
+-----
+All background music and sound effects are original works generated at runtime
+with the Web Audio API (oscillators, gains, and simple envelopes).
+No audio files, samples, or third-party recordings are used.
+License: original work of this project. Not CC-BY. Not a stock or “royalty-free” library.
+
+Art
+---
+The store, clothing, customers, and UI are drawn with Canvas, CSS, and inline SVG.
+License: original work of this project.
+
+Cat sprite: CraftPix.net freebie, used under the CraftPix freebie license
+
+Influencer sprites: CraftPix.net freebie, used under the CraftPix freebie license
+
+Fonts
+-----
+The game uses system fonts only (no downloaded webfonts).
+
+Third-party assets
+------------------
+Cat sprite: CraftPix.net freebie, used under the CraftPix freebie license
+
+Influencer sprites: CraftPix.net freebie, used under the CraftPix freebie license.
+The sprite sheets ship inside the game and are not offered as a standalone download.
