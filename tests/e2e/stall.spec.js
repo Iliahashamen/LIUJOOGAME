@@ -17,7 +17,7 @@ for (const [width, height] of [[360, 640], [390, 844], [412, 915], [1280, 800], 
         const r = e.getBoundingClientRect();
         return { l: r.left, t: r.top, r: r.right, b: r.bottom };
       });
-      return { tags, homes: Object.values(v.store).map(px), sign: px(v.signBox), top: v.oy, bottom: v.oy + v.H * v.k, lane: v.lane, home: v.home, k: v.k, catTop: v.oy + (v.lane.y0 - 45) * v.k };
+      return { tags, homes: Object.values(v.store).map(px), sign: px(v.signBox), top: v.oy, bottom: v.oy + v.H * v.k, lane: v.lane, home: v.home, film: v.film, ox: v.ox, oy: v.oy, k: v.k, catTop: v.oy + (v.lane.y0 - 45) * v.k };
     });
     const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
     m.tags.forEach((tag, i) => {
@@ -35,6 +35,14 @@ for (const [width, height] of [[360, 640], [390, 844], [412, 915], [1280, 800], 
     expect(m.catTop).toBeGreaterThan(Math.max(...m.tags.map((tag) => tag.b)) - 16 * m.k);
     expect(m.home.y).toBeGreaterThanOrEqual(m.lane.y0);
     expect(m.home.y).toBeLessThanOrEqual(m.lane.y1);
+    expect(m.film.x).toBeGreaterThanOrEqual(m.lane.x0);
+    expect(m.film.x).toBeLessThanOrEqual(m.lane.x1);
+    expect(m.film.y).toBeGreaterThanOrEqual(m.lane.y0);
+    expect(m.film.y).toBeLessThanOrEqual(m.lane.y1);
+    // Sheet 6 special reaches about 32 room units either side of the foot.
+    const filmBody = { l: m.ox + (m.film.x - 32) * m.k, r: m.ox + (m.film.x + 32) * m.k, t: m.oy + (m.film.y - 98) * m.k, b: m.oy + (m.film.y + 4) * m.k };
+    m.tags.forEach((tag) => expect(hit(tag, filmBody)).toBe(false));
+    m.homes.forEach((home) => expect(hit(home, filmBody)).toBe(false));
     expect(errors, errors.join("\n")).toEqual([]);
   });
 }
