@@ -451,7 +451,7 @@
     await roomReady(level);
     Object.assign(state, {
       stage: level, owned: [], money: L.STAGES[level - 1].grant, stageBoost: L.defaultBoost(),
-      ups: { lights: 0, hangers: 0, clerk: 0 }, pickCdLeft: 0, pickReadyAt: 0, pickBell: false, swaps: 0, pendingBoost: true,
+      ups: { lights: 0, hangers: 0, clerk: 0, social: 0 }, pickCdLeft: 0, pickReadyAt: 0, pickBell: false, swaps: 0, pendingBoost: true,
     });
     sale = visit = null;
     showLevel();

@@ -10,7 +10,7 @@ describe("catalog and config", () => {
     expect(L.CONFIG.offlineCapSec).toBe(4 * 3600);
     expect(L.CONFIG.catCdMs).toBeGreaterThanOrEqual(90000);
     expect(L.CONFIG.catCdMs).toBeLessThanOrEqual(120000);
-    expect(L.CONFIG.pickCdMs).toHaveLength(3);
+    expect(L.CONFIG.pickCdMs).toEqual([10000, 13000, 16000]);
     expect(L.CONFIG.levelTargetMin).toEqual([4, 5, 6]);
     expect(L.STAGES).toHaveLength(3);
     expect(L.CATS.socks.cost).toBeGreaterThan(0);
@@ -19,9 +19,10 @@ describe("catalog and config", () => {
     expect(L.CATS.socks.level).toBe(1);
     expect(L.CATS.bags.level).toBe(3);
     expect(L.NAMES.shirts.length).toBeGreaterThan(1);
-    expect(L.UPGRADES).toHaveLength(3);
+    expect(L.UPGRADES).toHaveLength(4);
     expect(L.MAX_STAGE).toBe(3);
     expect(L.MAX_STAGE).toBe(require("../levels.js").LEVELS.length);
+    expect(L.CONFIG.pickCdMs).toEqual(require("../levels.js").LEVELS.map((level, i) => level.pickCd != null ? level.pickCd : 10000 + 3000 * i));
     expect(L.OFFLINE_CAP_SEC).toBe(L.CONFIG.offlineCapSec);
     expect(L.INF_PITY_MS).toBe(L.CONFIG.infPityMs);
   });
@@ -255,6 +256,19 @@ describe("slots, buying, swaps, and selling", () => {
 });
 
 describe("timestamp cooldowns", () => {
+  it("scales the marketplace pick cooldown from the level list", () => {
+    expect(L.CONFIG.pickCdMs).toEqual([10000, 13000, 16000]);
+    for (const stage of [1, 2, 3]) {
+      const state = L.fresh(0);
+      state.stage = stage;
+      expect(L.pickCooldownMs(state)).toBe(10000 + 3000 * (stage - 1));
+      expect(L.pickCooldownMs(state)).toBe(L.STAGES[stage - 1].pickCd);
+    }
+    const later = L.fresh(0);
+    later.stage = 4;
+    expect(L.pickCooldownMs(later)).toBe(10000 + 3000 * 3);
+  });
+
   it("blocks a second pick until the timestamp cooldown ends", () => {
     const state = L.fresh(1000);
     L.applyStageBoost(state, L.STAGE_BOOSTS[1][0]);
@@ -303,6 +317,25 @@ describe("timestamp cooldowns", () => {
     boosted.stage = 3;
     L.applyStageBoost(boosted, L.STAGE_BOOSTS[3][0]);
     expect(L.catShootReward(boosted)).toBeGreaterThan(L.catShootReward({ ...L.fresh(0), stage: 3 }));
+  });
+
+  it("sells Social Media Ad as a costlier upgrade that shortens visits and cat rest", () => {
+    const social = L.UPGRADES.find((up) => up.id === "social");
+    const others = L.UPGRADES.filter((up) => up.id !== "social");
+    expect(social).toMatchObject({ name: "Social Media Ad" });
+    expect(social.desc.length).toBeGreaterThan(10);
+    expect(social.base).toBeGreaterThan(Math.max(...others.map((up) => up.base)));
+    expect(L.CONFIG.socialAd.infWait).toBeLessThan(1);
+    expect(L.CONFIG.socialAd.catCd).toBeLessThan(1);
+    expect(L.STAGES.every((st) => st.social > 0)).toBe(true);
+    const state = L.fresh(0);
+    expect(state.ups.social).toBe(0);
+    const plainWait = L.nextVisitWait(() => 0, 1, state);
+    const plainCd = L.catCooldownMs(state);
+    state.ups.social = 1;
+    expect(L.nextVisitWait(() => 0, 1, state)).toBeLessThan(plainWait);
+    expect(L.catCooldownMs(state)).toBeLessThan(plainCd);
+    expect(L.catCooldownMs(state)).toBeCloseTo(plainCd * L.CONFIG.socialAd.catCd, 5);
   });
 
   it("schedules influencer visits from timestamps that fit inside a level", () => {
@@ -462,7 +495,7 @@ describe("save export, import, and migration", () => {
     const migrated = L.migrateSave(legacy, 999);
     expect(migrated.v).toBe(2);
     expect(migrated.stage).toBe(3);
-    expect(migrated.ups).toEqual({ lights: 0, hangers: 0, clerk: 0 });
+    expect(migrated.ups).toEqual({ lights: 0, hangers: 0, clerk: 0, social: 0 });
     expect(migrated.catBonus).toBe(0);
     expect(migrated.pendingBoost).toBe(false);
     expect(migrated.tut).toBe(4);

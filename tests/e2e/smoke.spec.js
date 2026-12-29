@@ -27,7 +27,7 @@ test("plays marketplace, cooldown, cat, settings, and a confirmed sale on level 
   await expect(page.locator("#sellBtn")).toBeVisible();
   await buyOnce(page);
   await expect(page.locator("#choiceBadge")).toContainText("Next pick");
-  await page.clock.runFor(8000);
+  await page.clock.runFor(11000);
   await expect(page.locator("#choiceBadge")).toContainText("Pick an item");
 
   await page.locator("#tapSell").click();

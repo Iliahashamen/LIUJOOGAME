@@ -57,14 +57,14 @@ describe("manual sale prices", () => {
 });
 
 describe("restock after a manual sale", () => {
-  it("charges twice the sold piece on the next listing in that category", () => {
-    expect(L.CONFIG.restockRate).toBe(2);
+  it("charges the restock rate on the next listing in that category", () => {
+    expect(L.CONFIG.restockRate).toBe(2.2);
     const state = started(1, "mom");
     const item = L.makeItem("shirts", 0, 1, 0, 0);
     state.owned = [item];
     expect(L.restockCost(state, "shirts")).toBe(0);
     L.sellItem(state, item.id);
-    expect(L.restockCost(state, "shirts")).toBe(Math.ceil(item.cost * 2));
+    expect(L.restockCost(state, "shirts")).toBe(Math.ceil(item.cost * L.CONFIG.restockRate));
     const offer = L.stageOffers(state).find((it) => it.cat === "shirts");
     expect(offer.restock).toBe(L.restockCost(state, "shirts"));
     expect(offer.cost).toBe(L.itemCost("shirts", 1, 1, 0) + offer.restock);

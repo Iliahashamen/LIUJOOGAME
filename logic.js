@@ -14,13 +14,15 @@
     catCdMs: 105000,
     infWaitMs: LEVELS.map((level) => level.infWaitMs),
     infPityMs: 90000,
-    pickCdMs: LEVELS.map((level) => level.pickCd),
+    // Missing pickCd follows 10s + 3s per level index, so a later level keeps the same step.
+    pickCdMs: LEVELS.map((level, i) => level.pickCd != null ? level.pickCd : 10000 + 3000 * i),
     levelTargetMin: LEVELS.map((level) => level.targetMin),
+    socialAd: { infWait: 0.9, catCd: 0.92, floor: 0.5 },
     momCash: 100,
     resaleRate: 0.6,
     // Next piece for a sold slot also costs this many times the sold piece.
-    // One times the cost still let an early resale finish a level sooner.
-    restockRate: 2,
+    // Two times the cost still let a resale finish a level sooner after the longer pick waits.
+    restockRate: 2.2,
   };
 
   const CATS = {
@@ -37,14 +39,17 @@
     id: level.id, name: level.name, look: level.look,
     cats: level.cats, slots: level.slots,
     grant: level.grant, base: level.base, growth: level.growth, scale: level.scale,
-    pickCd: level.pickCd, readyValue: level.readyValue, targetMin: level.targetMin,
+    pickCd: level.pickCd != null ? level.pickCd : 10000 + 3000 * LEVELS.indexOf(level),
+    readyValue: level.readyValue, targetMin: level.targetMin, social: level.social || 1,
   }));
 
   const UPGRADES = [
     { id: "lights", name: "Window lights", desc: "Adds a little income every second.", base: 16, growth: 1.16, kind: "flat", val: 0.035 },
     { id: "hangers", name: "Better hangers", desc: "Every customer pays a bit more.", base: 22, growth: 1.17, kind: "mult", val: 0.03 },
     { id: "clerk", name: "Shop helper", desc: "Serving a customer earns more cash.", base: 18, growth: 1.155, kind: "tap", val: 0.06 },
+    { id: "social", name: "Social Media Ad", desc: "Pays for ads so influencers visit more and the cat rests less.", base: 48, growth: 1.18, kind: "social" },
   ];
+  const defaultUps = () => ({ lights: 0, hangers: 0, clerk: 0, social: 0 });
 
   const STAGE_BOOSTS = Object.fromEntries(LEVELS.map((level) => [level.id, level.boosts]));
 
@@ -133,7 +138,7 @@
       catBonus: 0, catCdLeft: 0, catReadyAt: 0, catShoots: 0,
       followers: 0, infBonus: 0, infMet: 0, infAllBonus: 0,
       viralLeft: 0, infPlayMs: 0, infWaitMs: 0, infPityMs: 0, infDueAt: 0,
-      ups: { lights: 0, hangers: 0, clerk: 0 }, tut: 0, pendingOffline: 0, pendingOfflineSec: 0,
+      ups: defaultUps(), tut: 0, pendingOffline: 0, pendingOfflineSec: 0,
       pickCdLeft: 0, pickReadyAt: 0, swaps: 0, soldValue: 0, clearedBoutique: false,
       freed: null, fullMoment: 0,
       clockAt: ts,
@@ -208,7 +213,7 @@
     if (out.infWaitMs == null) out.infWaitMs = 0;
     if (out.infPityMs == null) out.infPityMs = 0;
     if (out.infDueAt == null) out.infDueAt = 0;
-    if (!out.ups) out.ups = { lights: 0, hangers: 0, clerk: 0 };
+    out.ups = Object.assign(defaultUps(), out.ups || {});
     if (s.tut == null) out.tut = out.owned && out.owned.length ? 4 : 0;
     if (out.pendingOffline == null) out.pendingOffline = 0;
     if (out.pendingOfflineSec == null) out.pendingOfflineSec = 0;
@@ -511,7 +516,20 @@
 
   function pickCooldownMs(state) {
     const st = STAGES[state.stage - 1];
-    return (st && st.pickCd) || CONFIG.pickCdMs[0];
+    if (st && st.pickCd) return st.pickCd;
+    const i = Math.max(0, (state.stage || 1) - 1);
+    return 10000 + 3000 * i;
+  }
+
+  function socialScale(state) {
+    const st = STAGES[(state.stage || 1) - 1];
+    return (st && st.social) || 1;
+  }
+  function socialMult(state, key) {
+    const n = upLevel(state, "social");
+    if (!n) return 1;
+    const step = CONFIG.socialAd[key] || 1;
+    return Math.max(CONFIG.socialAd.floor, Math.pow(step, n * socialScale(state)));
   }
 
   function syncCooldownLeft(state, now) {
@@ -649,7 +667,7 @@
     state.pickCdLeft = 0;
     state.pickReadyAt = 0;
     state.money = sale.cash;
-    state.ups = { lights: 0, hangers: 0, clerk: 0 };
+    state.ups = defaultUps();
     state.pendingBoost = true;
     state.stageBoost = defaultBoost();
     return gained;
@@ -667,7 +685,7 @@
 
   function catCooldownMs(state) {
     const b = state.stageBoost || defaultBoost();
-    return CONFIG.catCdMs * (b.catCd || 1);
+    return CONFIG.catCdMs * (b.catCd || 1) * socialMult(state, "catCd");
   }
 
   function catShootReward(state) {
@@ -694,10 +712,11 @@
     return gain;
   }
 
-  function nextVisitWait(rand, stage) {
+  function nextVisitWait(rand, stage, state) {
     const r = typeof rand === "function" ? rand() : Math.random();
     const base = CONFIG.infWaitMs[Math.max(0, Math.min(MAX_STAGE - 1, (stage || 1) - 1))];
-    return Math.round(base * (0.85 + r * 0.3));
+    const social = state ? socialMult(state, "infWait") : 1;
+    return Math.round(base * social * (0.85 + r * 0.3));
   }
 
   function influencerDue(state, now) {
@@ -708,7 +727,7 @@
 
   function scheduleVisit(state, now, rand) {
     const ts = nowMs(now);
-    const wait = Math.min(CONFIG.infPityMs, nextVisitWait(rand, state.stage));
+    const wait = Math.min(CONFIG.infPityMs, nextVisitWait(rand, state.stage, state));
     state.infWaitMs = wait;
     state.infDueAt = ts + wait;
     state.infPlayMs = 0;

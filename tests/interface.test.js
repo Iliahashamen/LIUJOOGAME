@@ -42,6 +42,11 @@ describe("interface kit", () => {
     expect(ui).toMatch(/function insets\(/);
     expect(ui).toMatch(/market-card/);
     expect(ui).not.toMatch(/marketCard[\s\S]{0,400}createElement\("img"/);
+    expect(ui).not.toMatch(/Best deal/);
+    expect(read("game.css")).not.toMatch(/\.best/);
+    expect(read("index.html")).toMatch(/id="u-social"/);
+    expect(read("actors.js")).toMatch(/Tappable for the whole visit walk/);
+    expect(read("game.css")).toMatch(/#infHit \{ z-index: 11; \}/);
     expect(read("game.css")).toMatch(/\.btn\.sm \{ min-height: 44px/);
     expect(read("game.css")).toMatch(/min-height: 48px/);
   });

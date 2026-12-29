@@ -1155,17 +1155,22 @@
     const unit = cat ? cat.unit : CAT.tall / CAT.art;
     return Math.max(56, Math.round(CAT.art * unit * view.k + 40));
   }
-  function hit(name, on, a, h) {
+  function hit(name, on, a, h, pad) {
     const el = hits[name] || (hits[name] = document.getElementById(name));
     if (!el) return;
     if (el.hidden === on) el.hidden = !on;
-    if (!on) return;
-    const w = Math.max(64, Math.round(26 * a.unit * view.k));
-    const x = clamp(view.ox + a.x * view.k - w / 2, 0, view.w - w), y = view.oy + a.y * view.k + 8 - h;
+    if (!on || !a) return;
+    const extra = pad || 0;
+    const w = Math.max(64 + extra, Math.round(26 * a.unit * view.k) + extra);
+    // Keep the influencer box twice the cat's height; padding goes on the width.
+    const boxH = h;
+    const x = clamp(view.ox + a.x * view.k - w / 2, 0, Math.max(0, view.w - w));
+    const y = view.oy + a.y * view.k + 8 - boxH;
     const css = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
-    if (el.dataset.at === css + w + h) return;
-    el.dataset.at = css + w + h;
-    Object.assign(el.style, { left: "0", top: "0", width: w + "px", height: h + "px", transform: css });
+    el.style.pointerEvents = "auto";
+    if (el.dataset.at === css + w + boxH) return;
+    el.dataset.at = css + w + boxH;
+    Object.assign(el.style, { left: "0", top: "0", width: w + "px", height: boxH + "px", transform: css, pointerEvents: "auto" });
   }
 
   const ready = () => G().L.catReadyNow(G().state);
@@ -1188,8 +1193,12 @@
   function tapVisitor() {
     if (canTap() && stepClear(visit)) G().act.film();
   }
-  // Tappable once inside the room, not while still off the edge of the screen.
-  const canTap = () => tappable(visit) && visit.a.x >= room.lane.x0 && visit.a.x <= room.lane.x1;
+  // Tappable for the whole visit walk, as soon as any of the sprite is on screen.
+  const canTap = () => {
+    if (!tappable(visit) || !visit.a || !room) return false;
+    const reach = frameReach(visit.a.who, visit.a.unit);
+    return visit.a.x + reach >= (room.edge0 ?? 0) && visit.a.x - reach <= (room.edge1 ?? room.W);
+  };
 
   function onVisit({ phase }) {
     if (phase === "enter") { visit = null; expected = true; return; }
@@ -1349,7 +1358,12 @@
   function update(dt) {
     if (!room) return;
     clock += dt;
-    if (++ticks < 3) return;
+    ticks += 1;
+    // Keep the visitor tap box on the walking sprite even on the first frames.
+    if (ticks < 3) {
+      if (visit && visit.a) hit("infHit", canTap(), visit.a, catHitH() * 2, 36);
+      return;
+    }
     const here = loaded(CAT);
     if (here) loaded(CAST[level]);
     const death = CAT.clips.Death;
@@ -1361,7 +1375,7 @@
     flash = Math.max(0, flash - dt * 3.6);
     const tall = catHitH();
     hit("catHit", !!here, cat, tall);
-    hit("infHit", canTap(), visit && visit.a, tall * 2);
+    hit("infHit", canTap(), visit && visit.a, tall * 2, 36);
   }
 
   const items = { cat: { y: 0, draw: drawCat }, visitor: { y: 0, draw: drawVisitor }, over: { y: 1e6, draw: drawOver } };
