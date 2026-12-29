@@ -18,6 +18,8 @@
     offline: "Earnings while you were away", needCash: "Not enough cash",
     owned: "Items", pick: "Pick an item", boost: "Pick a boost",
     startHelp: "A little help to start", pickItem: "Pick one item for the store",
+    welcome: "Welcome back", collect: "Collect", upgrades: "Upgrades",
+    exported: "Save copied", imported: "Save imported", badSave: "That save string did not work",
   };
 
   const CATS = {
@@ -53,18 +55,29 @@
   };
 
   const STAGES = [
-    { id: 1, name: "Broken bedroom", cats: ["socks", "shirts"], fill: 8, grant: 12, base: 0.22 },
-    { id: 2, name: "Corner stall", cats: ["socks", "shirts", "jeans"], fill: 9, grant: 24, base: 0.34 },
-    { id: 3, name: "Neighborhood shop", cats: ["socks", "shirts", "jeans", "underwear"], fill: 10, grant: 48, base: 0.5 },
-    { id: 4, name: "Charm counter", cats: ["socks", "shirts", "jeans", "underwear", "earrings"], fill: 11, grant: 80, base: 0.72 },
-    { id: 5, name: "Street boutique", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry"], fill: 12, grant: 130, base: 1.0 },
-    { id: 6, name: "Atelier", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets"], fill: 13, grant: 210, base: 1.35 },
-    { id: 7, name: "Mall store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses"], fill: 14, grant: 340, base: 1.8 },
-    { id: 8, name: "Mall promenade", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags"], fill: 15, grant: 520, base: 2.3 },
-    { id: 9, name: "Flagship store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes"], fill: 16, grant: 780, base: 2.9 },
-    { id: 10, name: "Coat gallery", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats"], fill: 17, grant: 1100, base: 3.6 },
-    { id: 11, name: "Couture loft", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats", "hats"], fill: 18, grant: 1500, base: 4.4 },
-    { id: 12, name: "Luxury empire", cats: Object.keys(CATS), fill: 20, grant: 2100, base: 5.4 },
+    { id: 1, name: "Broken bedroom", cats: ["socks", "shirts"], fill: 26, grant: 8, base: 0.52, growth: 1.2, scale: 1.8 },
+    { id: 2, name: "Corner stall", cats: ["socks", "shirts", "jeans"], fill: 26, grant: 14, base: 0.18, growth: 1.21, scale: 1.7 },
+    { id: 3, name: "Neighborhood shop", cats: ["socks", "shirts", "jeans", "underwear"], fill: 27, grant: 22, base: 0.28, growth: 1.22, scale: 2.25 },
+    { id: 4, name: "Charm counter", cats: ["socks", "shirts", "jeans", "underwear", "earrings"], fill: 27, grant: 32, base: 0.4, growth: 1.22, scale: 2.8 },
+    { id: 5, name: "Street boutique", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry"], fill: 28, grant: 46, base: 0.55, growth: 1.21, scale: 2.75 },
+    { id: 6, name: "Atelier", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets"], fill: 28, grant: 64, base: 0.72, growth: 1.19, scale: 7.0 },
+    { id: 7, name: "Mall store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses"], fill: 29, grant: 88, base: 0.92, growth: 1.22, scale: 5.0 },
+    { id: 8, name: "Mall promenade", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags"], fill: 29, grant: 118, base: 1.15, growth: 1.2, scale: 7.0 },
+    { id: 9, name: "Flagship store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes"], fill: 30, grant: 156, base: 1.42, growth: 1.22, scale: 6.0 },
+    { id: 10, name: "Coat gallery", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats"], fill: 30, grant: 204, base: 1.72, growth: 1.22, scale: 6.8 },
+    { id: 11, name: "Couture loft", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats", "hats"], fill: 31, grant: 264, base: 2.08, growth: 1.21, scale: 6.7 },
+    { id: 12, name: "Luxury empire", cats: Object.keys(CATS), fill: 32, grant: 340, base: 2.5, growth: 1.22, scale: 6.8 },
+  ];
+  const UPGRADES = [
+    { id: "lights", name: "Window lights", desc: "Adds a little income every second.", base: 16, growth: 1.16, kind: "flat", val: 0.035 },
+    { id: "hangers", name: "Better hangers", desc: "Every sale pays a bit more.", base: 22, growth: 1.17, kind: "mult", val: 0.03 },
+    { id: "clerk", name: "Shop helper", desc: "Manual sales earn more cash.", base: 18, growth: 1.155, kind: "tap", val: 0.06 },
+  ];
+  const TUTS = [
+    "Pick one starting boost. Mom's cash or Dad's shirts both work.",
+    "Choose one clothing item. Cheap pieces show up every few seconds at the start.",
+    "Tap Manual sale whenever you want a little extra cash.",
+    "Fill the store, then sell it to earn prestige stars. Stars make the next run faster.",
   ];
 
   const PAL = [
@@ -89,7 +102,7 @@
       { id: "dad", title: "2 shirts from Dad", flavor: "He folded them himself. Twice.", kind: "shirts", icon: "👕" },
     ],
     2: [
-      { id: "loan", title: "Aunt's small loan", flavor: "Pay her back in smiles, mostly.", kind: "cash", cash: 90, icon: "🪙" },
+      { id: "loan", title: "Aunt's small loan", flavor: "Pay her back in smiles, mostly.", kind: "cash", cash: 48, icon: "🪙" },
       { id: "supplier", title: "Supplier discount", flavor: "Boxes arrive a little cheaper.", kind: "discount", discount: 0.16, icon: "📦" },
     ],
     3: [
@@ -97,39 +110,39 @@
       { id: "window", title: "Window display", flavor: "The street can see the new looks.", kind: "flat", flat: 0.55, catCd: 0.9, icon: "🪟" },
     ],
     4: [
-      { id: "grant", title: "Boutique grant", flavor: "A tidy check for nicer hangers.", kind: "cash", cash: 220, catReward: 1.15, icon: "✉️" },
+      { id: "grant", title: "Boutique grant", flavor: "A tidy check for nicer hangers.", kind: "cash", cash: 90, catReward: 1.15, icon: "✉️" },
       { id: "stylist", title: "Stylist retainer", flavor: "Every category sells a bit better.", kind: "incomeMult", incomeMult: 1.14, catCd: 0.85, icon: "✨" },
     ],
     5: [
-      { id: "promo", title: "Mall promo budget", flavor: "Balloons today, rent tomorrow.", kind: "cash", cash: 480, catReward: 1.2, icon: "🎈" },
+      { id: "promo", title: "Mall promo budget", flavor: "Balloons today, rent tomorrow.", kind: "cash", cash: 140, catReward: 1.2, icon: "🎈" },
       { id: "traffic", title: "Foot-traffic deal", flavor: "The mall sends shoppers your way.", kind: "customers", customers: 1.2, catCd: 0.82, icon: "🛍️" },
     ],
     6: [
-      { id: "investor", title: "Investor check", flavor: "They liked the window lights.", kind: "cash", cash: 1100, catReward: 1.25, icon: "💼" },
+      { id: "investor", title: "Investor check", flavor: "They liked the window lights.", kind: "cash", cash: 210, catReward: 1.25, icon: "💼" },
       { id: "brand", title: "Brand partnership", flavor: "Your prices can stand a little taller.", kind: "price", price: 1.16, catCd: 0.78, icon: "🏷️" },
     ],
     7: [
-      { id: "gala", title: "Gala night fund", flavor: "One sparkling evening of sales.", kind: "cash", cash: 700, catReward: 1.22, icon: "🥂" },
+      { id: "gala", title: "Gala night fund", flavor: "One sparkling evening of sales.", kind: "cash", cash: 280, catReward: 1.22, icon: "🥂" },
       { id: "atelier", title: "Couture atelier", flavor: "The whole store earns like luxury.", kind: "incomeMult", incomeMult: 1.16, catCd: 0.8, catReward: 1.15, icon: "👑" },
     ],
     8: [
-      { id: "weekend", title: "Weekend market cash", flavor: "A busy Saturday in a paper cup.", kind: "cash", cash: 980, catReward: 1.24, icon: "🧺" },
+      { id: "weekend", title: "Weekend market cash", flavor: "A busy Saturday in a paper cup.", kind: "cash", cash: 360, catReward: 1.24, icon: "🧺" },
       { id: "playlist", title: "Store playlist deal", flavor: "The right song keeps shoppers longer.", kind: "customers", customers: 1.18, catCd: 0.8, icon: "🎧" },
     ],
     9: [
-      { id: "flagship", title: "Flagship opening gift", flavor: "Ribbon, cake, and a tidy check.", kind: "cash", cash: 1400, catReward: 1.26, icon: "🎀" },
+      { id: "flagship", title: "Flagship opening gift", flavor: "Ribbon, cake, and a tidy check.", kind: "cash", cash: 460, catReward: 1.26, icon: "🎀" },
       { id: "windows", title: "Night window lights", flavor: "The street stops to look in.", kind: "flat", flat: 1.4, catCd: 0.76, icon: "💡" },
     ],
     10: [
-      { id: "collector", title: "Collector deposit", flavor: "They paid ahead for the new coats.", kind: "cash", cash: 1900, catReward: 1.28, icon: "🧥" },
+      { id: "collector", title: "Collector deposit", flavor: "They paid ahead for the new coats.", kind: "cash", cash: 580, catReward: 1.28, icon: "🧥" },
       { id: "tailor", title: "Master tailor", flavor: "Every price tag stands a little taller.", kind: "price", price: 1.16, catCd: 0.74, icon: "✂️" },
     ],
     11: [
-      { id: "loft", title: "Loft sponsor", flavor: "A quiet check for a louder room.", kind: "cash", cash: 2500, catReward: 1.3, icon: "🏙️" },
+      { id: "loft", title: "Loft sponsor", flavor: "A quiet check for a louder room.", kind: "cash", cash: 720, catReward: 1.3, icon: "🏙️" },
       { id: "editor", title: "Magazine editor", flavor: "The whole loft sells like a cover story.", kind: "incomeMult", incomeMult: 1.18, catCd: 0.72, catReward: 1.18, icon: "📰" },
     ],
     12: [
-      { id: "empire", title: "Empire reserve", flavor: "One last velvet envelope.", kind: "cash", cash: 3400, catReward: 1.35, icon: "💎" },
+      { id: "empire", title: "Empire reserve", flavor: "One last velvet envelope.", kind: "cash", cash: 900, catReward: 1.35, icon: "💎" },
       { id: "house", title: "House of LIUU JOO", flavor: "Luxury income, all day long.", kind: "incomeMult", incomeMult: 1.2, catCd: 0.68, catReward: 1.22, icon: "👑" },
     ],
   };
@@ -181,6 +194,11 @@
     cele: $("celeModal"), celeTitle: $("celeTitle"), celeBody: $("celeBody"), celeOk: $("celeOk"),
     toast: $("toast"), brand: $("brandBtn"),
     choiceModal: $("choiceModal"), choiceClose: $("choiceClose"), choiceBadge: $("choiceBadge"),
+    upgradeBtn: $("upgradeBtn"), upgradeModal: $("upgradeModal"), upgradeList: $("upgradeList"),
+    upgradeClose: $("upgradeClose"), buyModes: $("buyModes"),
+    welcomeModal: $("welcomeModal"), welcomeBody: $("welcomeBody"), welcomeOk: $("welcomeOk"),
+    saveStr: $("saveStr"), exportBtn: $("exportBtn"), importBtn: $("importBtn"),
+    tut: $("tut"), tutText: $("tutText"), tutNext: $("tutNext"),
   };
 
   let settings = loadSettings();
@@ -215,15 +233,21 @@
   function t(key) { return TXT[key]; }
   function stage() { return STAGES[state.stage - 1]; }
   function fmt(n) {
+    const sign = n < 0 ? "-" : "";
     const a = Math.abs(n);
-    if (a >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
-    if (a >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
-    if (a >= 1e4) return "$" + (n / 1e3).toFixed(1) + "K";
-    if (a >= 100) return "$" + n.toFixed(0);
-    return "$" + n.toFixed(2);
+    const units = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]];
+    for (let i = 0; i < units.length; i++) {
+      if (a >= units[i][0]) {
+        const x = a / units[i][0];
+        const d = x >= 100 ? 0 : x >= 10 ? 1 : 2;
+        return sign + "$" + x.toFixed(d) + units[i][1];
+      }
+    }
+    if (a >= 100) return sign + "$" + a.toFixed(0);
+    return sign + "$" + a.toFixed(2);
   }
 
-  function defaultSettings() { return { music: 55, sfx: 80, bright: 100 }; }
+  function defaultSettings() { return { music: 55, sfx: 80, bright: 100, buyMode: "1" }; }
   function loadSettings() {
     try {
       const raw = localStorage.getItem(SETTINGS);
@@ -237,12 +261,13 @@
 
   function fresh() {
     return {
-      v: 1, muted: false, money: 12, stage: 1, stars: 0,
+      v: 1, muted: false, money: 8, stage: 1, stars: 0,
       owned: [], runEarn: 0, lifeEarn: 0, last: Date.now(), speed: 1, prestigeCount: 0,
       pendingBoost: true, stageBoost: defaultBoost(),
       catBonus: 0, catCdLeft: 0, catShoots: 0,
       followers: 0, infBonus: 0, infMet: 0, infAllBonus: 0,
       viralLeft: 0, infPlayMs: 0, infWaitMs: 0, infPityMs: 0,
+      ups: { lights: 0, hangers: 0, clerk: 0 }, tut: 0, pendingOffline: 0, pendingOfflineSec: 0,
     };
   }
   function load() {
@@ -265,6 +290,10 @@
       if (out.infPlayMs == null) out.infPlayMs = 0;
       if (out.infWaitMs == null) out.infWaitMs = 0;
       if (out.infPityMs == null) out.infPityMs = 0;
+      if (!out.ups) out.ups = { lights: 0, hangers: 0, clerk: 0 };
+      if (out.tut == null) out.tut = out.owned && out.owned.length ? 4 : 0;
+      if (out.pendingOffline == null) out.pendingOffline = 0;
+      if (out.pendingOfflineSec == null) out.pendingOfflineSec = 0;
       if (out.stage > 12) out.stage = 12;
       return out;
     } catch { return null; }
@@ -275,11 +304,38 @@
   }
 
   function defaultBoost() { return { incomeMult: 1, discount: 0, customers: 1, price: 1, flat: 0, catCd: 1, catReward: 1 }; }
-  function prestigeMult() { return 1 + state.stars * 0.12; }
+  function prestigeMult() { return 1 + state.stars * 0.16; }
   function offlineRate() {
     let extra = 0;
     for (const it of state.owned) if (it.boost === "offline") extra += it.val;
-    return Math.min(0.9, 0.45 + state.stars * 0.03 + extra);
+    return Math.min(0.75, 0.4 + state.stars * 0.02 + extra);
+  }
+  function upLevel(id) { return (state.ups && state.ups[id]) || 0; }
+  function upgradeCost(up, level) {
+    const raw = up.base * Math.pow(up.growth, level) * (1 + (state.stage - 1) * 0.45);
+    return Math.max(4, Math.round(raw));
+  }
+  function upgradeBundle(up, mode) {
+    const level = upLevel(up.id);
+    let n = mode === "10" ? 10 : mode === "max" ? 0 : 1;
+    let cost = 0;
+    if (mode === "max") {
+      while (n < 200) {
+        const next = upgradeCost(up, level + n);
+        if (state.money < cost + next) break;
+        cost += next;
+        n += 1;
+      }
+      if (!n) { n = 1; cost = upgradeCost(up, level); }
+    } else {
+      for (let i = 0; i < n; i++) cost += upgradeCost(up, level + i);
+    }
+    return { n, cost, next: upgradeCost(up, level) };
+  }
+  function upgradeBonus() {
+    const lights = upLevel("lights") * 0.035 * (1 + (state.stage - 1) * 0.18);
+    const hangers = 1 + upLevel("hangers") * 0.03;
+    return { flat: lights, mult: hangers };
   }
 
   function incomeOf(owned, stg, stars) {
@@ -304,11 +360,12 @@
     if ((catCount.shirts || 0) && (catCount.jeans || 0)) sets *= 1.06;
     if ((catCount.earrings || 0) && (catCount.jewelry || 0)) sets *= 1.07;
     if ((catCount.dresses || 0) && (catCount.shoes || 0)) sets *= 1.07;
-    return (flat + catBonus) * price * customers * sets * (1 + stars * 0.12);
+    return (flat + catBonus) * price * customers * sets * (1 + stars * 0.16);
   }
   function incomeNow(owned) {
     const b = state.stageBoost || defaultBoost();
-    return (incomeOf(owned, state.stage, state.stars) + (b.flat || 0) + (state.catBonus || 0) + (state.infBonus || 0) + (state.infAllBonus || 0)) * (b.incomeMult || 1) * (b.customers || 1) * (b.price || 1);
+    const u = upgradeBonus();
+    return (incomeOf(owned, state.stage, state.stars) + (b.flat || 0) + (state.catBonus || 0) + (state.infBonus || 0) + (state.infAllBonus || 0) + u.flat) * (b.incomeMult || 1) * (b.customers || 1) * (b.price || 1) * u.mult;
   }
   function income() {
     const n = incomeNow(state.owned);
@@ -316,19 +373,20 @@
   }
 
   function itemCost(cat, ownedN, stg) {
-    const base = 6 + CATS[cat].value * 40 + stg * 3;
-    const raw = Math.round(base * Math.pow(1.16, ownedN) * (1 + (stg - 1) * 0.35));
+    const st = STAGES[stg - 1];
+    const base = 4 + CATS[cat].value * 12 + stg * 1.4;
+    const raw = Math.round(base * Math.pow(st.growth, ownedN) * st.scale);
     const disc = (state.stageBoost && state.stageBoost.discount) || 0;
     return Math.max(3, Math.round(raw * (1 - disc)));
   }
   function boostVal(type, stg, rarity) {
-    const r = 1 + rarity * 0.12;
-    if (type === "flat") return +(0.18 * stg * r).toFixed(2);
-    if (type === "cat") return +(1.1 + 0.03 * stg + rarity * 0.03).toFixed(2);
-    if (type === "customers") return +(1.06 + rarity * 0.02).toFixed(2);
-    if (type === "price") return +(1.05 + rarity * 0.02).toFixed(2);
-    if (type === "combo") return 1.1;
-    return +(0.04 + rarity * 0.02).toFixed(2);
+    const r = 1 + rarity * 0.1;
+    if (type === "flat") return +((0.055 + 0.03 * stg) * r).toFixed(2);
+    if (type === "cat") return +(1.05 + 0.015 * stg + rarity * 0.015).toFixed(2);
+    if (type === "customers") return +(1.03 + rarity * 0.01).toFixed(2);
+    if (type === "price") return +(1.028 + rarity * 0.01).toFixed(2);
+    if (type === "combo") return 1.055;
+    return +(0.02 + rarity * 0.01).toFixed(2);
   }
   function boostText(it) {
     const cat = CATS[it.cat].name;
@@ -363,8 +421,8 @@
     const a = pool[0];
     let b = pool.find((x) => x.cat !== a.cat || x.boost !== a.boost) || pool[1];
     if (a.boost === b.boost) b = pool.find((x) => x.boost !== a.boost) || b;
-    if (state.money < Math.min(a.cost, b.cost) && income() * 12 < Math.min(a.cost, b.cost)) {
-      a.cost = Math.max(4, Math.round(state.money + income() * 6));
+    if (state.money < Math.min(a.cost, b.cost) && income() * 180 < Math.min(a.cost, b.cost)) {
+      a.cost = Math.max(4, Math.round(state.money + income() * 90));
     }
     offer = [a, b];
     renderOffer();
@@ -374,12 +432,12 @@
   function giftShirt(name, hue, n) {
     return {
       id: "dad-shirt-" + n, cat: "shirts", name, boost: "flat", rarity: 1,
-      val: 0.38, cost: 0, hue,
+      val: 0.20, cost: 0, hue,
     };
   }
   function boostEffect(b) {
     if (b.kind === "cash") return "Instant +" + fmt(b.cash);
-    if (b.kind === "shirts") return "Adds 2 shirts, about +$1/s";
+    if (b.kind === "shirts") return "Adds 2 shirts, about +" + fmt(0.40) + "/s";
     if (b.kind === "discount") return "Items cost " + Math.round(b.discount * 100) + "% less this stage";
     if (b.kind === "customers") return "More customers ×" + b.customers;
     if (b.kind === "flat") return "+" + fmt(b.flat).slice(1) + "/s this stage";
@@ -431,6 +489,7 @@
       state.stageBoost = next;
     }
     state.pendingBoost = false;
+    if (state.tut === 0) state.tut = 1;
     boostOffer = [];
     closeChoice(true);
     renderStore();
@@ -443,11 +502,130 @@
   function applyOffline() {
     const elapsed = Math.max(0, (Date.now() - (state.last || Date.now())) / 1000);
     tickCatCd(elapsed);
-    if (elapsed < 8) return;
-    const gain = income() * Math.min(elapsed, 8 * 3600) * offlineRate();
+    if (elapsed < 20) return;
+    const capped = Math.min(elapsed, 4 * 3600);
+    const gain = income() * capped * offlineRate();
     if (gain < 0.05) return;
-    state.money += gain; state.runEarn += gain; state.lifeEarn += gain;
-    toast(t("offline") + " " + fmt(gain));
+    state.pendingOffline = (state.pendingOffline || 0) + gain;
+    state.pendingOfflineSec = Math.max(state.pendingOfflineSec || 0, elapsed);
+  }
+  function showWelcome() {
+    const gain = state.pendingOffline || 0;
+    if (gain < 0.05) return;
+    const away = state.pendingOfflineSec || 0;
+    const mins = Math.max(1, Math.round(Math.min(away, 4 * 3600) / 60));
+    const capNote = away > 4 * 3600 ? " Offline earnings stop after 4 hours." : "";
+    els.welcomeBody.textContent = "The store earned " + fmt(gain) + " over about " + mins + " min." + capNote;
+    els.welcomeModal.hidden = false;
+  }
+  function collectOffline() {
+    const gain = state.pendingOffline || 0;
+    if (gain >= 0.05) {
+      state.money += gain; state.runEarn += gain; state.lifeEarn += gain;
+    }
+    state.pendingOffline = 0;
+    state.pendingOfflineSec = 0;
+    els.welcomeModal.hidden = true;
+    save();
+    ui();
+    if (state.pendingBoost) startStageChoice();
+    else if (!offer.length) rollOffer();
+  }
+  function renderUpgrades() {
+    const mode = settings.buyMode || "1";
+    [...els.buyModes.children].forEach((btn) => btn.classList.toggle("on", btn.dataset.mode === mode));
+    els.upgradeList.innerHTML = "";
+    UPGRADES.forEach((up) => {
+      const pack = upgradeBundle(up, mode);
+      const row = document.createElement("div");
+      row.className = "upgrade-row";
+      row.innerHTML = `<div>
+          <div class="nm">${up.name} · ${upLevel(up.id)}</div>
+          <div class="desc">${up.desc}</div>
+          <div class="next">Next ${fmt(pack.next)} · ${pack.n} for ${fmt(pack.cost)}</div>
+        </div>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "upgrade-buy";
+      btn.textContent = "Buy " + (mode === "max" ? "Max" : "×" + pack.n);
+      btn.disabled = state.money < pack.cost;
+      btn.addEventListener("click", () => buyUpgrade(up));
+      row.appendChild(btn);
+      els.upgradeList.appendChild(row);
+    });
+  }
+  function buyUpgrade(up) {
+    unlockAudio();
+    const pack = upgradeBundle(up, settings.buyMode || "1");
+    if (state.money < pack.cost || pack.n < 1) { toast(t("needCash")); sfx("deny"); return; }
+    state.money -= pack.cost;
+    state.ups[up.id] = upLevel(up.id) + pack.n;
+    sfx("buy");
+    floatNum("+" + up.name);
+    save();
+    ui();
+    renderUpgrades();
+  }
+  function showTut() {
+    if (!els.tut) return;
+    const blocked = choiceOpen
+      || (els.upgradeModal && !els.upgradeModal.hidden)
+      || (els.settingsModal && !els.settingsModal.hidden)
+      || (els.welcomeModal && !els.welcomeModal.hidden)
+      || (els.cele && !els.cele.hidden)
+      || (els.albumModal && !els.albumModal.hidden)
+      || (els.postModal && !els.postModal.hidden);
+    if (blocked || state.tut >= TUTS.length) { els.tut.hidden = true; return; }
+    els.tut.hidden = false;
+    els.tutText.textContent = TUTS[state.tut];
+    els.tutNext.textContent = state.tut === TUTS.length - 1 ? "Got it" : "Next";
+  }
+  function advanceTut() {
+    if (state.tut >= TUTS.length) return;
+    state.tut += 1;
+    save();
+    showTut();
+  }
+  function encodeSave() {
+    return "LIUUJOO1." + btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  }
+  function decodeSave(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return null;
+    let json = text;
+    if (text.indexOf("LIUUJOO1.") === 0) {
+      json = decodeURIComponent(escape(atob(text.slice(9))));
+    }
+    const s = JSON.parse(json);
+    if (!s || s.v !== 1) return null;
+    return s;
+  }
+  function exportSave() {
+    save();
+    const packed = encodeSave();
+    els.saveStr.value = packed;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(packed).catch(() => {});
+    toast(t("exported"));
+  }
+  function importSave() {
+    try {
+      const parsed = decodeSave(els.saveStr.value);
+      if (!parsed) throw new Error("bad");
+      localStorage.setItem(SAVE, JSON.stringify(parsed));
+      state = load() || fresh();
+      offer = [];
+      visit = null;
+      toast(t("imported"));
+      els.settingsModal.hidden = true;
+      renderStore();
+      if (state.pendingBoost) startStageChoice();
+      else rollOffer();
+      ui();
+      showTut();
+    } catch {
+      toast(t("badSave"));
+      sfx("deny");
+    }
   }
 
   function buy(it) {
@@ -456,6 +634,7 @@
     if (state.money < it.cost) { toast(t("needCash")); sfx("deny"); return; }
     state.money -= it.cost;
     state.owned.push(it);
+    if (state.tut < 2) state.tut = 2;
     startDrop(it);
     sfx("buy");
     floatNum("+" + CATS[it.cat].name);
@@ -472,13 +651,15 @@
     if (!canSell()) return;
     unlockAudio();
     const gained = 1 + Math.floor(state.stage * 0.5) + Math.floor(Math.sqrt(Math.max(0, state.runEarn) / 25));
+    if (state.tut < 4) state.tut = 4;
     state.stars += gained;
     state.prestigeCount += 1;
     const loop = state.stage === 12;
     state.stage = Math.min(12, state.stage + 1);
     state.owned = [];
     state.runEarn = 0;
-    state.money = stage().grant + state.stars * 6;
+    state.money = stage().grant + state.stars * 10;
+    state.ups = { lights: 0, hangers: 0, clerk: 0 };
     sfx("prestige");
     burst(0.5, 0.4, 42, 40);
     showCele(loop, gained);
@@ -500,7 +681,8 @@
 
   function tapSale() {
     unlockAudio();
-    const gain = Math.max(0.15, income() * 0.8);
+    const gain = Math.max(0.12, income() * (0.35 + upLevel("clerk") * 0.06));
+    if (state.tut === 2) state.tut = 3;
     state.money += gain; state.runEarn += gain; state.lifeEarn += gain;
     sfx("coin");
     floatNum("+" + fmt(gain));
@@ -535,6 +717,8 @@
       if (state.pendingBoost) renderBoost();
       else renderOffer();
     }
+    if (els.upgradeModal && !els.upgradeModal.hidden) renderUpgrades();
+    showTut();
   }
 
   function renderOffer() {
@@ -632,6 +816,23 @@
     glow.addColorStop(1, "rgba(180, 110, 80, 0.08)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, els.room.width, els.room.height);
+    ctx.save();
+    ctx.globalAlpha = 0.07;
+    ctx.strokeStyle = pal.trim;
+    ctx.lineWidth = 1.2 * dpr();
+    const step = 46 * dpr();
+    for (let y = -step; y < els.room.height + step; y += step) {
+      for (let x = -step; x < els.room.width + step; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, y + step * 0.5);
+        ctx.lineTo(x + step * 0.5, y);
+        ctx.lineTo(x + step, y + step * 0.5);
+        ctx.lineTo(x + step * 0.5, y + step);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
     ctx.setTransform(cam.z * dpr(), 0, 0, cam.z * dpr(), -cam.x * cam.z * dpr(), -cam.y * cam.z * dpr());
     ctx.drawImage(world, 0, 0, WORLD_W, WORLD_H);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1282,31 +1483,7 @@
     const W = world.width, H = world.height;
     const pal = PAL[state.stage] || PAL[1];
     const st = state.stage;
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, pal.sky0); g.addColorStop(1, pal.sky1);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const glow = ctx.createRadialGradient(W * 0.5, H * 0.42, Math.min(W, H) * 0.12, W * 0.5, H * 0.5, Math.max(W, H) * 0.62);
-    glow.addColorStop(0, "rgba(255, 236, 214, 0.28)");
-    glow.addColorStop(1, "rgba(180, 110, 80, 0.08)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-    ctx.save();
-    ctx.globalAlpha = 0.07;
-    ctx.strokeStyle = pal.trim;
-    ctx.lineWidth = 1.2 * dpr();
-    const step = 46 * dpr();
-    for (let y = -step; y < H + step; y += step) {
-      for (let x = -step; x < W + step; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, y + step * 0.5);
-        ctx.lineTo(x + step * 0.5, y);
-        ctx.lineTo(x + step, y + step * 0.5);
-        ctx.lineTo(x + step * 0.5, y + step);
-        ctx.closePath();
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
+    ctx.clearRect(0, 0, W, H);
 
     const tiles = 8;
     const pad = 56 * dpr();
@@ -1690,7 +1867,9 @@
     unlockAudio();
     sfx("click");
     els.settingsModal.hidden = false;
+    if (els.saveStr) els.saveStr.value = encodeSave();
     ui();
+    showTut();
   }
   async function sha256Hex(text) {
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -2269,12 +2448,26 @@
     els.choiceModal.addEventListener("click", (e) => { if (e.target === els.choiceModal) closeChoice(false); });
     els.choiceBadge.addEventListener("click", () => { if (state.pendingBoost) startStageChoice(); else openChoice(); });
     els.albumBtn.addEventListener("click", openAlbum);
+    els.upgradeBtn.addEventListener("click", () => { sfx("click"); els.upgradeModal.hidden = false; renderUpgrades(); showTut(); });
+    els.upgradeClose.addEventListener("click", () => { sfx("click"); els.upgradeModal.hidden = true; showTut(); });
+    els.upgradeModal.addEventListener("click", (e) => { if (e.target === els.upgradeModal) { els.upgradeModal.hidden = true; showTut(); } });
+    els.buyModes.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mode]");
+      if (!btn) return;
+      settings.buyMode = btn.dataset.mode;
+      saveSettings();
+      renderUpgrades();
+    });
+    els.welcomeOk.addEventListener("click", () => { sfx("coin"); collectOffline(); });
+    els.tutNext.addEventListener("click", () => { sfx("click"); advanceTut(); });
+    els.exportBtn.addEventListener("click", () => { sfx("click"); exportSave(); });
+    els.importBtn.addEventListener("click", () => { sfx("click"); importSave(); });
     els.albumClose.addEventListener("click", () => { sfx("click"); els.albumModal.hidden = true; });
     els.albumModal.addEventListener("click", (e) => { if (e.target === els.albumModal) els.albumModal.hidden = true; });
     els.postOk.addEventListener("click", () => { sfx("click"); els.postModal.hidden = true; });
     bindPan();
-    els.settingsClose.addEventListener("click", () => { sfx("click"); els.settingsModal.hidden = true; });
-    els.settingsModal.addEventListener("click", (e) => { if (e.target === els.settingsModal) els.settingsModal.hidden = true; });
+    els.settingsClose.addEventListener("click", () => { sfx("click"); els.settingsModal.hidden = true; showTut(); });
+    els.settingsModal.addEventListener("click", (e) => { if (e.target === els.settingsModal) { els.settingsModal.hidden = true; showTut(); } });
     const onSlide = () => {
       settings.music = +els.musicVol.value;
       settings.sfx = +els.sfxVol.value;
@@ -2292,7 +2485,15 @@
     window.addEventListener("resize", resizeFx);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) save();
-      else { lastTs = performance.now(); applyOffline(); ui(); }
+      else {
+        lastTs = performance.now();
+        applyOffline();
+        if ((state.pendingOffline || 0) >= 0.05) {
+          closeChoice(false);
+          showWelcome();
+        }
+        ui();
+      }
     });
     window.addEventListener("pagehide", save);
   }
@@ -2306,7 +2507,8 @@
     els.boot.hidden = true;
     els.app.hidden = false;
     resetCam();
-    if (state.pendingBoost) startStageChoice();
+    if ((state.pendingOffline || 0) >= 0.05) showWelcome();
+    else if (state.pendingBoost) startStageChoice();
     else rollOffer();
     ui();
     resizeFx();

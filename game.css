@@ -90,13 +90,13 @@ body {
 .hud-stat strong { font-size: 13px; font-weight: 800; white-space: nowrap; }
 .hud-stat.money strong { color: #b86a2a; }
 .hud-stat.stars strong { color: #b8862a; }
-.icon-btn, .close-btn, .sell-btn, .tap-sell, .card, .settings-gear, .choice-badge, .choice-close, .album-btn {
+.icon-btn, .close-btn, .sell-btn, .tap-sell, .card, .settings-gear, .choice-badge, .choice-close, .album-btn, .upgrade-btn, .mode-btn, .tut-next {
   border: 0; cursor: pointer; font: inherit; color: inherit; touch-action: manipulation;
 }
-.icon-btn, .tap-sell, .choice-badge, .album-btn, .sell-btn, .close-btn, .choice-close, .settings-gear, .brand, .card {
+.icon-btn, .tap-sell, .choice-badge, .album-btn, .upgrade-btn, .sell-btn, .close-btn, .choice-close, .settings-gear, .brand, .card, .mode-btn, .tut-next {
   transition: transform .12s cubic-bezier(.2, 1.4, .3, 1), box-shadow .12s ease;
 }
-.icon-btn:active, .tap-sell:active, .choice-badge:active, .album-btn:active, .sell-btn:active, .close-btn:active, .choice-close:active, .settings-gear:active, .brand:active, .card:active {
+.icon-btn:active, .tap-sell:active, .choice-badge:active, .album-btn:active, .upgrade-btn:active, .sell-btn:active, .close-btn:active, .choice-close:active, .settings-gear:active, .brand:active, .card:active, .mode-btn:active, .tut-next:active {
   transform: scale(.94);
 }
 .icon-btn {
@@ -138,12 +138,13 @@ body {
 }
 .tap-sell { display: flex; align-items: center; gap: 8px; }
 .tap-sell svg, .album-btn svg { width: 18px; height: 18px; }
-.album-btn, .viral-badge {
+.album-btn, .viral-badge, .upgrade-btn {
   position: absolute; z-index: 9;
   background: #fff8f2f2; box-shadow: var(--shadow); font-weight: 800;
   border-radius: 999px; padding: 7px 12px;
 }
 .album-btn { left: 12px; top: calc(118px + var(--safe-t)); display: flex; align-items: center; gap: 6px; }
+.upgrade-btn { left: 12px; top: calc(158px + var(--safe-t)); }
 .viral-badge { right: 12px; top: calc(118px + var(--safe-t)); color: #a14d68; }
 .album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .album-cell {
@@ -210,7 +211,7 @@ body {
 .choice-modal.leaving { animation: dimout .2s ease both; }
 @keyframes dimin { from { background: rgba(60, 35, 45, 0); } }
 @keyframes dimout { to { background: rgba(60, 35, 45, 0); } }
-.modal[hidden], #choiceModal[hidden], #celeModal[hidden], #settingsModal[hidden], .toast[hidden], #app[hidden], .choice-badge[hidden], .float-sell[hidden] { display: none !important; }
+.modal[hidden], #choiceModal[hidden], #celeModal[hidden], #settingsModal[hidden], #welcomeModal[hidden], #upgradeModal[hidden], .toast[hidden], #app[hidden], .choice-badge[hidden], .float-sell[hidden], .tut[hidden] { display: none !important; }
 .sheet {
   width: min(420px, 100%); background: #fff8f2; border-radius: 24px;
   padding: 16px; box-shadow: var(--shadow);
@@ -257,6 +258,49 @@ body {
   padding: 10px 14px; border-radius: 14px; z-index: 30;
 }
 
+.save-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.save-row { display: grid; gap: 6px; margin: 10px 0; font-weight: 700; }
+.save-row textarea {
+  width: 100%; min-height: 72px; resize: vertical; border: 0; border-radius: 12px;
+  padding: 8px 10px; font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #fff; box-shadow: inset 0 0 0 2px #f0ddd0; color: inherit;
+}
+.save-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.save-actions .close-btn { margin-top: 0; }
+.buy-modes { display: flex; gap: 8px; margin: 0 0 10px; }
+.mode-btn {
+  flex: 1; min-height: 40px; border-radius: 12px; background: #fff;
+  box-shadow: inset 0 0 0 2px #f0ddd0; font-weight: 800;
+}
+.mode-btn.on { background: linear-gradient(180deg, #f7c0cc, #e2b15a); box-shadow: none; }
+.upgrade-list { display: grid; gap: 8px; }
+.upgrade-row {
+  display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
+  background: #fffdf9; border-radius: 16px; padding: 10px 12px;
+  box-shadow: inset 0 0 0 2px #f0ddd0;
+}
+.upgrade-row .nm { font-weight: 800; }
+.upgrade-row .desc, .upgrade-row .next { font-size: 12px; color: var(--muted); }
+.upgrade-row .cost { font-weight: 800; color: #b86a2a; font-size: 13px; }
+.upgrade-buy {
+  min-width: 92px; min-height: 44px; border: 0; border-radius: 12px;
+  background: linear-gradient(180deg, #f7c0cc, #e2b15a); font: inherit; font-weight: 800;
+  cursor: pointer; color: inherit;
+}
+.upgrade-buy[disabled] { opacity: .5; cursor: default; }
+.tut {
+  position: absolute; left: 12px; right: 12px; bottom: calc(72px + var(--safe-b));
+  z-index: 18; background: #fff8f2f4; border-radius: 18px; padding: 12px 14px;
+  box-shadow: var(--shadow); display: grid; gap: 8px;
+}
+.tut p { margin: 0; font-size: 14px; line-height: 1.35; }
+.tut-next {
+  justify-self: end; min-height: 36px; padding: 6px 14px; border-radius: 999px;
+  background: linear-gradient(180deg, #f7c0cc, #e2b15a); font-weight: 800;
+}
+#welcomeModal, #upgradeModal { z-index: 24; }
+#welcomeBody { margin: 0 0 8px; line-height: 1.4; }
+
 @media (max-width: 520px) {
   .hud {
     flex-direction: column;
@@ -273,6 +317,7 @@ body {
   .fill-row { top: calc(108px + var(--safe-t)); left: 12px; right: 12px; }
   .fill-meta span:last-child { display: none; }
   .album-btn { top: calc(146px + var(--safe-t)); }
+  .upgrade-btn { top: calc(186px + var(--safe-t)); }
 }
 
 @media (min-width: 860px) {
@@ -284,5 +329,5 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .float-num, .cele-burst, .flash, .choice-modal.popping, .choice-modal.leaving, .choice-modal.popping .choice-sheet, .choice-modal.leaving .choice-sheet { animation: none; }
-  .icon-btn, .tap-sell, .choice-badge, .album-btn, .sell-btn, .close-btn, .choice-close, .settings-gear, .brand, .card { transition: none; }
+  .icon-btn, .tap-sell, .choice-badge, .album-btn, .upgrade-btn, .sell-btn, .close-btn, .choice-close, .settings-gear, .brand, .card, .mode-btn, .tut-next { transition: none; }
 }

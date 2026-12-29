@@ -63,6 +63,7 @@ export async function start(api, token, hash) {
         s.owned = [];
         s.money += api.stage().grant;
         s.stageBoost = api.defaultBoost();
+        s.ups = { lights: 0, hangers: 0, clerk: 0 };
         api.setOffer([]);
         api.setVisit(null);
         api.loadStageInfluencer();

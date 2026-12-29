@@ -57,7 +57,12 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3" fill="#fff" stroke="#c98498" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="#e2b15a"/><path d="M5.5 16.5l4.2-4.2 2.6 2.4 2.4-2.8 3.8 4.6" fill="none" stroke="#d9899a" stroke-width="1.5" stroke-linejoin="round"/></svg>
       Album
     </button>
+    <button type="button" class="upgrade-btn" id="upgradeBtn">Upgrades</button>
     <div class="viral-badge" id="viralBadge" hidden>Viral ×2</div>
+    <div class="tut" id="tut" hidden>
+      <p id="tutText"></p>
+      <button type="button" class="tut-next" id="tutNext">Next</button>
+    </div>
 
     <div class="fill-row">
       <div class="fill-meta"><span>Fill</span><span id="starsLbl"></span></div>
@@ -86,7 +91,34 @@
       <label class="slider-row"><span>Music volume</span><input id="musicVol" type="range" min="0" max="100" value="55"></label>
       <label class="slider-row"><span>SFX volume</span><input id="sfxVol" type="range" min="0" max="100" value="80"></label>
       <label class="slider-row"><span>Brightness</span><input id="brightVol" type="range" min="70" max="125" value="100"></label>
+      <p class="save-note">Progress autosaves in this browser.</p>
+      <label class="save-row"><span>Save string</span><textarea id="saveStr" rows="3" spellcheck="false"></textarea></label>
+      <div class="save-actions">
+        <button type="button" class="close-btn" id="exportBtn">Export save</button>
+        <button type="button" class="close-btn" id="importBtn">Import save</button>
+      </div>
       <button type="button" class="close-btn" id="settingsClose">Close</button>
+    </div>
+  </div>
+
+  <div class="modal" id="welcomeModal" hidden>
+    <div class="sheet cele" role="dialog" aria-labelledby="welcomeTitle">
+      <h2 id="welcomeTitle">Welcome back</h2>
+      <p id="welcomeBody"></p>
+      <button type="button" class="sell-btn" id="welcomeOk">Collect</button>
+    </div>
+  </div>
+
+  <div class="modal" id="upgradeModal" hidden>
+    <div class="sheet" role="dialog" aria-labelledby="upgradeTitle">
+      <h2 id="upgradeTitle">Store upgrades</h2>
+      <div class="buy-modes" id="buyModes">
+        <button type="button" data-mode="1" class="mode-btn">×1</button>
+        <button type="button" data-mode="10" class="mode-btn">×10</button>
+        <button type="button" data-mode="max" class="mode-btn">Max</button>
+      </div>
+      <div class="upgrade-list" id="upgradeList"></div>
+      <button type="button" class="close-btn" id="upgradeClose">Close</button>
     </div>
   </div>
 
