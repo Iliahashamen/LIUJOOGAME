@@ -1,5 +1,6 @@
 // The playable levels, in unlock order. logic.js reads this list, so the level count is LEVELS.length.
-// To add level 4 or later, append one entry with the next id, name, look, cats, slots, boosts, and pacing.
+// To add level 4: append one entry with the next id, name, look, cats, slots, boosts, and pacing;
+// add room4.js, a CAST/LIGHT visitor in actors.js, the album sheet in ui.js, and the room file in sw.js.
 // Keep the three shipped levels as they are. An old save keeps its stage when a new level is appended,
 // and a save past the last registered level loads on that last level. The run ends after the last entry.
 (function (root, factory) {

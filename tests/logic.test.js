@@ -38,6 +38,21 @@ describe("catalog and config", () => {
       expect(L.STAGES[level.id - 1].name).toBe(level.name);
       expect(L.STAGE_BOOSTS[level.id]).toEqual(level.boosts);
     }
+    const last = L.fresh(0);
+    last.stage = L.MAX_STAGE;
+    expect(L.salePreview(last).ending).toBe(true);
+    expect(L.salePreview({ ...last, stage: L.MAX_STAGE - 1 }).ending).toBe(false);
+  });
+
+  it("keeps a save version and clamps a stage past the registered list", () => {
+    const packed = L.encodeSave(L.fresh(1));
+    expect(packed.startsWith("LIUUJOO2.")).toBe(true);
+    expect(L.decodeSave(packed, 1).v).toBe(L.CONFIG.schema);
+    const kept = L.migrateSave({ v: 2, money: 10, stage: L.MAX_STAGE, owned: [] }, 1);
+    expect(kept.stage).toBe(L.MAX_STAGE);
+    const ahead = L.migrateSave({ v: 2, money: 10, stage: L.MAX_STAGE + 1, owned: [] }, 1);
+    expect(ahead.stage).toBe(L.MAX_STAGE);
+    expect(ahead.v).toBe(L.CONFIG.schema);
   });
 
   it("builds priced marketplace items from the catalog", () => {
@@ -229,8 +244,8 @@ describe("slots, buying, swaps, and selling", () => {
 
   it("ends the boutique with a replay flag and returns to level 1", () => {
     const state = L.fresh(0);
-    state.stage = 3;
-    L.applyStageBoost(state, L.STAGE_BOOSTS[3][0]);
+    state.stage = L.MAX_STAGE;
+    L.applyStageBoost(state, L.STAGE_BOOSTS[L.MAX_STAGE][0]);
     state.owned.push(L.makeItem("bags", 0, 3, 0, 0));
     L.applyPrestige(state);
     expect(state.clearedBoutique).toBe(true);

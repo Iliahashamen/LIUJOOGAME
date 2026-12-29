@@ -658,6 +658,12 @@
     }
     return best;
   }
+  // During filming the visitor stays on the mark. If the cat is on top of them, the cat steps aside.
+  function asideFrom(who, other, room) {
+    const half = drawnHalf(CAT, who.unit), reach = frameReach(CAT, who.unit);
+    if (bodyGap(who.x, half, other.x, other.half || 16) > 0 && onScreen(room, who, reach) && !covered(room, who, half, CAT.tall)) return null;
+    return pickSpot(room, half, CAT.tall, [other], (p) => Math.abs(p.x - who.x) * 0.25 + Math.abs(p.y - who.y) * 0.1, () => 0, null, reach);
+  }
 
   function film(v) {
     const spot = v.room.film;
@@ -684,11 +690,15 @@
     if (!v.still) walkTo(v, v.room.door, true);
   }
 
-  const album = () => [1, 2, 3].map((id) => ({ id, handle: CAST[id].handle, sheet: CAST[id].id }));
+  const album = () => {
+    const list = root.LIUULevels && root.LIUULevels.LEVELS;
+    const ids = list && list.length ? list.map((level) => level.id) : Object.keys(CAST).map(Number).sort((a, b) => a - b);
+    return ids.filter((id) => CAST[id]).map((id) => ({ id, handle: CAST[id].handle, sheet: CAST[id].id }));
+  };
 
   const core = {
     CELL, CAT, CAST, LIGHT, ACTS, SHADE, frameAt, sampleAct, actMs, deadAct, planWalk, walkAt, fitEnd, route, beatLen, pixelScale,
-    fitScale, flip, relight, shadow, readRoom, pickSpot, cost, makeActor, startAct, startWalk, advance, catTurn, covered, catHome, makeVisit, stepVisit, stepClear, film, post, leave, tappable, frameReach, onScreen, shareFloor,
+    fitScale, flip, relight, shadow, readRoom, pickSpot, cost, makeActor, startAct, startWalk, advance, catTurn, covered, catHome, makeVisit, stepVisit, stepClear, film, post, leave, tappable, frameReach, onScreen, shareFloor, asideFrom,
   };
   if (typeof document === "undefined") return { core, CAST: album() };
 
@@ -1309,6 +1319,16 @@
             if (path) startWalk(cat, path);
           }
           if (ground(visit.a, pair.guest) > 6) walkTo(visit, pair.guest, true);
+        }
+      }
+    }
+    if (visit.phase === "film" && cat && cat.mode === "idle" && !visit.a.walk) {
+      const to = asideFrom(cat, { x: visit.a.x, half: visit.half }, room);
+      if (to) {
+        if (visit.still || ground(cat, to) <= 6) { Object.assign(cat, to); rest(cat); }
+        else {
+          const path = route({ x: cat.x, y: cat.y }, to, blocksFor(room, drawnHalf(CAT, cat.unit) * 0.6), room.lane);
+          if (path) startWalk(cat, path);
         }
       }
     }

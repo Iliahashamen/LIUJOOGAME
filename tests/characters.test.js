@@ -255,6 +255,21 @@ describe("a visit", () => {
     expect(core.covered(room, cat, 14 * cat.unit, CAT.tall)).toBe(false);
     expect(core.covered(room, visit.a, visit.half, CAST[1].tall)).toBe(false);
   });
+  it("steps the cat off a filming visitor without leaving the screen", () => {
+    const room = core.readRoom({
+      k: 1, w: 744, W: 744, H: 372,
+      lane: { x0: 70, x1: 674, y0: 316, y1: 370 },
+      home: { x: 420, y: 338 }, door: { x: -30, y: 356 }, store: {},
+    }, []);
+    const cat = core.makeActor(CAT, { x: 420, y: 338 });
+    cat.unit = CAT.tall / CAT.art;
+    const guest = { x: 472, y: 348, half: 12 * (CAST[1].tall / CAST[1].art) };
+    const to = core.asideFrom(cat, guest, room);
+    expect(to).toBeTruthy();
+    Object.assign(cat, to);
+    expect(Math.abs(cat.x - guest.x) - (14 * cat.unit + guest.half)).toBeGreaterThan(0);
+    expect(core.onScreen(room, cat, core.frameReach(CAT, cat.unit))).toBe(true);
+  });
   it("keeps the cat on screen when a visitor takes the open side", () => {
     const room = core.readRoom({
       k: 1, w: 322, W: 322, H: 420,
