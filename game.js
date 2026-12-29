@@ -63,13 +63,13 @@
 
   const PAL = [
     null,
-    { sky0: "#f4d2c4", sky1: "#e7b49c", wall: "#e8c2b0", wall2: "#d4a894", floor: "#c9a07c", floor2: "#b88c68", trim: "#a06e58" },
-    { sky0: "#d4efff", sky1: "#f0d0b4", wall: "#f0d2b8", wall2: "#ddb898", floor: "#d2b08a", floor2: "#c09a74", trim: "#b07a52" },
-    { sky0: "#ffe8d8", sky1: "#f0cbb4", wall: "#f6d8c8", wall2: "#e6c0ac", floor: "#e0c09a", floor2: "#cba882", trim: "#c48a68" },
-    { sky0: "#f8e4ee", sky1: "#f0d0c4", wall: "#f7e0ea", wall2: "#e8c8d6", floor: "#ead0b4", floor2: "#d4b494", trim: "#c89888" },
-    { sky0: "#e8f4ff", sky1: "#f6e4d4", wall: "#f4ebe4", wall2: "#e4d4c8", floor: "#efe0cc", floor2: "#dcc8b0", trim: "#c8b090" },
-    { sky0: "#fff4e8", sky1: "#f0dcc4", wall: "#f8ead8", wall2: "#e8d0b4", floor: "#ead4b0", floor2: "#d4bc94", trim: "#c4a060" },
-    { sky0: "#fff8ee", sky1: "#f4e0c4", wall: "#fff4ea", wall2: "#f0dcc0", floor: "#f0e0c0", floor2: "#e0c898", trim: "#d4b060" },
+    { sky0: "#f8dccb", sky1: "#efc2a8", wall: "#f3d0be", wall2: "#e4b8a4", floor: "#e2b888", floor2: "#d2a474", trim: "#c48468", wood: "#d7a06e", rug: "#e8a0ae" },
+    { sky0: "#d7f0ff", sky1: "#f3d4b6", wall: "#f6dcc4", wall2: "#e6c4a6", floor: "#e0bc90", floor2: "#d0a878", trim: "#c48a58", wood: "#d29a62", rug: "#f0c070" },
+    { sky0: "#ffe9d6", sky1: "#f3d0b8", wall: "#f8e0d0", wall2: "#ebc8b4", floor: "#e8c8a0", floor2: "#d6b288", trim: "#c89070", wood: "#d4a070", rug: "#f0b8c4" },
+    { sky0: "#fbe6f0", sky1: "#f4d4c8", wall: "#f8e4ee", wall2: "#ebcddc", floor: "#f0d4b8", floor2: "#debc9c", trim: "#d09888", wood: "#d8a888", rug: "#e8b0d0" },
+    { sky0: "#eaf5ff", sky1: "#f7e6d6", wall: "#f7efe8", wall2: "#e8d8cc", floor: "#f2e4d0", floor2: "#e0ccb4", trim: "#c8b090", wood: "#d8c0a0", rug: "#c8e0f0" },
+    { sky0: "#fff4e6", sky1: "#f3e0c4", wall: "#fbeedd", wall2: "#edd8b8", floor: "#f0dcb4", floor2: "#dec498", trim: "#d0b060", wood: "#e0c080", rug: "#f0d080" },
+    { sky0: "#fff8ee", sky1: "#f6e4c8", wall: "#fff6ec", wall2: "#f2e0c4", floor: "#f4e6c4", floor2: "#e6d0a0", trim: "#d8b868", wood: "#ead090", rug: "#f4d890" },
   ];
 
   const NAMES = {
@@ -356,11 +356,14 @@
       btn.className = "card";
       btn.disabled = state.money < it.cost;
       const next = incomeOf(state.owned.concat([it]), state.stage, state.stars);
-      btn.innerHTML = `<span class="cat">${CATS[it.cat][state.lang]}</span>
-        <span class="nm">${it[state.lang]}</span>
-        <span class="boost">${boostText(it)}</span>
-        <span class="cost">${fmt(it.cost)}</span>
-        <span class="delta">${t("delta")}: ${fmt(next)}${t("perSec")}</span>`;
+      btn.innerHTML = `<span class="art">${clothSvg(it)}</span>
+        <span class="meta">
+          <span class="cat">${CATS[it.cat][state.lang]}</span>
+          <span class="nm">${it[state.lang]}</span>
+          <span class="boost">${boostText(it)}</span>
+          <span class="cost">${fmt(it.cost)}</span>
+          <span class="delta">${t("delta")}: ${fmt(next)}${t("perSec")}</span>
+        </span>`;
       btn.addEventListener("click", () => buy(it));
       els.cards.appendChild(btn);
     });
@@ -401,31 +404,103 @@
     poly(ctx, [a, b, c, d0], top);
   }
 
+  function clothSvg(it) {
+    const c = `hsl(${it.hue} 58% 64%)`;
+    const d = `hsl(${it.hue} 42% 42%)`;
+    const hi = `hsl(${it.hue} 70% 82%)`;
+    if (it.cat === "socks") return `<svg viewBox="0 0 64 64"><path d="M18 10h12v24l14 8v12H16V40l8-6V10z" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M18 10h12v8H18z" fill="${hi}"/><path d="M34 12h10v22l12 8v10H36V40l6-5V12z" fill="${c}" stroke="${d}" stroke-width="2"/></svg>`;
+    if (it.cat === "shirts" || it.cat === "jackets" || it.cat === "coats") return `<svg viewBox="0 0 64 64"><path d="M16 20l16-10 16 10 8 8-8 5v21H16V33l-8-5z" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M32 10l-6 10h12z" fill="${hi}"/><path d="M24 34h16" stroke="${d}" stroke-width="2"/></svg>`;
+    if (it.cat === "jeans") return `<svg viewBox="0 0 64 64"><path d="M18 12h28l2 40H36l-4-22-4 22H16z" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M18 12h28v8H18z" fill="${hi}"/><circle cx="40" cy="24" r="2" fill="${d}"/></svg>`;
+    if (it.cat === "underwear") return `<svg viewBox="0 0 64 64"><path d="M14 22h36l-4 10H18z" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M18 32h12v16H20zm16 0h12v16H34z" fill="${c}" stroke="${d}" stroke-width="2"/></svg>`;
+    if (it.cat === "dresses") return `<svg viewBox="0 0 64 64"><path d="M24 12h16l4 12 12 28H8l12-28z" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M24 12h16v8H24z" fill="${hi}"/></svg>`;
+    if (it.cat === "bags") return `<svg viewBox="0 0 64 64"><rect x="14" y="24" width="36" height="26" rx="6" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M24 24c0-10 16-10 16 0" fill="none" stroke="${d}" stroke-width="3"/></svg>`;
+    if (it.cat === "shoes") return `<svg viewBox="0 0 64 64"><path d="M10 34h28l16 10v10H10z" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M12 28h18v8H12z" fill="${hi}"/></svg>`;
+    if (it.cat === "earrings") return `<svg viewBox="0 0 64 64"><circle cx="22" cy="36" r="10" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="42" cy="36" r="10" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="22" cy="18" r="3" fill="${d}"/><circle cx="42" cy="18" r="3" fill="${d}"/></svg>`;
+    if (it.cat === "jewelry" || it.cat === "luxury") return `<svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="14" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="32" cy="16" r="4" fill="${hi}" stroke="${d}" stroke-width="2"/><path d="M32 20v4" stroke="${d}" stroke-width="2"/></svg>`;
+    return `<svg viewBox="0 0 64 64"><rect x="16" y="16" width="32" height="32" rx="8" fill="${c}" stroke="${d}" stroke-width="2"/></svg>`;
+  }
+
   function drawCloth(ctx, x, y, it, s) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(s, s);
-    const c = `hsl(${it.hue} 52% 62%)`;
-    const d = `hsl(${it.hue} 42% 42%)`;
+    const c = `hsl(${it.hue} 58% 64%)`;
+    const d = `hsl(${it.hue} 40% 40%)`;
+    const hi = `hsl(${it.hue} 70% 82%)`;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = d;
     ctx.fillStyle = c;
+    const fillStroke = () => { ctx.fill(); ctx.stroke(); };
     if (it.cat === "socks") {
-      ctx.fillRect(-4, -14, 6, 12); ctx.fillRect(-4, -4, 12, 5);
+      ctx.beginPath();
+      ctx.moveTo(-10, -14); ctx.lineTo(-3, -14); ctx.lineTo(-3, -3); ctx.quadraticCurveTo(-3, 2, 2, 4);
+      ctx.lineTo(8, 4); ctx.quadraticCurveTo(11, 4, 11, 7); ctx.lineTo(11, 10); ctx.lineTo(-10, 10); ctx.closePath();
+      fillStroke();
+      ctx.fillStyle = hi; ctx.fillRect(-10, -14, 7, 3.4);
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(0, -12); ctx.lineTo(6, -12); ctx.lineTo(6, -2); ctx.quadraticCurveTo(6, 2, 10, 4);
+      ctx.lineTo(15, 4); ctx.quadraticCurveTo(17, 4, 17, 7); ctx.lineTo(17, 9); ctx.lineTo(0, 9); ctx.closePath();
+      fillStroke();
     } else if (it.cat === "jeans") {
-      ctx.fillRect(-6, -14, 12, 6); ctx.fillRect(-6, -8, 5, 14); ctx.fillRect(1, -8, 5, 14);
+      ctx.beginPath(); ctx.moveTo(-8, -13); ctx.lineTo(8, -13); ctx.lineTo(9, 12); ctx.lineTo(2, 12); ctx.lineTo(0, -2); ctx.lineTo(-2, 12); ctx.lineTo(-9, 12); ctx.closePath(); fillStroke();
+      ctx.fillStyle = hi; ctx.fillRect(-8, -13, 16, 3.5);
     } else if (it.cat === "dresses") {
-      ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(4, -14); ctx.lineTo(9, 8); ctx.lineTo(-9, 8); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-5, -13); ctx.lineTo(5, -13); ctx.lineTo(7, -6); ctx.lineTo(12, 12); ctx.lineTo(-12, 12); ctx.lineTo(-7, -6); ctx.closePath(); fillStroke();
+      ctx.fillStyle = hi; ctx.fillRect(-5, -13, 10, 3);
     } else if (it.cat === "bags") {
-      ctx.fillRect(-7, -6, 14, 12); ctx.strokeStyle = d; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(0, -6, 5, Math.PI, 0); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-9, -4, 18, 14, 3) : ctx.rect(-9, -4, 18, 14); fillStroke();
+      ctx.beginPath(); ctx.arc(0, -4, 6, Math.PI, 0); ctx.stroke();
     } else if (it.cat === "shoes") {
-      ctx.fillRect(-8, -2, 12, 6); ctx.fillRect(2, 0, 8, 4);
-    } else if (it.cat === "earrings" || it.cat === "jewelry" || it.cat === "luxury") {
-      ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = d; ctx.beginPath(); ctx.arc(0, -8, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-11, 1); ctx.lineTo(4, 1); ctx.lineTo(12, 6); ctx.lineTo(12, 10); ctx.lineTo(-11, 10); ctx.closePath(); fillStroke();
+      ctx.fillStyle = hi; ctx.fillRect(-10, -4, 10, 6); ctx.strokeRect(-10, -4, 10, 6);
+    } else if (it.cat === "earrings") {
+      ctx.beginPath(); ctx.arc(-6, 3, 5, 0, Math.PI * 2); fillStroke();
+      ctx.beginPath(); ctx.arc(6, 3, 5, 0, Math.PI * 2); fillStroke();
+      ctx.fillStyle = d; ctx.beginPath(); ctx.arc(-6, -6, 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(6, -6, 1.6, 0, Math.PI * 2); ctx.fill();
+    } else if (it.cat === "jewelry" || it.cat === "luxury") {
+      ctx.beginPath(); ctx.arc(0, 3, 7, 0, Math.PI * 2); fillStroke();
+      ctx.fillStyle = hi; ctx.beginPath(); ctx.arc(0, -8, 2.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (it.cat === "underwear") {
+      ctx.beginPath(); ctx.moveTo(-10, -6); ctx.lineTo(10, -6); ctx.lineTo(8, 0); ctx.lineTo(-8, 0); ctx.closePath(); fillStroke();
+      ctx.beginPath(); ctx.rect(-8, 0, 6, 9); fillStroke();
+      ctx.beginPath(); ctx.rect(2, 0, 6, 9); fillStroke();
     } else {
-      ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(0, -14); ctx.lineTo(8, -8); ctx.lineTo(6, 8); ctx.lineTo(-6, 8); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-11, -6); ctx.lineTo(-5, -13); ctx.lineTo(5, -13); ctx.lineTo(11, -6); ctx.lineTo(8, -3); ctx.lineTo(8, 11); ctx.lineTo(-8, 11); ctx.lineTo(-8, -3); ctx.closePath(); fillStroke();
+      ctx.fillStyle = hi; ctx.beginPath(); ctx.moveTo(-4, -13); ctx.lineTo(0, -8); ctx.lineTo(4, -13); ctx.fill();
     }
     ctx.restore();
+  }
+
+  function shadow(ctx, x, y, rx, ry) {
+    ctx.fillStyle = "rgba(90,50,40,.16)";
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawPlant(ctx, x, y, s) {
+    ctx.fillStyle = "#c98468";
+    ctx.beginPath(); ctx.moveTo(x - 6 * s, y); ctx.lineTo(x + 6 * s, y); ctx.lineTo(x + 4 * s, y + 8 * s); ctx.lineTo(x - 4 * s, y + 8 * s); ctx.fill();
+    ctx.fillStyle = "#7dbe78";
+    ctx.beginPath(); ctx.ellipse(x, y - 6 * s, 8 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#9ad48a";
+    ctx.beginPath(); ctx.ellipse(x - 5 * s, y - 4 * s, 5 * s, 4 * s, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 5 * s, y - 5 * s, 5 * s, 4 * s, 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawCustomer(ctx, x, y, hue, s) {
+    shadow(ctx, x, y + 2 * s, 8 * s, 3.2 * s);
+    ctx.fillStyle = `hsl(${hue} 48% 62%)`;
+    ctx.beginPath(); ctx.ellipse(x, y - 11 * s, 7 * s, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f6d7c6";
+    ctx.beginPath(); ctx.arc(x, y - 24 * s, 6.2 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `hsl(${hue} 35% 32%)`;
+    ctx.beginPath(); ctx.arc(x, y - 27 * s, 6.2 * s, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#4a3340";
+    ctx.beginPath(); ctx.arc(x - 2 * s, y - 24 * s, 0.8 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 2 * s, y - 24 * s, 0.8 * s, 0, Math.PI * 2); ctx.fill();
   }
 
   function drawRoom() {
@@ -433,28 +508,47 @@
     const ctx = els.room.getContext("2d");
     const W = els.room.width, H = els.room.height;
     const pal = PAL[state.stage] || PAL[1];
+    const st = state.stage;
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, pal.sky0); g.addColorStop(1, pal.sky1);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
     const tiles = 7;
-    const tw = Math.max(16, Math.min(W / 15.2, H / 13.2));
+    const tw = Math.max(16, Math.min(W / 14.4, H / 12.4));
     const th = tw * 0.5;
-    const wallH = tw * 2.15;
-    const roomH = tiles * th * 2 + wallH;
+    const wallH = tw * 2.35;
+    const thick = tw * 0.28;
+    const roomH = tiles * th * 2 + wallH + thick;
     const ox = W * 0.5;
-    const oy = Math.max(wallH + 8 * dpr(), (H - roomH) * 0.38 + wallH);
+    const oy = Math.max(wallH + 10 * dpr(), (H - roomH) * 0.34 + wallH);
 
     const fl = iso(ox, oy, tw, th, 0, 0, 0);
     const fr = iso(ox, oy, tw, th, tiles, 0, 0);
     const br = iso(ox, oy, tw, th, tiles, tiles, 0);
     const bl = iso(ox, oy, tw, th, 0, tiles, 0);
+
+    shadow(ctx, ox, br[1] + thick * 1.6, tiles * tw * 0.72, tiles * th * 0.28);
+
+    poly(ctx, [bl, br, [br[0], br[1] + thick], [bl[0], bl[1] + thick]], pal.wood);
+    poly(ctx, [fr, br, [br[0], br[1] + thick], [fr[0], fr[1] + thick]], "#c48a58");
+    poly(ctx, [fl, bl, [bl[0], bl[1] + thick], [fl[0], fl[1] + thick]], "#d8a070");
+
     poly(ctx, [
       iso(ox, oy, tw, th, 0, 0, wallH), iso(ox, oy, tw, th, tiles, 0, wallH), fr, fl,
     ], pal.wall);
     poly(ctx, [
       iso(ox, oy, tw, th, 0, 0, wallH), iso(ox, oy, tw, th, 0, tiles, wallH), bl, fl,
     ], pal.wall2);
+
+    ctx.strokeStyle = "rgba(255,255,255,.28)";
+    ctx.lineWidth = 2 * dpr();
+    ctx.beginPath();
+    ctx.moveTo(iso(ox, oy, tw, th, 0, 0, wallH)[0], iso(ox, oy, tw, th, 0, 0, wallH)[1]);
+    ctx.lineTo(iso(ox, oy, tw, th, tiles, 0, wallH)[0], iso(ox, oy, tw, th, tiles, 0, wallH)[1]);
+    ctx.stroke();
+
+    poly(ctx, [iso(ox, oy, tw, th, 0, 0, tw * 0.22), iso(ox, oy, tw, th, tiles, 0, tw * 0.22), fr, fl], pal.trim);
+    poly(ctx, [iso(ox, oy, tw, th, 0, 0, tw * 0.22), iso(ox, oy, tw, th, 0, tiles, tw * 0.22), bl, fl], "#b88870");
 
     for (let y = 0; y < tiles; y++) {
       for (let x = 0; x < tiles; x++) {
@@ -466,53 +560,119 @@
       }
     }
 
-    const win = iso(ox, oy, tw, th, 2.1, 0.05, wallH * 0.72);
-    ctx.fillStyle = state.stage === 1 ? "#c9dce8" : "#bfe6f7";
-    ctx.fillRect(win[0] - tw * 0.7, win[1] - th * 1.4, tw * 1.5, th * 2.2);
-    ctx.strokeStyle = pal.trim; ctx.lineWidth = 3 * dpr();
-    ctx.strokeRect(win[0] - tw * 0.7, win[1] - th * 1.4, tw * 1.5, th * 2.2);
+    const rugA = iso(ox, oy, tw, th, 1.6, 2.1, 0.4);
+    const rugB = iso(ox, oy, tw, th, 5.2, 2.1, 0.4);
+    const rugC = iso(ox, oy, tw, th, 5.2, 5.1, 0.4);
+    const rugD = iso(ox, oy, tw, th, 1.6, 5.1, 0.4);
+    poly(ctx, [rugA, rugB, rugC, rugD], pal.rug);
 
-    if (state.stage === 1) {
-      box(ctx, ox, oy, tw, th, 0.6, 3.6, 2.1, 1.5, tw * 0.45, "#c98996", "#b57482", "#a86876");
-      box(ctx, ox, oy, tw, th, 4.6, 4.8, 1.1, 1.0, tw * 0.4, "#d8b48a", "#c49a70", "#b88a60");
-    } else {
-      box(ctx, ox, oy, tw, th, 0.5, 4.6, 1.8, 1.2, tw * 0.55, "#f0d2a8", "#d8b488", "#c8a070");
-    }
-    box(ctx, ox, oy, tw, th, 4.8, 0.6, 0.35, 2.4, tw * (1.1 + state.stage * 0.08), "#d8b48a", "#c09668", "#b08458");
-    box(ctx, ox, oy, tw, th, 4.7, 4.5, 1.6, 1.1, tw * 0.5, pal.trim, "#b88868", "#a87858");
-    if (state.stage >= 3) box(ctx, ox, oy, tw, th, 0.5, 0.6, 0.7, 0.7, tw * 0.7, "#8dca90", "#6eaa74", "#5e9864");
-    if (state.stage >= 5) box(ctx, ox, oy, tw, th, 2.6, 0.5, 1.6, 0.4, tw * 0.9, "#f4e0b0", "#d8c090", "#c8b080");
-    if (state.stage >= 6) {
-      const lamp = iso(ox, oy, tw, th, 3.4, 3.2, tw * 2.2);
-      ctx.fillStyle = "#ffe7a0";
-      ctx.beginPath(); ctx.arc(lamp[0], lamp[1], tw * 0.28, 0, Math.PI * 2); ctx.fill();
+    const win = iso(ox, oy, tw, th, 1.7, 0.02, wallH * 0.7);
+    ctx.fillStyle = st === 1 ? "#d5e6ef" : "#c8ecfb";
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(win[0] - tw * 0.85, win[1] - th * 1.7, tw * 1.7, th * 2.5, 8 * dpr()) : ctx.rect(win[0] - tw * 0.85, win[1] - th * 1.7, tw * 1.7, th * 2.5);
+    ctx.fill();
+    ctx.strokeStyle = "#fff6ee"; ctx.lineWidth = 4 * dpr(); ctx.stroke();
+    ctx.fillStyle = st >= 4 ? "#f4b8c8" : "#f0c8b0";
+    ctx.fillRect(win[0] - tw * 0.95, win[1] - th * 1.85, tw * 0.28, th * 2.8);
+    ctx.fillRect(win[0] + tw * 0.67, win[1] - th * 1.85, tw * 0.28, th * 2.8);
+
+    if (st === 1) {
+      ctx.strokeStyle = "rgba(140,90,80,.45)"; ctx.lineWidth = 1.6 * dpr();
+      const crack = iso(ox, oy, tw, th, 4.6, 0.02, wallH * 0.78);
+      ctx.beginPath(); ctx.moveTo(crack[0], crack[1]); ctx.lineTo(crack[0] + 8 * dpr(), crack[1] + 16 * dpr()); ctx.lineTo(crack[0] - 4 * dpr(), crack[1] + 28 * dpr()); ctx.stroke();
     }
 
-    const sign = iso(ox, oy, tw, th, 3.3, 0.08, wallH * 0.55);
-    ctx.fillStyle = state.stage >= 6 ? "#2d2430" : "#fff6ee";
-    ctx.fillRect(sign[0] - tw * 1.15, sign[1] - 10 * dpr(), tw * 2.3, 18 * dpr());
-    ctx.fillStyle = state.stage >= 6 ? "#f3d48a" : "#a14d68";
-    ctx.font = `700 ${11 * dpr()}px sans-serif`;
+    const sign = iso(ox, oy, tw, th, 3.55, 0.04, wallH * 0.58);
+    ctx.fillStyle = st >= 6 ? "#2f2432" : "#fff7f0";
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(sign[0] - tw * 1.2, sign[1] - 11 * dpr(), tw * 2.4, 20 * dpr(), 8 * dpr()) : ctx.rect(sign[0] - tw * 1.2, sign[1] - 11 * dpr(), tw * 2.4, 20 * dpr());
+    ctx.fill();
+    ctx.fillStyle = st >= 6 ? "#f3d48a" : "#a14d68";
+    ctx.font = `800 ${11 * dpr()}px sans-serif`;
     ctx.textAlign = "center";
     ctx.fillText("LIUU JOO", sign[0], sign[1] + 3 * dpr());
 
+    if (st === 1) {
+      const bed = iso(ox, oy, tw, th, 1.5, 4.3, 0);
+      shadow(ctx, bed[0], bed[1] + 4 * dpr(), tw * 1.3, th * 0.7);
+      box(ctx, ox, oy, tw, th, 0.45, 3.55, 2.3, 1.7, tw * 0.42, "#e8a8b4", "#d48c9a", "#c67c8c");
+      box(ctx, ox, oy, tw, th, 0.55, 3.65, 0.7, 0.7, tw * 0.58, "#fff4ee", "#f0ddd4", "#e4ccc2");
+      box(ctx, ox, oy, tw, th, 4.7, 5.0, 1.15, 0.95, tw * 0.38, "#e0b888", "#c89868", "#b88858");
+      ctx.strokeStyle = "#a87850"; ctx.lineWidth = 1.4 * dpr();
+      const bx = iso(ox, oy, tw, th, 5.25, 5.4, tw * 0.38);
+      ctx.strokeRect(bx[0] - 8 * dpr(), bx[1] - 6 * dpr(), 16 * dpr(), 10 * dpr());
+      const basket = iso(ox, oy, tw, th, 3.5, 5.3, 0);
+      ctx.fillStyle = "#d8b48a";
+      ctx.beginPath(); ctx.ellipse(basket[0], basket[1] - 4 * dpr(), 11 * dpr(), 6 * dpr(), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#c9a070";
+      ctx.fillRect(basket[0] - 10 * dpr(), basket[1] - 12 * dpr(), 20 * dpr(), 8 * dpr());
+      const bulb = iso(ox, oy, tw, th, 3.2, 2.4, wallH * 0.92);
+      ctx.strokeStyle = "#8a6a50"; ctx.lineWidth = 1.4 * dpr();
+      ctx.beginPath(); ctx.moveTo(bulb[0], iso(ox, oy, tw, th, 3.2, 2.4, wallH)[1]); ctx.lineTo(bulb[0], bulb[1]); ctx.stroke();
+      ctx.fillStyle = "#ffe08a";
+      ctx.beginPath(); ctx.arc(bulb[0], bulb[1] + 4 * dpr(), 5 * dpr(), 0, Math.PI * 2); ctx.fill();
+    } else if (st === 2) {
+      box(ctx, ox, oy, tw, th, 0.4, 4.5, 2.0, 1.3, tw * 0.5, "#f0d0a0", "#d8b078", "#c89c64");
+      poly(ctx, [
+        iso(ox, oy, tw, th, 0.2, 4.3, tw * 1.15), iso(ox, oy, tw, th, 2.6, 4.3, tw * 1.15),
+        iso(ox, oy, tw, th, 2.6, 5.9, tw * 0.85), iso(ox, oy, tw, th, 0.2, 5.9, tw * 0.85),
+      ], "#f0a0a8");
+    } else {
+      box(ctx, ox, oy, tw, th, 0.4, 4.55, 1.9, 1.2, tw * 0.52, st >= 6 ? "#f4e0b0" : "#f0d2a8", "#d8b488", "#c8a070");
+    }
+
+    box(ctx, ox, oy, tw, th, 5.05, 0.45, 0.28, 2.5, tw * (1.15 + st * 0.07), "#e0b888", "#c89868", "#b88858");
+    box(ctx, ox, oy, tw, th, 4.85, 0.45, 0.7, 2.5, tw * 0.12, "#f0d2a8", "#d8b488", "#c8a070");
+    box(ctx, ox, oy, tw, th, 4.7, 4.55, 1.7, 1.15, tw * 0.5, st >= 6 ? "#f6e2b4" : pal.trim, "#c09070", "#b08060");
+
+    if (st >= 2) {
+      const p = iso(ox, oy, tw, th, 0.7, 0.7, 0);
+      drawPlant(ctx, p[0], p[1] - 4 * dpr(), dpr());
+    }
+    if (st >= 3) {
+      box(ctx, ox, oy, tw, th, 2.5, 0.4, 1.7, 0.38, tw * 0.95, "#f3d7b0", "#d8b888", "#c8a878");
+    }
+    if (st >= 4) {
+      const m = iso(ox, oy, tw, th, 3.3, 1.1, 0);
+      shadow(ctx, m[0], m[1], 8 * dpr(), 3 * dpr());
+      ctx.fillStyle = "#f0c8d0";
+      ctx.beginPath(); ctx.ellipse(m[0], m[1] - 16 * dpr(), 7 * dpr(), 14 * dpr(), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f6d7c6";
+      ctx.beginPath(); ctx.arc(m[0], m[1] - 32 * dpr(), 5 * dpr(), 0, Math.PI * 2); ctx.fill();
+    }
+    if (st >= 5) {
+      box(ctx, ox, oy, tw, th, 0.45, 2.3, 0.9, 0.9, tw * 0.7, "#e8f4ff", "#c8dce8", "#b8ccd8");
+    }
+    if (st >= 6) {
+      const lamp = iso(ox, oy, tw, th, 3.4, 3.3, tw * 2.35);
+      ctx.fillStyle = "rgba(255, 220, 130, .35)";
+      ctx.beginPath(); ctx.arc(lamp[0], lamp[1], tw * 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffe7a0";
+      ctx.beginPath(); ctx.arc(lamp[0], lamp[1], tw * 0.26, 0, Math.PI * 2); ctx.fill();
+    }
+
     state.owned.forEach((it, i) => {
-      const col = i % 4;
-      const row = Math.floor(i / 4);
-      const p = iso(ox, oy, tw, th, 1.3 + col * 0.85, 1.5 + row * 0.85, tw * 0.35);
-      drawCloth(ctx, p[0], p[1], it, dpr() * 0.95);
+      if (i < 5) {
+        const p = iso(ox, oy, tw, th, 5.15, 0.7 + i * 0.42, tw * (1.05 + st * 0.05));
+        ctx.strokeStyle = "#8a6a50"; ctx.lineWidth = 1.2 * dpr();
+        ctx.beginPath(); ctx.moveTo(p[0], p[1] - 10 * dpr()); ctx.lineTo(p[0], p[1] - 4 * dpr()); ctx.stroke();
+        drawCloth(ctx, p[0], p[1] + 6 * dpr(), it, dpr() * 1.15);
+      } else {
+        const col = (i - 5) % 4;
+        const row = Math.floor((i - 5) / 4);
+        const p = iso(ox, oy, tw, th, 1.5 + col * 0.9, 2.3 + row * 0.85, tw * 0.28);
+        shadow(ctx, p[0], p[1] + 8 * dpr(), 10 * dpr(), 4 * dpr());
+        drawCloth(ctx, p[0], p[1], it, dpr() * 1.28);
+      }
     });
 
-    const nCust = Math.min(4, 1 + Math.floor(state.owned.length / 4) + Math.floor(state.stage / 3));
+    const nCust = Math.min(4, 1 + Math.floor(state.owned.length / 4) + Math.floor(st / 3));
     for (let i = 0; i < nCust; i++) {
       const u = (walkT * 0.15 + i * 0.27) % 1;
-      const x = 1.2 + Math.sin(u * Math.PI * 2) * 1.8 + 2.2;
-      const y = 2.4 + Math.cos(u * Math.PI * 2) * 1.5 + 1.4;
+      const x = 2.4 + Math.sin(u * Math.PI * 2) * 1.5;
+      const y = 3.3 + Math.cos(u * Math.PI * 2) * 1.2;
       const p = iso(ox, oy, tw, th, x, y, 0);
-      ctx.fillStyle = `hsl(${18 + i * 38} 42% 58%)`;
-      ctx.beginPath(); ctx.ellipse(p[0], p[1] - 10 * dpr(), 6 * dpr(), 10 * dpr(), 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#f3d2c0";
-      ctx.beginPath(); ctx.arc(p[0], p[1] - 22 * dpr(), 5 * dpr(), 0, Math.PI * 2); ctx.fill();
+      drawCustomer(ctx, p[0], p[1], 18 + i * 38, dpr());
     }
   }
 
