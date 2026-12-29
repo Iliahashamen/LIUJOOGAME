@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4d7c3">
-  <meta name="description" content="LIUU JOO — חנות בגדים מחדר שבור ועד אימפריה">
+  <meta name="description" content="LIUU JOO — a cozy clothing-store tycoon">
   <title>LIUU JOO</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect fill='%23f4b8c5' rx='16' width='64' height='64'/><text x='32' y='42' text-anchor='middle' font-size='28' font-family='sans-serif' fill='%235a3040'>LJ</text></svg>">
   <style>
-    html,body{margin:0;height:100%;background:#f6e4d4;color:#4a3340;font-family:system-ui,"Segoe UI","Noto Sans Hebrew",Arial,sans-serif}
+    html,body{margin:0;height:100%;background:#f6e4d4;color:#4a3340;font-family:system-ui,"Segoe UI",Arial,sans-serif}
     #boot{min-height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
     #boot[hidden],#app[hidden]{display:none!important}
     #boot b{font-size:28px;letter-spacing:.12em}
@@ -18,60 +18,58 @@
   <link rel="stylesheet" href="./game.css">
 </head>
 <body>
-  <div id="boot"><b>LIUU JOO</b><span>טוען חנות…</span></div>
-  <button type="button" class="settings-gear" id="settingsBtn" aria-label="הגדרות" title="הגדרות">⚙</button>
+  <div id="boot"><b>LIUU JOO</b><span>Opening the store…</span></div>
+  <button type="button" class="settings-gear" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
   <div id="app" hidden>
-    <header class="top">
+    <canvas id="room"></canvas>
+    <canvas id="fx"></canvas>
+    <div class="floats" id="floats"></div>
+
+    <header class="hud">
       <div class="brand-wrap">
         <button type="button" class="brand" id="brandBtn" aria-label="LIUU JOO">LIUU JOO</button>
         <div class="stage-name" id="stageName"></div>
       </div>
       <div class="stats">
-        <div class="stat money"><small id="lblMoney"></small><strong id="moneyVal">$0</strong></div>
-        <div class="stat"><small id="lblIncome"></small><strong id="incomeVal">$0/s</strong></div>
+        <div class="stat money"><small>Cash</small><strong id="moneyVal">$0</strong></div>
+        <div class="stat"><small>Income</small><strong id="incomeVal">$0/s</strong></div>
       </div>
-      <div class="tools">
-        <button type="button" class="icon-btn" id="muteBtn" aria-pressed="false">🔊</button>
-        <button type="button" class="icon-btn" id="langBtn">EN</button>
-      </div>
+      <button type="button" class="icon-btn" id="muteBtn" aria-pressed="false" aria-label="Mute">🔊</button>
     </header>
 
     <div class="fill-row">
-      <div class="fill-meta"><span id="fillLbl"></span><span id="starsLbl"></span></div>
+      <div class="fill-meta"><span>Store fill</span><span id="starsLbl"></span></div>
       <div class="fill-bar" aria-hidden="true"><i id="fillBar"></i></div>
     </div>
 
-    <main class="scene-wrap">
-      <div class="scene" id="scene">
-        <canvas id="room"></canvas>
-        <canvas id="fx"></canvas>
-        <div class="floats" id="floats"></div>
-      </div>
-      <button type="button" class="tap-sell" id="tapSell"></button>
-    </main>
+    <button type="button" class="tap-sell" id="tapSell">Manual sale</button>
+    <button type="button" class="choice-badge" id="choiceBadge" hidden>Pick a boost</button>
+    <button type="button" class="sell-btn float-sell" id="sellBtn" hidden>Sell the store and move up</button>
+  </div>
 
-    <section class="offer" id="offerBox">
-      <h2 id="offerTitle"></h2>
+  <div class="modal choice-modal" id="choiceModal" hidden>
+    <div class="sheet choice-sheet" role="dialog" aria-labelledby="offerTitle">
+      <button type="button" class="choice-close" id="choiceClose" aria-label="Close">×</button>
+      <h2 id="offerTitle">A little help to start</h2>
       <div class="cards" id="cards"></div>
-      <button type="button" class="sell-btn" id="sellBtn" hidden></button>
-    </section>
+    </div>
   </div>
 
   <div class="modal" id="settingsModal" hidden>
     <div class="sheet" role="dialog" aria-labelledby="settingsTitle">
-      <h2 id="settingsTitle">הגדרות</h2>
-      <label class="slider-row"><span id="lblMusic"></span><input id="musicVol" type="range" min="0" max="100" value="55"></label>
-      <label class="slider-row"><span id="lblSfx"></span><input id="sfxVol" type="range" min="0" max="100" value="80"></label>
-      <label class="slider-row"><span id="lblBright"></span><input id="brightVol" type="range" min="70" max="125" value="100"></label>
-      <button type="button" class="close-btn" id="settingsClose"></button>
+      <h2 id="settingsTitle">Settings</h2>
+      <label class="slider-row"><span>Music volume</span><input id="musicVol" type="range" min="0" max="100" value="55"></label>
+      <label class="slider-row"><span>SFX volume</span><input id="sfxVol" type="range" min="0" max="100" value="80"></label>
+      <label class="slider-row"><span>Brightness</span><input id="brightVol" type="range" min="70" max="125" value="100"></label>
+      <button type="button" class="close-btn" id="settingsClose">Close</button>
     </div>
   </div>
 
   <div class="modal" id="adminModal" hidden>
     <div class="sheet" role="dialog" aria-labelledby="adminTitle">
-      <h2 id="adminTitle">Admin</h2>
+      <h2 id="adminTitle">Testing tools</h2>
       <div class="admin-grid" id="adminGrid"></div>
-      <button type="button" class="close-btn" id="adminClose"></button>
+      <button type="button" class="close-btn" id="adminClose">Close</button>
     </div>
   </div>
 
@@ -80,7 +78,7 @@
       <div class="cele-burst" aria-hidden="true"></div>
       <h2 id="celeTitle"></h2>
       <p id="celeBody"></p>
-      <button type="button" class="sell-btn" id="celeOk"></button>
+      <button type="button" class="sell-btn" id="celeOk">Continue</button>
     </div>
   </div>
 

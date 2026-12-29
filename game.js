@@ -1,64 +1,62 @@
 (() => {
   const SAVE = "liuuj-oo-save-v1";
   const SETTINGS = "liuuj-oo-settings-v1";
+  const ADMIN_STORE = "liuuj-oo-admin-v1";
+  const ADMIN_HASH = "397c527b61e10df5ab2ae88bcc3df758bbe3fe94d07341f39c73d0185eda5a77";
   const TICK_MS = 100;
 
-  const I18N = {
-    he: {
-      money: "כסף", income: "הכנסה", fill: "מילוי החנות", stars: "כוכבים",
-      offer: "בחרו פריט אחד לחנות", tap: "מכירה ידנית",
-      sell: "מכרו את החנות ועברו לשלב הבא", sold: "החנות נמכרה!",
-      soldBody: "קיבלתם כוכבי יוקרה. המיקום הבא מחכה.",
-      prestigeLoop: "אימפריה חדשה", prestigeLoopBody: "החנות נמכרה שוב. הבונוס נשאר, והיוקרה עולה.",
-      continue: "המשך", mute: "השתקה", unmute: "צליל", admin: "כלי בדיקה", close: "סגור",
-      add100: "+$100", add1k: "+$1,000", add10k: "+$10,000",
-      spd1: "מהירות ×1", spd3: "מהירות ×3", spd10: "מהירות ×10",
-      jump: "קפיצה לשלב", reset: "איפוס שמירה", fillNow: "מלא שלב",
-      offline: "הכנסה בזמן שלא הייתם", needCash: "אין מספיק כסף", lang: "EN",
-      perSec: "/שנ׳", delta: "אחרי קנייה", owned: "פריטים",
-      settings: "הגדרות", music: "עוצמת מוזיקה", sfx: "עוצמת אפקטים", bright: "בהירות",
-      gear: "הגדרות",
-    },
-    en: {
-      money: "Cash", income: "Income", fill: "Store fill", stars: "Stars",
-      offer: "Pick one item for the store", tap: "Manual sale",
-      sell: "Sell the store and move up", sold: "Store sold!",
-      soldBody: "You earned prestige stars. The next location is ready.",
-      prestigeLoop: "New empire", prestigeLoopBody: "The store sold again. Your bonus stays and luxury grows.",
-      continue: "Continue", mute: "Mute", unmute: "Sound", admin: "Testing tools", close: "Close",
-      add100: "+$100", add1k: "+$1,000", add10k: "+$10,000",
-      spd1: "Speed ×1", spd3: "Speed ×3", spd10: "Speed ×10",
-      jump: "Jump stage", reset: "Reset save", fillNow: "Fill stage",
-      offline: "Earnings while you were away", needCash: "Not enough cash", lang: "עב",
-      perSec: "/s", delta: "After buy", owned: "Items",
-      settings: "Settings", music: "Music volume", sfx: "SFX volume", bright: "Brightness",
-      gear: "Settings",
-    },
+  const TXT = {
+    sold: "Store sold!",
+    soldBody: "You earned prestige stars. The next location is ready.",
+    prestigeLoop: "New empire",
+    prestigeLoopBody: "The store sold again. Your bonus stays and luxury grows.",
+    mute: "Mute", unmute: "Sound", admin: "Testing tools",
+    add100: "+$100", add1k: "+$1,000", add10k: "+$10,000",
+    spd1: "Speed ×1", spd3: "Speed ×3", spd10: "Speed ×10",
+    jump: "Jump stage", reset: "Reset save", fillNow: "Fill stage", adminOff: "Turn admin off",
+    offline: "Earnings while you were away", needCash: "Not enough cash",
+    owned: "Items", pick: "Pick an item", boost: "Pick a boost",
+    startHelp: "A little help to start", pickItem: "Pick one item for the store",
   };
 
   const CATS = {
-    socks: { he: "גרביים", en: "Socks", value: 0.08, hue: 18 },
-    shirts: { he: "חולצות", en: "Shirts", value: 0.12, hue: 200 },
-    jeans: { he: "ג׳ינס", en: "Jeans", value: 0.18, hue: 220 },
-    underwear: { he: "הלבשה תחתונה", en: "Underwear", value: 0.14, hue: 330 },
-    earrings: { he: "עגילים", en: "Earrings", value: 0.16, hue: 48 },
-    jewelry: { he: "תכשיטים", en: "Jewelry", value: 0.24, hue: 42 },
-    jackets: { he: "ז׳קטים", en: "Jackets", value: 0.22, hue: 12 },
-    dresses: { he: "שמלות", en: "Dresses", value: 0.26, hue: 310 },
-    bags: { he: "תיקים", en: "Bags", value: 0.28, hue: 28 },
-    shoes: { he: "נעליים", en: "Shoes", value: 0.3, hue: 8 },
-    coats: { he: "מעילים", en: "Coats", value: 0.32, hue: 250 },
-    luxury: { he: "יוקרה", en: "Luxury", value: 0.42, hue: 46 },
+    socks: { name: "Socks", value: 0.08, hue: 18 },
+    shirts: { name: "Shirts", value: 0.12, hue: 200 },
+    jeans: { name: "Jeans", value: 0.18, hue: 220 },
+    underwear: { name: "Underwear", value: 0.14, hue: 330 },
+    earrings: { name: "Earrings", value: 0.16, hue: 48 },
+    jewelry: { name: "Jewelry", value: 0.24, hue: 42 },
+    jackets: { name: "Jackets", value: 0.22, hue: 12 },
+    dresses: { name: "Dresses", value: 0.26, hue: 310 },
+    bags: { name: "Bags", value: 0.28, hue: 28 },
+    shoes: { name: "Shoes", value: 0.3, hue: 8 },
+    coats: { name: "Coats", value: 0.32, hue: 250 },
+    luxury: { name: "Luxury", value: 0.42, hue: 46 },
+  };
+
+  const SPOTS = {
+    socks: { x: 3.15, y: 5.75, cap: 6, kind: "basket" },
+    shirts: { x: 4.35, y: 1.35, cap: 6, kind: "closet" },
+    jeans: { x: 0.7, y: 2.15, cap: 5, kind: "shelf" },
+    underwear: { x: 3.7, y: 5.7, cap: 5, kind: "drawer" },
+    earrings: { x: 2.15, y: 0.7, cap: 4, kind: "display" },
+    jewelry: { x: 3.15, y: 0.7, cap: 4, kind: "display" },
+    jackets: { x: 6.15, y: 2.35, cap: 5, kind: "hang" },
+    dresses: { x: 1.55, y: 4.35, cap: 4, kind: "hang" },
+    bags: { x: 1.2, y: 0.7, cap: 4, kind: "shelf" },
+    shoes: { x: 6.2, y: 4.7, cap: 5, kind: "cubby" },
+    coats: { x: 6.2, y: 3.45, cap: 4, kind: "hang" },
+    luxury: { x: 3.35, y: 1.55, cap: 4, kind: "case" },
   };
 
   const STAGES = [
-    { id: 1, he: "חדר שינה שבור", en: "Broken bedroom", cats: ["socks", "shirts"], fill: 8, grant: 12, base: 0.22 },
-    { id: 2, he: "דוכן בפינה", en: "Corner stall", cats: ["socks", "shirts", "jeans"], fill: 10, grant: 28, base: 0.4 },
-    { id: 3, he: "חנות שכונתית", en: "Neighborhood shop", cats: ["socks", "shirts", "jeans", "underwear", "earrings"], fill: 12, grant: 70, base: 0.7 },
-    { id: 4, he: "בוטיק רחוב", en: "Street boutique", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets"], fill: 14, grant: 180, base: 1.2 },
-    { id: 5, he: "חנות בקניון", en: "Mall store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags"], fill: 16, grant: 420, base: 2.1 },
-    { id: 6, he: "חנות הדגל", en: "Flagship store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats"], fill: 18, grant: 900, base: 3.4 },
-    { id: 7, he: "אימפריית היוקרה", en: "Luxury empire", cats: Object.keys(CATS), fill: 20, grant: 1800, base: 5.2 },
+    { id: 1, name: "Broken bedroom", cats: ["socks", "shirts"], fill: 8, grant: 12, base: 0.22 },
+    { id: 2, name: "Corner stall", cats: ["socks", "shirts", "jeans"], fill: 10, grant: 28, base: 0.4 },
+    { id: 3, name: "Neighborhood shop", cats: ["socks", "shirts", "jeans", "underwear", "earrings"], fill: 12, grant: 70, base: 0.7 },
+    { id: 4, name: "Street boutique", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets"], fill: 14, grant: 180, base: 1.2 },
+    { id: 5, name: "Mall store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags"], fill: 16, grant: 420, base: 2.1 },
+    { id: 6, name: "Flagship store", cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "jackets", "dresses", "bags", "shoes", "coats"], fill: 18, grant: 900, base: 3.4 },
+    { id: 7, name: "Luxury empire", cats: Object.keys(CATS), fill: 20, grant: 1800, base: 5.2 },
   ];
 
   const PAL = [
@@ -72,35 +70,66 @@
     { sky0: "#fff8ee", sky1: "#f6e4c8", wall: "#fff6ec", wall2: "#f2e0c4", floor: "#f4e6c4", floor2: "#e6d0a0", trim: "#d8b868", wood: "#ead090", rug: "#f4d890" },
   ];
 
+  const STAGE_BOOSTS = {
+    1: [
+      { id: "mom", title: "$100 from Mom", flavor: "A warm envelope for the new shop.", kind: "cash", cash: 100, icon: "💌" },
+      { id: "dad", title: "2 shirts from Dad", flavor: "He folded them himself. Twice.", kind: "shirts", icon: "👕" },
+    ],
+    2: [
+      { id: "loan", title: "Aunt's small loan", flavor: "Pay her back in smiles, mostly.", kind: "cash", cash: 90, icon: "🪙" },
+      { id: "supplier", title: "Supplier discount", flavor: "Boxes arrive a little cheaper.", kind: "discount", discount: 0.16, icon: "📦" },
+    ],
+    3: [
+      { id: "shout", title: "Influencer shout-out", flavor: "One cute post, more footsteps.", kind: "customers", customers: 1.18, icon: "📣" },
+      { id: "window", title: "Window display", flavor: "The street can see the new looks.", kind: "flat", flat: 0.55, icon: "🪟" },
+    ],
+    4: [
+      { id: "grant", title: "Boutique grant", flavor: "A tidy check for nicer hangers.", kind: "cash", cash: 220, icon: "✉️" },
+      { id: "stylist", title: "Stylist retainer", flavor: "Every category sells a bit better.", kind: "incomeMult", incomeMult: 1.14, icon: "✨" },
+    ],
+    5: [
+      { id: "promo", title: "Mall promo budget", flavor: "Balloons today, rent tomorrow.", kind: "cash", cash: 480, icon: "🎈" },
+      { id: "traffic", title: "Foot-traffic deal", flavor: "The mall sends shoppers your way.", kind: "customers", customers: 1.2, icon: "🛍️" },
+    ],
+    6: [
+      { id: "investor", title: "Investor check", flavor: "They liked the window lights.", kind: "cash", cash: 1100, icon: "💼" },
+      { id: "brand", title: "Brand partnership", flavor: "Your prices can stand a little taller.", kind: "price", price: 1.16, icon: "🏷️" },
+    ],
+    7: [
+      { id: "gala", title: "Gala night fund", flavor: "One sparkling evening of sales.", kind: "cash", cash: 2200, icon: "🥂" },
+      { id: "atelier", title: "Couture atelier", flavor: "The whole store earns like luxury.", kind: "incomeMult", incomeMult: 1.18, icon: "👑" },
+    ],
+  };
+
   const NAMES = {
-    socks: [["גרביים מפוספסים", "Striped socks"], ["גרבי צמר", "Wool socks"], ["גרבי ספורט", "Sport socks"], ["גרביים זוהרים", "Glow socks"], ["סט גרביים", "Sock set"], ["גרבי תחרה", "Lace socks"]],
-    shirts: [["חולצת בית", "House tee"], ["חולצת פסים", "Stripe shirt"], ["חולצת כותנה", "Cotton shirt"], ["חולצת לוגו", "Logo tee"], ["חולצת פשתן", "Linen shirt"], ["חולצת ערב", "Evening shirt"]],
-    jeans: [["ג׳ינס ישר", "Straight jeans"], ["ג׳ינס בהיר", "Light jeans"], ["ג׳ינס רחב", "Wide jeans"], ["ג׳ינס כהה", "Dark jeans"], ["ג׳ינס משופשף", "Washed jeans"]],
-    underwear: [["סט כותנה", "Cotton set"], ["סט תחרה", "Lace set"], ["סט יומי", "Daily set"], ["סט משי", "Silk set"]],
-    earrings: [["עגילי חישוק", "Hoop earrings"], ["עגילי פנינה", "Pearl earrings"], ["עגילי כוכב", "Star earrings"], ["עגילי טיפה", "Drop earrings"]],
-    jewelry: [["שרשרת דקה", "Fine chain"], ["צמיד זהב", "Gold bracelet"], ["טבעת עדינה", "Soft ring"], ["סט תכשיטים", "Jewelry set"]],
-    jackets: [["ז׳קט ג׳ינס", "Denim jacket"], ["בלייזר רך", "Soft blazer"], ["ז׳קט עור", "Leather jacket"], ["ז׳קט ערב", "Evening jacket"]],
-    dresses: [["שמלת קיץ", "Summer dress"], ["שמלת ערב", "Evening dress"], ["שמלת פשתן", "Linen dress"], ["שמלת משי", "Silk dress"]],
-    bags: [["תיק בד", "Cloth bag"], ["תיק צד", "Side bag"], ["תיק ערב", "Evening bag"], ["תיק עור", "Leather bag"]],
-    shoes: [["סניקרס", "Sneakers"], ["נעלי בית", "Loafers"], ["עקבים", "Heels"], ["מגפיים", "Boots"]],
-    coats: [["מעיל צמר", "Wool coat"], ["מעיל גשם", "Rain coat"], ["מעיל ערב", "Evening coat"], ["פרווה מלאכותית", "Faux fur"]],
-    luxury: [["סט זהב", "Gold set"], ["שמלת קוטור", "Couture gown"], ["תיק יוקרה", "Luxury bag"], ["שעון LIUU JOO", "LIUU JOO watch"]],
+    socks: ["Striped socks", "Wool socks", "Sport socks", "Glow socks", "Sock set", "Lace socks"],
+    shirts: ["House tee", "Stripe shirt", "Cotton shirt", "Logo tee", "Linen shirt", "Evening shirt"],
+    jeans: ["Straight jeans", "Light jeans", "Wide jeans", "Dark jeans", "Washed jeans"],
+    underwear: ["Cotton set", "Lace set", "Daily set", "Silk set"],
+    earrings: ["Hoop earrings", "Pearl earrings", "Star earrings", "Drop earrings"],
+    jewelry: ["Fine chain", "Gold bracelet", "Soft ring", "Jewelry set"],
+    jackets: ["Denim jacket", "Soft blazer", "Leather jacket", "Evening jacket"],
+    dresses: ["Summer dress", "Evening dress", "Linen dress", "Silk dress"],
+    bags: ["Cloth bag", "Side bag", "Evening bag", "Leather bag"],
+    shoes: ["Sneakers", "Loafers", "Heels", "Boots"],
+    coats: ["Wool coat", "Rain coat", "Evening coat", "Faux fur"],
+    luxury: ["Gold set", "Couture gown", "Luxury bag", "LIUU JOO watch"],
   };
 
   const BOOSTS = ["flat", "cat", "customers", "price", "combo", "offline"];
   const $ = (id) => document.getElementById(id);
   const els = {
     boot: $("boot"), app: $("app"), money: $("moneyVal"), income: $("incomeVal"),
-    stage: $("stageName"), fillLbl: $("fillLbl"), starsLbl: $("starsLbl"), fillBar: $("fillBar"),
-    cards: $("cards"), offerTitle: $("offerTitle"), sellBtn: $("sellBtn"), tapSell: $("tapSell"),
-    scene: $("scene"), room: $("room"), floats: $("floats"), fx: $("fx"),
-    mute: $("muteBtn"), lang: $("langBtn"), settingsBtn: $("settingsBtn"),
-    settingsModal: $("settingsModal"), settingsTitle: $("settingsTitle"), settingsClose: $("settingsClose"),
+    stage: $("stageName"), starsLbl: $("starsLbl"), fillBar: $("fillBar"),
+    cards: $("cards"), sellBtn: $("sellBtn"), tapSell: $("tapSell"), offerTitle: $("offerTitle"),
+    room: $("room"), floats: $("floats"), fx: $("fx"),
+    mute: $("muteBtn"), settingsBtn: $("settingsBtn"),
+    settingsModal: $("settingsModal"), settingsClose: $("settingsClose"),
     musicVol: $("musicVol"), sfxVol: $("sfxVol"), brightVol: $("brightVol"),
-    lblMusic: $("lblMusic"), lblSfx: $("lblSfx"), lblBright: $("lblBright"),
-    adminModal: $("adminModal"), adminGrid: $("adminGrid"), adminTitle: $("adminTitle"), adminClose: $("adminClose"),
+    adminModal: $("adminModal"), adminGrid: $("adminGrid"), adminClose: $("adminClose"),
     cele: $("celeModal"), celeTitle: $("celeTitle"), celeBody: $("celeBody"), celeOk: $("celeOk"),
-    toast: $("toast"), lblMoney: $("lblMoney"), lblIncome: $("lblIncome"), brand: $("brandBtn"),
+    toast: $("toast"), brand: $("brandBtn"),
+    choiceModal: $("choiceModal"), choiceClose: $("choiceClose"), choiceBadge: $("choiceBadge"),
   };
 
   let settings = loadSettings();
@@ -111,10 +140,22 @@
   let particles = [];
   let fxOn = false;
   let brandTaps = 0, brandTimer = 0;
+  let adminOn = false;
   let audioCtx = null, masterGain = null, musicGain = null, sfxGain = null;
   let musicTimer = 0, musicStep = 0, musicStarted = false;
+  const WORLD_W = 1600, WORLD_H = 1200;
+  let world = null;
+  let cam = { x: 0, y: 0, z: 1 };
+  let drag = null;
+  let pinch = null;
+  let worldDirty = true;
+  let choiceOpen = false;
+  let drop = null;
+  let lastSpot = {};
+  let choiceSeq = 0;
+  let boostOffer = [];
 
-  function t(key) { return I18N[state.lang][key]; }
+  function t(key) { return TXT[key]; }
   function stage() { return STAGES[state.stage - 1]; }
   function fmt(n) {
     const a = Math.abs(n);
@@ -139,8 +180,9 @@
 
   function fresh() {
     return {
-      v: 1, lang: "he", muted: false, money: 12, stage: 1, stars: 0,
+      v: 1, muted: false, money: 12, stage: 1, stars: 0,
       owned: [], runEarn: 0, lifeEarn: 0, last: Date.now(), speed: 1, prestigeCount: 0,
+      pendingBoost: true, stageBoost: defaultBoost(),
     };
   }
   function load() {
@@ -149,7 +191,10 @@
       if (!raw) return null;
       const s = JSON.parse(raw);
       if (!s || s.v !== 1) return null;
-      return Object.assign(fresh(), s);
+      const out = Object.assign(fresh(), s);
+      if (s.pendingBoost == null) out.pendingBoost = !(s.owned && s.owned.length);
+      if (!out.stageBoost) out.stageBoost = defaultBoost();
+      return out;
     } catch { return null; }
   }
   function save() {
@@ -157,6 +202,7 @@
     try { localStorage.setItem(SAVE, JSON.stringify(state)); } catch {}
   }
 
+  function defaultBoost() { return { incomeMult: 1, discount: 0, customers: 1, price: 1, flat: 0 }; }
   function prestigeMult() { return 1 + state.stars * 0.12; }
   function offlineRate() {
     let extra = 0;
@@ -188,11 +234,17 @@
     if ((catCount.dresses || 0) && (catCount.shoes || 0)) sets *= 1.07;
     return (flat + catBonus) * price * customers * sets * (1 + stars * 0.12);
   }
-  function income() { return incomeOf(state.owned, state.stage, state.stars); }
+  function incomeNow(owned) {
+    const b = state.stageBoost || defaultBoost();
+    return (incomeOf(owned, state.stage, state.stars) + (b.flat || 0)) * (b.incomeMult || 1) * (b.customers || 1) * (b.price || 1);
+  }
+  function income() { return incomeNow(state.owned); }
 
   function itemCost(cat, ownedN, stg) {
     const base = 6 + CATS[cat].value * 40 + stg * 3;
-    return Math.round(base * Math.pow(1.16, ownedN) * (1 + (stg - 1) * 0.35));
+    const raw = Math.round(base * Math.pow(1.16, ownedN) * (1 + (stg - 1) * 0.35));
+    const disc = (state.stageBoost && state.stageBoost.discount) || 0;
+    return Math.max(3, Math.round(raw * (1 - disc)));
   }
   function boostVal(type, stg, rarity) {
     const r = 1 + rarity * 0.12;
@@ -204,23 +256,21 @@
     return +(0.04 + rarity * 0.02).toFixed(2);
   }
   function boostText(it) {
-    const he = state.lang === "he";
-    const cat = CATS[it.cat][state.lang];
-    if (it.boost === "flat") return "+" + fmt(it.val).slice(1) + (he ? " לשנייה" : "/s");
-    if (it.boost === "cat") return (he ? "מכפיל " : "") + cat + " ×" + it.val;
-    if (it.boost === "customers") return (he ? "יותר לקוחות ×" : "More customers ×") + it.val;
-    if (it.boost === "price") return (he ? "מחירים גבוהים ×" : "Higher prices ×") + it.val;
-    if (it.boost === "combo") return he ? "בונוס סט: 3 מאותה קטגוריה" : "Set bonus: 3 of this category";
-    return he ? "הכנסה לא מקוונת +" + Math.round(it.val * 100) + "%" : "Offline earnings +" + Math.round(it.val * 100) + "%";
+    const cat = CATS[it.cat].name;
+    if (it.boost === "flat") return "+" + fmt(it.val).slice(1) + "/s";
+    if (it.boost === "cat") return cat + " ×" + it.val;
+    if (it.boost === "customers") return "More customers ×" + it.val;
+    if (it.boost === "price") return "Higher prices ×" + it.val;
+    if (it.boost === "combo") return "Set bonus: 3 of this category";
+    return "Offline earnings +" + Math.round(it.val * 100) + "%";
   }
   function makeItem(cat, idx, stg, ownedN) {
     const names = NAMES[cat];
-    const nm = names[idx % names.length];
     const boost = BOOSTS[(idx + stg + cat.length) % BOOSTS.length];
     const rarity = idx % 3;
     return {
       id: cat + "-" + stg + "-" + idx + "-" + ownedN,
-      cat, he: nm[0], en: nm[1], boost, rarity,
+      cat, name: names[idx % names.length], boost, rarity,
       val: boostVal(boost, stg, rarity),
       cost: itemCost(cat, ownedN, stg),
       hue: CATS[cat].hue + idx * 17,
@@ -243,6 +293,75 @@
     }
     offer = [a, b];
     renderOffer();
+    openChoice();
+  }
+
+  function giftShirt(name, hue, n) {
+    return {
+      id: "dad-shirt-" + n, cat: "shirts", name, boost: "flat", rarity: 1,
+      val: 0.38, cost: 0, hue,
+    };
+  }
+  function boostEffect(b) {
+    if (b.kind === "cash") return "Instant +" + fmt(b.cash);
+    if (b.kind === "shirts") return "Adds 2 shirts, about +$1/s";
+    if (b.kind === "discount") return "Items cost " + Math.round(b.discount * 100) + "% less this stage";
+    if (b.kind === "customers") return "More customers ×" + b.customers;
+    if (b.kind === "flat") return "+" + fmt(b.flat).slice(1) + "/s this stage";
+    if (b.kind === "incomeMult") return "Income ×" + b.incomeMult + " this stage";
+    if (b.kind === "price") return "Higher prices ×" + b.price;
+    return "";
+  }
+  function startStageChoice() {
+    offer = [];
+    boostOffer = (STAGE_BOOSTS[state.stage] || STAGE_BOOSTS[1]).slice();
+    state.pendingBoost = true;
+    renderBoost();
+    openChoice();
+  }
+  function renderBoost() {
+    els.offerTitle.textContent = t("startHelp");
+    els.cards.innerHTML = "";
+    boostOffer.forEach((b) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "card boost";
+      btn.innerHTML = `<span class="art">${b.icon}</span>
+        <span class="meta">
+          <span class="nm">${b.title}</span>
+          <span class="flavor">${b.flavor}</span>
+          <span class="boost">${boostEffect(b)}</span>
+        </span>`;
+      btn.addEventListener("click", () => pickBoost(b));
+      els.cards.appendChild(btn);
+    });
+  }
+  function pickBoost(b) {
+    unlockAudio();
+    sfx("click");
+    if (b.kind === "cash") {
+      state.money += b.cash; state.runEarn += b.cash; state.lifeEarn += b.cash;
+    } else if (b.kind === "shirts") {
+      state.owned.push(giftShirt("Dad's striped shirt", 200, 1));
+      state.owned.push(giftShirt("Dad's cozy shirt", 18, 2));
+      startDrop(state.owned[state.owned.length - 1]);
+    } else {
+      const next = defaultBoost();
+      if (b.discount) next.discount = b.discount;
+      if (b.customers) next.customers = b.customers;
+      if (b.flat) next.flat = b.flat;
+      if (b.incomeMult) next.incomeMult = b.incomeMult;
+      if (b.price) next.price = b.price;
+      state.stageBoost = next;
+    }
+    state.pendingBoost = false;
+    boostOffer = [];
+    closeChoice(true);
+    renderStore();
+    if (b.kind === "shirts") sparkleSpot(state.owned[state.owned.length - 1]);
+    save();
+    ui();
+    setTimeout(() => rollOffer(), 280);
   }
 
   function applyOffline() {
@@ -260,13 +379,15 @@
     if (state.money < it.cost) { toast(t("needCash")); sfx("deny"); return; }
     state.money -= it.cost;
     state.owned.push(it);
+    startDrop(it);
     sfx("buy");
-    burst(0.5, 0.55, it.hue);
-    floatNum("+" + CATS[it.cat][state.lang]);
+    floatNum("+" + CATS[it.cat].name);
+    closeChoice(true);
     renderStore();
-    rollOffer();
+    sparkleSpot(it);
     save();
     ui();
+    setTimeout(() => rollOffer(), 280);
   }
 
   function canSell() { return state.owned.length >= stage().fill; }
@@ -284,7 +405,10 @@
     sfx("prestige");
     burst(0.5, 0.4, 42, 40);
     showCele(loop, gained);
-    rollOffer();
+    closeChoice(false);
+    state.pendingBoost = true;
+    state.stageBoost = defaultBoost();
+    offer = [];
     renderStore();
     save();
     ui();
@@ -293,7 +417,6 @@
     els.cele.hidden = false;
     els.celeTitle.textContent = loop ? t("prestigeLoop") : t("sold");
     els.celeBody.textContent = (loop ? t("prestigeLoopBody") : t("soldBody")) + " +" + gained + " ★";
-    els.celeOk.textContent = t("continue");
   }
 
   function tapSale() {
@@ -317,37 +440,26 @@
   }
 
   function ui() {
-    document.documentElement.lang = state.lang;
-    document.documentElement.dir = state.lang === "he" ? "rtl" : "ltr";
-    els.lblMoney.textContent = t("money");
-    els.lblIncome.textContent = t("income");
     els.money.textContent = fmt(state.money);
-    els.income.textContent = fmt(income()) + t("perSec");
-    els.stage.textContent = stage()[state.lang] + " · " + t("owned") + " " + state.owned.length + "/" + stage().fill;
-    els.fillLbl.textContent = t("fill");
-    els.starsLbl.textContent = t("stars") + " " + state.stars + " · ×" + prestigeMult().toFixed(2);
+    els.income.textContent = fmt(income()) + "/s";
+    els.stage.textContent = stage().name + " · " + state.owned.length + "/" + stage().fill;
+    els.starsLbl.textContent = "Stars " + state.stars + " · ×" + prestigeMult().toFixed(2);
     els.fillBar.style.width = Math.min(100, (state.owned.length / stage().fill) * 100) + "%";
-    els.offerTitle.textContent = t("offer");
-    els.tapSell.textContent = t("tap");
     els.sellBtn.hidden = !canSell();
-    els.sellBtn.textContent = t("sell");
     els.mute.textContent = state.muted ? "🔇" : "🔊";
     els.mute.setAttribute("aria-pressed", state.muted ? "true" : "false");
     els.mute.setAttribute("aria-label", state.muted ? t("unmute") : t("mute"));
-    els.lang.textContent = t("lang");
-    els.settingsBtn.setAttribute("aria-label", t("gear"));
-    els.settingsBtn.title = t("gear");
-    els.settingsTitle.textContent = t("settings");
-    els.lblMusic.textContent = t("music");
-    els.lblSfx.textContent = t("sfx");
-    els.lblBright.textContent = t("bright");
-    els.settingsClose.textContent = t("close");
-    els.scene.dataset.stage = String(state.stage);
+    els.choiceBadge.hidden = choiceOpen || !(state.pendingBoost || offer.length);
+    els.choiceBadge.textContent = state.pendingBoost ? t("boost") : t("pick");
     applySettingsLive();
-    renderOffer();
+    if (choiceOpen) {
+      if (state.pendingBoost) renderBoost();
+      else renderOffer();
+    }
   }
 
   function renderOffer() {
+    els.offerTitle.textContent = t("pickItem");
     els.cards.innerHTML = "";
     const now = income();
     offer.forEach((it) => {
@@ -355,14 +467,14 @@
       btn.type = "button";
       btn.className = "card";
       btn.disabled = state.money < it.cost;
-      const next = incomeOf(state.owned.concat([it]), state.stage, state.stars);
+      const next = incomeNow(state.owned.concat([it]));
       btn.innerHTML = `<span class="art">${clothSvg(it)}</span>
         <span class="meta">
-          <span class="cat">${CATS[it.cat][state.lang]}</span>
-          <span class="nm">${it[state.lang]}</span>
+          <span class="cat">${CATS[it.cat].name}</span>
+          <span class="nm">${it.name}</span>
           <span class="boost">${boostText(it)}</span>
           <span class="cost">${fmt(it.cost)}</span>
-          <span class="delta">${t("delta")}: ${fmt(next)}${t("perSec")}</span>
+          <span class="delta">After buy: ${fmt(next)}/s</span>
         </span>`;
       btn.addEventListener("click", () => buy(it));
       els.cards.appendChild(btn);
@@ -371,12 +483,48 @@
 
   function dpr() { return Math.min(2, window.devicePixelRatio || 1); }
   function fitCanvas(c) {
-    const r = els.scene.getBoundingClientRect();
-    const w = Math.max(1, Math.floor(r.width * dpr()));
-    const h = Math.max(1, Math.floor(r.height * dpr()));
+    const w = Math.max(1, Math.floor(window.innerWidth * dpr()));
+    const h = Math.max(1, Math.floor(window.innerHeight * dpr()));
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    c.style.width = r.width + "px";
-    c.style.height = r.height + "px";
+    c.style.width = window.innerWidth + "px";
+    c.style.height = window.innerHeight + "px";
+  }
+  function ensureWorld() {
+    if (!world) world = document.createElement("canvas");
+    const w = Math.floor(WORLD_W * dpr());
+    const h = Math.floor(WORLD_H * dpr());
+    if (world.width !== w || world.height !== h) { world.width = w; world.height = h; worldDirty = true; }
+  }
+  function coverZoom() {
+    return Math.max(window.innerWidth / WORLD_W, window.innerHeight / WORLD_H) * 1.04;
+  }
+  function clampCam() {
+    const minZ = coverZoom() * 0.92;
+    const maxZ = coverZoom() * 1.85;
+    cam.z = Math.min(maxZ, Math.max(minZ, cam.z));
+    const vw = window.innerWidth / cam.z;
+    const vh = window.innerHeight / cam.z;
+    cam.x = Math.min(WORLD_W - vw, Math.max(0, cam.x));
+    cam.y = Math.min(WORLD_H - vh, Math.max(0, cam.y));
+    if (WORLD_W * cam.z < window.innerWidth) cam.x = (WORLD_W - window.innerWidth / cam.z) / 2;
+    if (WORLD_H * cam.z < window.innerHeight) cam.y = (WORLD_H - window.innerHeight / cam.z) / 2;
+  }
+  function resetCam() {
+    cam.z = coverZoom();
+    cam.x = (WORLD_W - window.innerWidth / cam.z) / 2;
+    cam.y = (WORLD_H - window.innerHeight / cam.z) / 2;
+    clampCam();
+  }
+  function blitView() {
+    fitCanvas(els.room);
+    ensureWorld();
+    if (worldDirty) { paintWorld(); worldDirty = false; }
+    const ctx = els.room.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, els.room.width, els.room.height);
+    ctx.setTransform(cam.z * dpr(), 0, 0, cam.z * dpr(), -cam.x * cam.z * dpr(), -cam.y * cam.z * dpr());
+    ctx.drawImage(world, 0, 0, WORLD_W, WORLD_H);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   function iso(ox, oy, tw, th, x, y, z) {
@@ -503,24 +651,135 @@
     ctx.beginPath(); ctx.arc(x + 2 * s, y - 24 * s, 0.8 * s, 0, Math.PI * 2); ctx.fill();
   }
 
-  function drawRoom() {
-    fitCanvas(els.room);
-    const ctx = els.room.getContext("2d");
-    const W = els.room.width, H = els.room.height;
+  function startDrop(it) {
+    drop = { cat: it.cat, hue: it.hue, start: performance.now() };
+    sfx("drop");
+  }
+  function sparkleSpot(it) {
+    const p = lastSpot[it.cat];
+    if (!p) { burst(0.5, 0.55, it.hue, 16); return; }
+    burst(p.x / window.innerWidth, p.y / window.innerHeight, it.hue, 18);
+  }
+  function dropLift() {
+    if (!drop) return 0;
+    const t = Math.min(1, (performance.now() - drop.start) / 420);
+    return (1 - t) * (1 - t) * 22 * dpr();
+  }
+  function catOwned(cat) { return state.owned.filter((it) => it.cat === cat); }
+  function drawCount(ctx, x, y, n, extra) {
+    ctx.fillStyle = "#fff8f2";
+    ctx.beginPath(); ctx.arc(x, y, 8 * dpr(), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#6a4050";
+    ctx.font = `800 ${9 * dpr()}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText(extra ? n + "+" : String(n), x, y + 3 * dpr());
+  }
+  function drawSpot(ctx, ox, oy, tw, th, cat) {
+    const spot = SPOTS[cat];
+    const items = catOwned(cat);
+    const shown = Math.min(items.length, spot.cap);
+    const extra = Math.max(0, items.length - spot.cap);
+    const base = iso(ox, oy, tw, th, spot.x, spot.y, 0);
+    const s = Math.max(dpr(), tw / 34);
+    shadow(ctx, base[0], base[1] + 4 * s, 22 * s, 8 * s);
+    if (spot.kind === "basket") {
+      ctx.fillStyle = "#c99668";
+      ctx.beginPath(); ctx.moveTo(base[0] - 18 * s, base[1] - 16 * s); ctx.lineTo(base[0] + 18 * s, base[1] - 16 * s); ctx.lineTo(base[0] + 14 * s, base[1] + 2 * s); ctx.lineTo(base[0] - 14 * s, base[1] + 2 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#e0b888";
+      ctx.beginPath(); ctx.ellipse(base[0], base[1] - 16 * s, 18 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (spot.kind === "closet") {
+      box(ctx, ox, oy, tw, th, spot.x - 0.45, spot.y - 0.15, 1.15, 1.85, tw * 1.35, "#efd0a4", "#d0a070", "#bc8c5c");
+      for (let sh = 0; sh < 3; sh++) {
+        const a = iso(ox, oy, tw, th, spot.x - 0.4, spot.y - 0.05, tw * (0.28 + sh * 0.38));
+        const b = iso(ox, oy, tw, th, spot.x - 0.4, spot.y + 1.55, tw * (0.28 + sh * 0.38));
+        ctx.strokeStyle = "rgba(120,80,50,.45)"; ctx.lineWidth = 1.4 * s;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+    } else if (spot.kind === "drawer") {
+      box(ctx, ox, oy, tw, th, spot.x - 0.5, spot.y - 0.3, 1.3, 0.95, tw * 0.48, "#e4bc8c", "#c89868", "#b88858");
+      ctx.fillStyle = "#f3d7b0";
+      ctx.fillRect(base[0] - 14 * s, base[1] - 14 * s, 26 * s, 10 * s);
+    } else if (spot.kind === "display" || spot.kind === "case") {
+      box(ctx, ox, oy, tw, th, spot.x - 0.35, spot.y - 0.22, 0.85, 0.7, tw * 0.34, spot.kind === "case" ? "#f6e2b4" : "#f4e4d6", "#d8b8a0", "#c8a890");
+    } else if (spot.kind === "hang") {
+      const a = iso(ox, oy, tw, th, spot.x - 0.2, spot.y, tw * 1.2);
+      const b = iso(ox, oy, tw, th, spot.x - 0.2, spot.y + 1.45, tw * 1.2);
+      ctx.strokeStyle = "#8a6a50"; ctx.lineWidth = 2.4 * s;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    } else if (spot.kind === "cubby") {
+      box(ctx, ox, oy, tw, th, spot.x - 0.4, spot.y - 0.2, 1.05, 1.25, tw * 0.82, "#ead4b4", "#c8a880", "#b89870");
+    } else {
+      box(ctx, ox, oy, tw, th, spot.x - 0.4, spot.y - 0.15, 1.05, 1.5, tw * 0.7, "#e8c89c", "#c8a070", "#b89060");
+    }
+    for (let i = 0; i < shown; i++) {
+      const it = items[i];
+      const newest = drop && drop.cat === cat && i === items.length - 1;
+      const lift = newest ? dropLift() : 0;
+      let p;
+      if (spot.kind === "basket") p = [base[0] - 8 * s + (i % 3) * 8 * s, base[1] - 18 * s - Math.floor(i / 3) * 7 * s - lift];
+      else if (spot.kind === "closet") p = iso(ox, oy, tw, th, spot.x - 0.05, spot.y + 0.25 + (i % 2) * 0.55, tw * (0.38 + Math.floor(i / 2) * 0.36));
+      else if (spot.kind === "shelf") p = iso(ox, oy, tw, th, spot.x, spot.y + 0.2 + (i % 3) * 0.32, tw * (0.42 + Math.floor(i / 3) * 0.28));
+      else if (spot.kind === "drawer") p = [base[0] - 8 * s + (i % 3) * 8 * s, base[1] - 12 * s - Math.floor(i / 3) * 6 * s - lift];
+      else if (spot.kind === "hang") p = iso(ox, oy, tw, th, spot.x - 0.12, spot.y + 0.18 + i * 0.26, tw * 0.95);
+      else if (spot.kind === "cubby") p = iso(ox, oy, tw, th, spot.x, spot.y + (i % 3) * 0.3, tw * (0.28 + Math.floor(i / 3) * 0.3));
+      else p = [base[0] - 8 * s + (i % 2) * 12 * s, base[1] - 16 * s - Math.floor(i / 2) * 8 * s - lift];
+      if (spot.kind !== "basket" && spot.kind !== "drawer" && spot.kind !== "display" && spot.kind !== "case") p = [p[0], p[1] - lift];
+      ctx.fillStyle = `hsl(${it.hue} 58% 62%)`;
+      ctx.strokeStyle = `hsl(${it.hue} 40% 38%)`;
+      ctx.lineWidth = 1.3 * s;
+      if (spot.kind === "hang") {
+        ctx.beginPath();
+        ctx.moveTo(p[0] - 8 * s, p[1] + 3 * s); ctx.lineTo(p[0] - 4 * s, p[1]); ctx.lineTo(p[0] + 4 * s, p[1]); ctx.lineTo(p[0] + 8 * s, p[1] + 3 * s);
+        ctx.lineTo(p[0] + 6 * s, p[1] + 18 * s); ctx.lineTo(p[0] - 6 * s, p[1] + 18 * s); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else if (cat === "socks") {
+        ctx.beginPath();
+        ctx.moveTo(p[0] - 3 * s, p[1] - 7 * s); ctx.lineTo(p[0] + 2 * s, p[1] - 7 * s); ctx.lineTo(p[0] + 2 * s, p[1] - 1 * s);
+        ctx.lineTo(p[0] + 7 * s, p[1] + 2 * s); ctx.lineTo(p[0] + 7 * s, p[1] + 5 * s); ctx.lineTo(p[0] - 3 * s, p[1] + 5 * s); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else if (cat === "earrings" || cat === "jewelry" || cat === "luxury") {
+        ctx.beginPath(); ctx.arc(p[0], p[1], 5.4 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (cat === "shirts") {
+        ctx.fillRect(p[0] - 10 * s, p[1] - 5 * s, 20 * s, 10 * s);
+        ctx.strokeRect(p[0] - 10 * s, p[1] - 5 * s, 20 * s, 10 * s);
+        ctx.fillRect(p[0] - 14 * s, p[1] - 3 * s, 4 * s, 5 * s);
+        ctx.fillRect(p[0] + 10 * s, p[1] - 3 * s, 4 * s, 5 * s);
+        ctx.fillStyle = `hsl(${it.hue} 42% 40%)`;
+        ctx.fillRect(p[0] - 10 * s, p[1] - 5 * s, 20 * s, 2.2 * s);
+      } else {
+        ctx.fillRect(p[0] - 11 * s, p[1] - 5 * s, 22 * s, 9 * s);
+        ctx.strokeRect(p[0] - 11 * s, p[1] - 5 * s, 22 * s, 9 * s);
+        ctx.fillStyle = `hsl(${it.hue} 42% 40%)`;
+        ctx.fillRect(p[0] - 11 * s, p[1] - 5 * s, 22 * s, 2.2 * s);
+      }
+    }
+    const tagZ = spot.kind === "closet" || spot.kind === "hang" ? tw * 1.45 : tw * 0.95;
+    const tag = iso(ox, oy, tw, th, spot.x + 0.45, spot.y + 0.15, tagZ);
+    drawCount(ctx, tag[0], tag[1], items.length, extra > 0);
+    lastSpot[cat] = {
+      x: (base[0] / dpr() - cam.x) * cam.z,
+      y: (base[1] / dpr() - cam.y) * cam.z,
+    };
+  }
+
+  function paintWorld() {
+    ensureWorld();
+    const ctx = world.getContext("2d");
+    const W = world.width, H = world.height;
     const pal = PAL[state.stage] || PAL[1];
     const st = state.stage;
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, pal.sky0); g.addColorStop(1, pal.sky1);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-    const tiles = 7;
-    const tw = Math.max(16, Math.min(W / 14.4, H / 12.4));
+    const tiles = 8;
+    const tw = Math.max(28, Math.min(W / 13.2, H / 11.4));
     const th = tw * 0.5;
-    const wallH = tw * 2.35;
-    const thick = tw * 0.28;
+    const wallH = tw * 2.45;
+    const thick = tw * 0.3;
     const roomH = tiles * th * 2 + wallH + thick;
     const ox = W * 0.5;
-    const oy = Math.max(wallH + 10 * dpr(), (H - roomH) * 0.34 + wallH);
+    const oy = Math.max(wallH + 16 * dpr(), (H - roomH) * 0.42 + wallH);
 
     const fl = iso(ox, oy, tw, th, 0, 0, 0);
     const fr = iso(ox, oy, tw, th, tiles, 0, 0);
@@ -601,11 +860,6 @@
       ctx.strokeStyle = "#a87850"; ctx.lineWidth = 1.4 * dpr();
       const bx = iso(ox, oy, tw, th, 5.25, 5.4, tw * 0.38);
       ctx.strokeRect(bx[0] - 8 * dpr(), bx[1] - 6 * dpr(), 16 * dpr(), 10 * dpr());
-      const basket = iso(ox, oy, tw, th, 3.5, 5.3, 0);
-      ctx.fillStyle = "#d8b48a";
-      ctx.beginPath(); ctx.ellipse(basket[0], basket[1] - 4 * dpr(), 11 * dpr(), 6 * dpr(), 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#c9a070";
-      ctx.fillRect(basket[0] - 10 * dpr(), basket[1] - 12 * dpr(), 20 * dpr(), 8 * dpr());
       const bulb = iso(ox, oy, tw, th, 3.2, 2.4, wallH * 0.92);
       ctx.strokeStyle = "#8a6a50"; ctx.lineWidth = 1.4 * dpr();
       ctx.beginPath(); ctx.moveTo(bulb[0], iso(ox, oy, tw, th, 3.2, 2.4, wallH)[1]); ctx.lineTo(bulb[0], bulb[1]); ctx.stroke();
@@ -621,8 +875,6 @@
       box(ctx, ox, oy, tw, th, 0.4, 4.55, 1.9, 1.2, tw * 0.52, st >= 6 ? "#f4e0b0" : "#f0d2a8", "#d8b488", "#c8a070");
     }
 
-    box(ctx, ox, oy, tw, th, 5.05, 0.45, 0.28, 2.5, tw * (1.15 + st * 0.07), "#e0b888", "#c89868", "#b88858");
-    box(ctx, ox, oy, tw, th, 4.85, 0.45, 0.7, 2.5, tw * 0.12, "#f0d2a8", "#d8b488", "#c8a070");
     box(ctx, ox, oy, tw, th, 4.7, 4.55, 1.7, 1.15, tw * 0.5, st >= 6 ? "#f6e2b4" : pal.trim, "#c09070", "#b08060");
 
     if (st >= 2) {
@@ -651,20 +903,8 @@
       ctx.beginPath(); ctx.arc(lamp[0], lamp[1], tw * 0.26, 0, Math.PI * 2); ctx.fill();
     }
 
-    state.owned.forEach((it, i) => {
-      if (i < 5) {
-        const p = iso(ox, oy, tw, th, 5.15, 0.7 + i * 0.42, tw * (1.05 + st * 0.05));
-        ctx.strokeStyle = "#8a6a50"; ctx.lineWidth = 1.2 * dpr();
-        ctx.beginPath(); ctx.moveTo(p[0], p[1] - 10 * dpr()); ctx.lineTo(p[0], p[1] - 4 * dpr()); ctx.stroke();
-        drawCloth(ctx, p[0], p[1] + 6 * dpr(), it, dpr() * 1.15);
-      } else {
-        const col = (i - 5) % 4;
-        const row = Math.floor((i - 5) / 4);
-        const p = iso(ox, oy, tw, th, 1.5 + col * 0.9, 2.3 + row * 0.85, tw * 0.28);
-        shadow(ctx, p[0], p[1] + 8 * dpr(), 10 * dpr(), 4 * dpr());
-        drawCloth(ctx, p[0], p[1], it, dpr() * 1.28);
-      }
-    });
+    lastSpot = {};
+    stage().cats.forEach((cat) => drawSpot(ctx, ox, oy, tw, th, cat));
 
     const nCust = Math.min(4, 1 + Math.floor(state.owned.length / 4) + Math.floor(st / 3));
     for (let i = 0; i < nCust; i++) {
@@ -676,7 +916,39 @@
     }
   }
 
-  function renderStore() { drawRoom(); }
+  function renderStore() { worldDirty = true; blitView(); }
+
+  function openChoice() {
+    if (!state.pendingBoost && !offer.length) return;
+    choiceSeq++;
+    choiceOpen = true;
+    els.choiceModal.hidden = false;
+    els.choiceModal.classList.remove("leaving");
+    els.choiceModal.classList.add("popping");
+    els.choiceBadge.hidden = true;
+    unlockAudio();
+    sfx("pop");
+    if (state.pendingBoost) renderBoost();
+    else renderOffer();
+  }
+  function closeChoice(celebrate) {
+    if (!choiceOpen && els.choiceModal.hidden) {
+      els.choiceBadge.hidden = !(state.pendingBoost || offer.length);
+      return;
+    }
+    choiceOpen = false;
+    const seq = ++choiceSeq;
+    els.choiceModal.classList.remove("popping");
+    els.choiceModal.classList.add("leaving");
+    if (celebrate) { burst(0.5, 0.48, 42, 22); sfx("buy"); }
+    setTimeout(() => {
+      if (seq !== choiceSeq) return;
+      els.choiceModal.hidden = true;
+      els.choiceModal.classList.remove("leaving");
+      els.choiceBadge.hidden = !(state.pendingBoost || offer.length);
+      els.choiceBadge.textContent = state.pendingBoost ? t("boost") : t("pick");
+    }, 200);
+  }
 
   function floatNum(text) {
     const n = document.createElement("div");
@@ -696,8 +968,9 @@
 
   function resizeFx() {
     fitCanvas(els.fx);
-    fitCanvas(els.room);
-    drawRoom();
+    resetCam();
+    worldDirty = true;
+    blitView();
   }
   function burst(nx, ny, hue, count) {
     fitCanvas(els.fx);
@@ -775,6 +1048,13 @@
       osc("sine", 1320, envGain(sfxGain, 0.04, 0.22, t0 + 0.05), t0 + 0.05, 0.22);
     } else if (kind === "deny") {
       osc("square", 160, envGain(sfxGain, 0.05, 0.12, t0), t0, 0.12);
+    } else if (kind === "pop") {
+      osc("sine", 620, envGain(sfxGain, 0.08, 0.1, t0), t0, 0.1);
+      osc("triangle", 930, envGain(sfxGain, 0.07, 0.14, t0 + 0.05), t0 + 0.05, 0.14);
+    } else if (kind === "drop") {
+      osc("triangle", 240, envGain(sfxGain, 0.08, 0.08, t0), t0, 0.08);
+      osc("sine", 880, envGain(sfxGain, 0.06, 0.12, t0 + 0.05), t0 + 0.05, 0.12);
+      osc("sine", 1320, envGain(sfxGain, 0.04, 0.1, t0 + 0.1), t0 + 0.1, 0.1);
     } else if (kind === "prestige") {
       [523, 659, 784, 1046, 1318].forEach((f, i) => {
         osc("triangle", f, envGain(sfxGain, 0.1, 0.28, t0 + i * 0.11), t0 + i * 0.11, 0.28);
@@ -816,10 +1096,41 @@
     els.settingsModal.hidden = false;
     ui();
   }
+  async function sha256Hex(text) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  function stripAdminFragment() {
+    if (!location.hash) return;
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  async function resolveAdmin() {
+    const raw = location.hash || "";
+    const match = raw.match(/^#admin=([^&]+)$/);
+    if (match) {
+      let token = match[1];
+      try { token = decodeURIComponent(token); } catch {}
+      stripAdminFragment();
+      try {
+        if (crypto.subtle && (await sha256Hex(token)) === ADMIN_HASH) {
+          adminOn = true;
+          try { localStorage.setItem(ADMIN_STORE, "1"); } catch {}
+          return;
+        }
+      } catch {}
+      adminOn = false;
+      return;
+    }
+    try { adminOn = localStorage.getItem(ADMIN_STORE) === "1"; } catch { adminOn = false; }
+  }
+  function disableAdmin() {
+    adminOn = false;
+    try { localStorage.removeItem(ADMIN_STORE); } catch {}
+    els.adminModal.hidden = true;
+  }
   function openAdmin() {
+    if (!adminOn) return;
     els.adminModal.hidden = false;
-    els.adminTitle.textContent = t("admin");
-    els.adminClose.textContent = t("close");
     const jumpLabel = t("jump") + " " + (state.stage % 7 + 1);
     els.adminGrid.innerHTML = "";
     const acts = [
@@ -829,14 +1140,16 @@
       [t("spd1"), () => { state.speed = 1; }],
       [t("spd3"), () => { state.speed = 3; }],
       [t("spd10"), () => { state.speed = 10; }],
-      [jumpLabel, () => { state.stage = state.stage % 7 + 1; state.owned = []; state.money += stage().grant; rollOffer(); renderStore(); }],
+      [jumpLabel, () => { state.stage = state.stage % 7 + 1; state.owned = []; state.money += stage().grant; state.stageBoost = defaultBoost(); offer = []; closeChoice(false); renderStore(); startStageChoice(); }],
       [t("fillNow"), () => {
         while (state.owned.length < stage().fill) {
           state.owned.push(makeItem(stage().cats[state.owned.length % stage().cats.length], state.owned.length, state.stage, state.owned.length));
         }
         renderStore();
+        ui();
       }],
-      [t("reset"), () => { localStorage.removeItem(SAVE); state = fresh(); rollOffer(); renderStore(); }],
+      [t("reset"), () => { localStorage.removeItem(SAVE); state = fresh(); offer = []; closeChoice(false); renderStore(); startStageChoice(); }],
+      [t("adminOff"), () => { disableAdmin(); }],
     ];
     acts.forEach(([label, fn]) => {
       const b = document.createElement("button");
@@ -861,14 +1174,72 @@
         acc -= step; saveAcc += step;
       }
       if (saveAcc > 2) { save(); saveAcc = 0; }
-      if (roomAcc > 0.08) { drawRoom(); roomAcc = 0; }
+      if (drop && performance.now() - drop.start < 520) worldDirty = true;
+      else if (drop) drop = null;
+      if (roomAcc > 0.08) { worldDirty = true; roomAcc = 0; }
+      blitView();
       els.money.textContent = fmt(state.money);
-      els.income.textContent = fmt(income()) + t("perSec");
-      if (offer.length) [...els.cards.children].forEach((btn, i) => { if (offer[i]) btn.disabled = state.money < offer[i].cost; });
+      els.income.textContent = fmt(income()) + "/s";
+      if (!state.pendingBoost && offer.length) [...els.cards.children].forEach((btn, i) => { if (offer[i]) btn.disabled = state.money < offer[i].cost; });
       if (Math.random() < 0.008 * (state.speed || 1) && state.owned.length) sfx("cust");
     }
     requestAnimationFrame(loop);
   }
+
+  function bindPan() {
+    const el = els.room;
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button && e.button !== 0) return;
+      el.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 7) drag.moved = true;
+      if (!drag.moved) return;
+      el.classList.add("dragging");
+      cam.x = drag.cx - dx / cam.z;
+      cam.y = drag.cy - dy / cam.z;
+      clampCam();
+      blitView();
+    });
+    const endDrag = (e) => {
+      if (!drag || (e && drag.id !== e.pointerId)) return;
+      el.classList.remove("dragging");
+      drag = null;
+    };
+    el.addEventListener("pointerup", endDrag);
+    el.addEventListener("pointercancel", endDrag);
+    el.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const prev = cam.z;
+      cam.z *= e.deltaY < 0 ? 1.08 : 0.92;
+      const mx = e.clientX, my = e.clientY;
+      cam.x += mx / prev - mx / cam.z;
+      cam.y += my / prev - my / cam.z;
+      clampCam();
+      blitView();
+    }, { passive: false });
+    el.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        const a = e.touches[0], b = e.touches[1];
+        pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: cam.z };
+      }
+    }, { passive: true });
+    el.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2 && pinch) {
+        const a = e.touches[0], b = e.touches[1];
+        const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        cam.z = pinch.z * (d / pinch.d);
+        clampCam();
+        blitView();
+      }
+    }, { passive: true });
+    el.addEventListener("touchend", () => { if (!eventTouches()) pinch = null; });
+  }
+  function eventTouches() { return false; }
 
   function bind() {
     els.mute.addEventListener("click", () => {
@@ -879,12 +1250,11 @@
       sfx("click");
       save(); ui();
     });
-    els.lang.addEventListener("click", () => {
-      unlockAudio(); sfx("click");
-      state.lang = state.lang === "he" ? "en" : "he";
-      save(); ui(); renderStore();
-    });
     els.settingsBtn.addEventListener("click", openSettings);
+    els.choiceClose.addEventListener("click", () => { sfx("click"); closeChoice(false); });
+    els.choiceModal.addEventListener("click", (e) => { if (e.target === els.choiceModal) closeChoice(false); });
+    els.choiceBadge.addEventListener("click", () => { if (state.pendingBoost) startStageChoice(); else openChoice(); });
+    bindPan();
     els.settingsClose.addEventListener("click", () => { sfx("click"); els.settingsModal.hidden = true; });
     els.settingsModal.addEventListener("click", (e) => { if (e.target === els.settingsModal) els.settingsModal.hidden = true; });
     const onSlide = () => {
@@ -900,9 +1270,10 @@
     els.adminClose.addEventListener("click", () => { els.adminModal.hidden = true; });
     els.adminModal.addEventListener("click", (e) => { if (e.target === els.adminModal) els.adminModal.hidden = true; });
     els.sellBtn.addEventListener("click", sellStore);
-    els.celeOk.addEventListener("click", () => { sfx("click"); els.cele.hidden = true; });
+    els.celeOk.addEventListener("click", () => { sfx("click"); els.cele.hidden = true; startStageChoice(); });
     els.tapSell.addEventListener("click", tapSale);
     els.brand.addEventListener("click", () => {
+      if (!adminOn) return;
       brandTaps++;
       clearTimeout(brandTimer);
       brandTimer = setTimeout(() => { brandTaps = 0; }, 800);
@@ -910,8 +1281,9 @@
     });
     let stagePress = 0;
     els.stage.addEventListener("pointerdown", () => { stagePress = Date.now(); });
-    els.stage.addEventListener("pointerup", () => { if (Date.now() - stagePress > 900) openAdmin(); });
+    els.stage.addEventListener("pointerup", () => { if (adminOn && Date.now() - stagePress > 900) openAdmin(); });
     window.addEventListener("keydown", (e) => {
+      if (!adminOn) return;
       if (e.key === "`" || (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a")) openAdmin();
     });
     window.addEventListener("pointerdown", unlockAudio, { once: true });
@@ -923,15 +1295,18 @@
     window.addEventListener("pagehide", save);
   }
 
-  function boot() {
+  async function boot() {
+    await resolveAdmin();
     applySettingsLive();
     applyOffline();
     if (!state.owned.length && state.money < 1) state.money = stage().grant;
     bind();
-    rollOffer();
-    ui();
     els.boot.hidden = true;
     els.app.hidden = false;
+    resetCam();
+    if (state.pendingBoost) startStageChoice();
+    else rollOffer();
+    ui();
     resizeFx();
     requestAnimationFrame(loop);
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
