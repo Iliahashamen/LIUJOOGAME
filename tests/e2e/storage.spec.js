@@ -18,6 +18,8 @@ function filled(stage) {
     1: { socks: 5, shirts: 3 },
     2: { socks: 6, shirts: 4, jeans: 4, underwear: 3 },
     3: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3 },
+    4: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3, shoes: 4, jackets: 4 },
+    5: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3, shoes: 4, jackets: 4, watches: 3 },
   }[stage];
   const owned = [];
   Object.entries(slots).forEach(([cat, n]) => {
@@ -138,7 +140,7 @@ test("sell sheet whole-store price matches the payout preview", async ({ page })
   expect(errors, errors.join("\n")).toEqual([]);
 });
 
-for (const stage of [1, 2, 3]) {
+for (const stage of [1, 2, 3, 4, 5]) {
   test(`store full on level ${stage} shows once and survives a reload`, async ({ page }) => {
     const { errors } = watch(page);
     await page.addInitScript((save) => {
@@ -151,7 +153,8 @@ for (const stage of [1, 2, 3]) {
     await page.clock.runFor(600);
     await expect(page.locator("#fullModal")).toBeVisible();
     await expect(page.locator("#fullTitle")).toHaveAttribute("aria-label", "Store full!");
-    if (stage === 3) await expect(page.locator("#fullWholeTitle")).toHaveText("Sell the boutique");
+    if (stage === 3) await expect(page.locator("#fullWholeTitle")).toHaveText("Sell whole store");
+    if (stage === 5) await expect(page.locator("#fullWholeTitle")).toHaveText("Sell the flagship store");
     await page.reload();
     await enterFromTitle(page);
     await expect(page.locator("#boot")).toBeHidden();

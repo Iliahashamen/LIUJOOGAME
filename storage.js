@@ -35,6 +35,7 @@
   function tagMax(level, cat) {
     if (level === 3) return cat === "underwear" || cat === "jewelry" ? 120 : 96;
     if (level === 2) return 118;
+    if (level >= 4) return cat === "underwear" || cat === "jewelry" || cat === "jackets" ? 104 : 92;
     return 108;
   }
   function plate(level, w) {
@@ -62,6 +63,16 @@
         ${screw(7.2, 7.4)}${screw(w - 7.2, 7.4)}${screw(7.2, 23.2)}${screw(w - 7.2, 23.2)}
       </svg>`;
     }
+    if (level === 4) {
+      return `<svg class="st-plate" viewBox="0 0 ${w} 32" aria-hidden="true">
+        <path d="M6 2.4 H${w - 6} Q${w - 1.6} 2.4 ${w - 1.2} 7.2 V24.8 Q${w - 1.6} 29.6 ${w - 6} 29.6 H6 Q1.6 29.6 1.2 24.8 V7.2 Q1.6 2.4 6 2.4Z" fill="#2a6f86"/>
+        <path d="M6 0.8 H${w - 6} Q${w - 1.2} 0.8 ${w - 0.8} 5.6 V23.2 Q${w - 1.2} 28 ${w - 6} 28 H6 Q1.2 28 0.8 23.2 V5.6 Q1.2 0.8 6 0.8Z" fill="#d8f4fb"/>
+        <path d="M7.4 2.6 H${w - 7.4} Q${w - 3.2} 2.6 ${w - 2.8} 6.6 V22 Q${w - 3.2} 26 ${w - 7.4} 26 H7.4 Q3.2 26 2.8 22 V6.6 Q3.2 2.6 7.4 2.6Z" fill="#7fd4e4"/>
+        <path d="M9 4.6 H${w - 9}" stroke="#f4feff" stroke-width="1.2" opacity=".9"/>
+        <path d="M${w * 0.22} 2.4 ${w * 0.12} 26 H${w * 0.2} L${w * 0.3} 2.4Z" fill="#fff" opacity=".34"/>
+        ${screw(8.4, 8)}${screw(w - 8.4, 8)}${screw(8.4, 22.4)}${screw(w - 8.4, 22.4)}
+      </svg>`;
+    }
     return `<svg class="st-plate" viewBox="0 0 ${w} 32" aria-hidden="true">
       <path d="M6 2.2 H${w - 6} Q${w - 2} 2.2 ${w - 1.4} 7 V25 Q${w - 2} 29.6 ${w - 6} 29.6 H6 Q2 29.6 1.4 25 V7 Q2 2.2 6 2.2Z" fill="#5a2a14"/>
       <path d="M6 0.6 H${w - 6} Q${w - 1.6} 0.6 ${w - 1} 5.4 V23.4 Q${w - 1.6} 28 ${w - 6} 28 H6 Q1.6 28 1 23.4 V5.4 Q1.6 0.6 6 0.6Z" fill="url(#stRim)"/>
@@ -74,7 +85,7 @@
   }
   const CHECK = `<svg class="st-check" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 .8 12.4 2.7 15.4 2.4 16.6 5.2 19.3 6.6 18.8 9.6 20 12.4 17.7 14.4 17.2 17.4 14.2 17.8 12.2 20 9.4 18.9 6.4 19.8 4.6 17.4 1.6 16.7 1.5 13.6 0 11 1.6 8.4 1.2 5.4 4 4.1 5.4 1.4 8.4 1.8Z" fill="#1c7a45"/><circle cx="10" cy="10" r="7.4" fill="#37b765"/><path d="M4.6 8a6 6 0 0 1 10.6-1.4" fill="none" stroke="#a8f0b8" stroke-width="1.4" stroke-linecap="round"/><path d="M6 10.4 9 13.2 14.4 7.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-  const AWNING = { 1: ["#f0a254", "#fff1d8", "#a85f35", "#f6cf9b"], 2: ["#e4513f", "#fff4df", "#1f7f7d", "#8fd6cc"], 3: ["#d9518f", "#ffe3ee", "#5b2453", "#f3b8d2"] };
+  const AWNING = { 1: ["#f0a254", "#fff1d8", "#a85f35", "#f6cf9b"], 2: ["#e4513f", "#fff4df", "#1f7f7d", "#8fd6cc"], 3: ["#d9518f", "#ffe3ee", "#5b2453", "#f3b8d2"], 4: ["#3cb4c8", "#e8fbff", "#1d6f86", "#b7eef6"], 5: ["#e0b24a", "#fff4d2", "#3a2a22", "#f3d48a"] };
   function shopArt(n) {
     const [a, b, wall, glow] = AWNING[n];
     const stripes = [0, 1, 2, 3, 4, 5].map((i) => `<path d="M${8 + i * 12} 16H${20 + i * 12}V29a6 6 0 0 1-12 0Z" fill="${i % 2 ? b : a}"/>`).join("");
@@ -108,7 +119,7 @@
       text.style.fontSize = size + "px";
       words = labelWidth(text);
     }
-    const width = Math.min(max, Math.max(level === 3 ? 68 : 74, Math.ceil(words + pad)));
+    const width = Math.min(max, Math.max(level >= 3 ? 68 : 74, Math.ceil(words + pad)));
     tag.style.width = width + "px";
     tag.querySelector(".st-body").innerHTML = plate(level, width) + text.outerHTML + CHECK;
     return tag.querySelector(".st-body");
@@ -287,7 +298,7 @@
     $("sellNote").textContent = sale.ending
       ? "This is the last store. Selling it completes the game, and your stars carry into a new run."
       : "You move up to the " + sale.next.toLowerCase() + ". The items, upgrades and cash you have now stay behind.";
-    $("sellYes").textContent = sale.ending ? "Sell the boutique and finish" : "Yes, sell for " + price(sale.proceeds);
+    $("sellYes").textContent = sale.ending ? "Sell the " + L.STAGES[L.MAX_STAGE - 1].name.toLowerCase() + " and finish" : "Yes, sell for " + price(sale.proceeds);
   }
 
   // ---------------------------------------------------------------- "Store full!"
@@ -349,9 +360,9 @@
     $("fullBonus").textContent = "+" + price(sale.proceeds - value) + " full store bonus";
     $("fullItemsSum").textContent = low === high ? price(low) + " each" : price(low) + " to " + price(high) + " each";
     $("fullArt").innerHTML = shopArt(state.stage);
-    $("fullWholeTitle").textContent = sale.ending ? "Sell the boutique" : "Sell whole store";
+    $("fullWholeTitle").textContent = sale.ending ? "Sell the " + L.STAGES[L.MAX_STAGE - 1].name.toLowerCase() : "Sell whole store";
     const next = L.STAGES[state.stage];
-    const nextName = next ? (next.look === "stall" || next.look === "boutique" ? next.look : next.name.toLowerCase()) : "next store";
+    const nextName = next ? next.name.toLowerCase() : "next store";
     $("fullWholeSub").textContent = sale.ending ? "Finish the game in style" : "Move up to the " + nextName;
     $("fullWholeSum").textContent = "for " + price(sale.proceeds);
     moment.hidden = false;

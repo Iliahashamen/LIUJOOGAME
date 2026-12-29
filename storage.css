@@ -25,6 +25,8 @@
 [data-level="2"] .st-text { color: #fff4dc; text-shadow: 0 1px 0 #5a3014, 0 0 2px rgba(60, 24, 8, .55); }
 [data-level="2"] .st-plate { filter: drop-shadow(0 2px 1.5px rgba(48, 20, 10, .5)); }
 [data-level="3"] .st-text { color: #4a220c; text-shadow: 0 1px 0 rgba(255, 244, 196, .8); }
+[data-level="4"] .st-text { color: #123844; text-shadow: 0 1px 0 rgba(232, 252, 255, .85); }
+[data-level="5"] .st-text { color: #4a220c; text-shadow: 0 1px 0 rgba(255, 244, 196, .8); }
 .store-tag.full .st-count { color: #1b6b38; }
 [data-level="2"] .store-tag.full .st-count { color: #d8ffd0; }
 .store-tag.full .st-plate { filter: drop-shadow(0 0 4px rgba(255, 214, 110, .9)) drop-shadow(0 2px 1.5px rgba(62, 28, 16, .45)); }
@@ -54,6 +56,8 @@
 }
 #sellModal .sell-sheet[data-level="2"] { --a: #1f9591; --deep: #0f5655; --soft: #cfeeea; }
 #sellModal .sell-sheet[data-level="3"] { --a: #c43d80; --deep: #6a1a49; --soft: #ffd9e8; }
+#sellModal .sell-sheet[data-level="4"] { --a: #2a9bb0; --deep: #145868; --soft: #d4f4f8; }
+#sellModal .sell-sheet[data-level="5"] { --a: #c4922e; --deep: #6a4810; --soft: #ffe9b8; }
 .ss-head {
   flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 4px 6px 4px 18px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .28), transparent 55%), var(--a); box-shadow: inset 0 -4px 0 rgba(40, 0, 20, .18);
@@ -113,6 +117,8 @@
 .full-moment { z-index: 31; padding: 10px; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(150, 62, 34, .8), rgba(52, 14, 30, .93) 72%); }
 .full-moment[data-level="2"] { background: radial-gradient(circle at 50% 34%, rgba(18, 128, 126, .82), rgba(8, 38, 52, .94) 72%); }
 .full-moment[data-level="3"] { background: radial-gradient(circle at 50% 34%, rgba(176, 40, 118, .82), rgba(42, 8, 46, .94) 72%); }
+.full-moment[data-level="4"] { background: radial-gradient(circle at 50% 34%, rgba(28, 132, 156, .82), rgba(8, 36, 52, .94) 72%); }
+.full-moment[data-level="5"] { background: radial-gradient(circle at 50% 34%, rgba(176, 124, 36, .82), rgba(42, 24, 10, .94) 72%); }
 .full-moment[hidden] { display: none; }
 .fm-rays {
   position: absolute; left: 50%; top: 32%; width: 190vmax; height: 190vmax; margin: -95vmax 0 0 -95vmax; border-radius: 50%;

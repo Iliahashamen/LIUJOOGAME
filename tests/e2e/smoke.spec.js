@@ -108,13 +108,13 @@ for (const level of [
     await confirmSell(page);
     await expect(page.locator("#celeModal")).toBeVisible();
     if (level.stage === 3) {
-      await expect(page.locator("#celeTitle")).toContainText("Boutique complete");
+      await expect(page.locator("#celeTitle")).toContainText("Store sold!");
     }
     expect(errors, errors.join("\n")).toEqual([]);
   });
 }
 
-test("runs from level 1 through selling level 3", async ({ page }) => {
+test("runs from level 1 through selling level 5", async ({ page }) => {
   const { errors } = watch(page);
   await seed(page, { money: 80000 });
   await boot(page);
@@ -133,7 +133,21 @@ test("runs from level 1 through selling level 3", async ({ page }) => {
   await pickBoost(page, "Window display");
   await buyOnce(page);
   await confirmSell(page);
-  await expect(page.locator("#celeTitle")).toContainText("Boutique complete");
+  await expect(page.locator("#celeTitle")).toContainText("Store sold!");
+  await page.locator("#celeOk").click();
+  await page.clock.runFor(250);
+  await expect(page.locator("#stageName")).toContainText("Mall store");
+  await pickBoost(page, "Mall opening gift");
+  await buyOnce(page);
+  await confirmSell(page);
+  await expect(page.locator("#celeTitle")).toContainText("Store sold!");
+  await page.locator("#celeOk").click();
+  await page.clock.runFor(250);
+  await expect(page.locator("#stageName")).toContainText("Flagship store");
+  await pickBoost(page, "VIP welcome");
+  await buyOnce(page);
+  await confirmSell(page);
+  await expect(page.locator("#celeTitle")).toContainText("Flagship store complete");
   await page.locator("#celeOk").click();
   await page.clock.runFor(250);
   await expect(page.locator("#stageName")).toContainText("Small bedroom");

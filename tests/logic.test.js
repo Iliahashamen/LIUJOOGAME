@@ -6,21 +6,24 @@ const L = require("../logic.js");
 
 describe("catalog and config", () => {
   it("keeps item price, store value, income, and level requirement in one catalog", () => {
-    expect(L.CONFIG.maxStage).toBe(3);
+    expect(L.CONFIG.maxStage).toBe(5);
     expect(L.CONFIG.offlineCapSec).toBe(4 * 3600);
     expect(L.CONFIG.catCdMs).toBeGreaterThanOrEqual(90000);
     expect(L.CONFIG.catCdMs).toBeLessThanOrEqual(120000);
-    expect(L.CONFIG.pickCdMs).toEqual([10000, 13000, 16000]);
-    expect(L.CONFIG.levelTargetMin).toEqual([4, 5, 6]);
-    expect(L.STAGES).toHaveLength(3);
+    expect(L.CONFIG.pickCdMs).toEqual([10000, 13000, 16000, 19000, 22000]);
+    expect(L.CONFIG.levelTargetMin).toEqual([4, 5, 6, 7, 8]);
+    expect(L.STAGES).toHaveLength(5);
     expect(L.CATS.socks.cost).toBeGreaterThan(0);
     expect(L.CATS.socks.value).toBeGreaterThan(0);
     expect(L.CATS.socks.income).toBeGreaterThan(0);
     expect(L.CATS.socks.level).toBe(1);
     expect(L.CATS.bags.level).toBe(3);
+    expect(L.CATS.shoes.level).toBe(4);
+    expect(L.CATS.jackets.level).toBe(4);
+    expect(L.CATS.watches.level).toBe(5);
     expect(L.NAMES.shirts.length).toBeGreaterThan(1);
     expect(L.UPGRADES).toHaveLength(4);
-    expect(L.MAX_STAGE).toBe(3);
+    expect(L.MAX_STAGE).toBe(5);
     expect(L.MAX_STAGE).toBe(require("../levels.js").LEVELS.length);
     expect(L.CONFIG.pickCdMs).toEqual(require("../levels.js").LEVELS.map((level, i) => level.pickCd != null ? level.pickCd : 10000 + 3000 * i));
     expect(L.OFFLINE_CAP_SEC).toBe(L.CONFIG.offlineCapSec);
@@ -29,7 +32,7 @@ describe("catalog and config", () => {
 
   it("reads every shipped level from the level list", () => {
     const { LEVELS } = require("../levels.js");
-    expect(LEVELS.map((level) => level.name)).toEqual(["Small bedroom", "Corner stall", "LIUU JOO boutique"]);
+    expect(LEVELS.map((level) => level.name)).toEqual(["Small bedroom", "Corner stall", "LIUU JOO boutique", "Mall store", "Flagship store"]);
     for (const level of LEVELS) {
       expect(level.id).toBeGreaterThan(0);
       expect(level.look).toBeTruthy();
@@ -196,6 +199,14 @@ describe("slots, buying, swaps, and selling", () => {
     expect(L.slotsFilled(state)).toBe(0);
     expect(L.catItems(state.owned, "shirts")).toEqual([]);
     expect(L.nextGoal(state)).toMatch(/Fill/);
+    const mall = L.fresh(0);
+    mall.stage = 4;
+    L.applyStageBoost(mall, L.STAGE_BOOSTS[4][0]);
+    expect(L.nextGoal(mall)).toMatch(/Jackets/);
+    const flagship = L.fresh(0);
+    flagship.stage = 5;
+    L.applyStageBoost(flagship, L.STAGE_BOOSTS[5][0]);
+    expect(L.nextGoal(flagship)).toMatch(/Watches/);
   });
 
   it("fills category slots and then swaps a better piece", () => {
@@ -226,14 +237,17 @@ describe("slots, buying, swaps, and selling", () => {
   it("lets the player sell before the store is full, with proceeds from contents", () => {
     const empty = L.fresh(0);
     L.applyStageBoost(empty, L.STAGE_BOOSTS[1][0]);
-    expect(L.canSell(empty)).toBe(true);
+    expect(L.canSell(empty)).toBe(false);
     expect(L.sellProceeds(empty)).toBe(0);
+    expect(L.applyPrestige(empty)).toBe(0);
+    expect(empty.stage).toBe(1);
 
     const stocked = L.fresh(0);
     L.applyStageBoost(stocked, L.STAGE_BOOSTS[1][0]);
     stocked.money = 200;
     const shirt = L.makeItem("shirts", 0, 1, 0, 0);
     L.buyItem(stocked, shirt, 0);
+    expect(L.canSell(stocked)).toBe(true);
     expect(L.sellProceeds(stocked)).toBeGreaterThan(L.sellProceeds(empty));
     expect(L.prestigeGain(stocked)).toBeGreaterThan(0);
     const gained = L.applyPrestige(stocked);
@@ -243,30 +257,42 @@ describe("slots, buying, swaps, and selling", () => {
     expect(stocked.pendingBoost).toBe(true);
   });
 
-  it("ends the boutique with a replay flag and returns to level 1", () => {
+  it("ends the last store with a replay flag and returns to level 1", () => {
     const state = L.fresh(0);
     state.stage = L.MAX_STAGE;
     L.applyStageBoost(state, L.STAGE_BOOSTS[L.MAX_STAGE][0]);
-    state.owned.push(L.makeItem("bags", 0, 3, 0, 0));
+    state.owned.push(L.makeItem("watches", 0, 5, 0, 0));
     L.applyPrestige(state);
     expect(state.clearedBoutique).toBe(true);
     expect(state.stage).toBe(1);
+    expect(state.pendingBoost).toBe(true);
+  });
+
+  it("moves a boutique sale on to the mall store", () => {
+    const state = L.fresh(0);
+    state.stage = 3;
+    L.applyStageBoost(state, L.STAGE_BOOSTS[3][0]);
+    expect(L.salePreview(state).ending).toBe(false);
+    expect(L.salePreview(state).next).toBe("Mall store");
+    state.owned.push(L.makeItem("bags", 0, 3, 0, 0));
+    L.applyPrestige(state);
+    expect(state.stage).toBe(4);
     expect(state.pendingBoost).toBe(true);
   });
 });
 
 describe("timestamp cooldowns", () => {
   it("scales the marketplace pick cooldown from the level list", () => {
-    expect(L.CONFIG.pickCdMs).toEqual([10000, 13000, 16000]);
-    for (const stage of [1, 2, 3]) {
+    expect(L.CONFIG.pickCdMs).toEqual([10000, 13000, 16000, 19000, 22000]);
+    for (const stage of [1, 2, 3, 4, 5]) {
       const state = L.fresh(0);
       state.stage = stage;
       expect(L.pickCooldownMs(state)).toBe(10000 + 3000 * (stage - 1));
       expect(L.pickCooldownMs(state)).toBe(L.STAGES[stage - 1].pickCd);
     }
     const later = L.fresh(0);
-    later.stage = 4;
-    expect(L.pickCooldownMs(later)).toBe(10000 + 3000 * 3);
+    later.stage = 6;
+    expect(L.pickCooldownMs(later)).toBe(10000 + 3000 * 5);
   });
 
   it("blocks a second pick until the timestamp cooldown ends", () => {
@@ -375,7 +401,7 @@ describe("stage-start boosts", () => {
   });
 
   it("applies both boosts on every level", () => {
-    for (let stage = 1; stage <= 3; stage++) {
+    for (let stage = 1; stage <= 5; stage++) {
       expect(L.STAGE_BOOSTS[stage]).toHaveLength(2);
       for (const boost of L.STAGE_BOOSTS[stage]) {
         const state = L.fresh(0);
@@ -495,6 +521,8 @@ describe("save export, import, and migration", () => {
     const migrated = L.migrateSave(legacy, 999);
     expect(migrated.v).toBe(2);
     expect(migrated.stage).toBe(3);
+    const boutique = L.migrateSave({ v: 2, money: 80, stage: 3, owned: [], pendingBoost: false }, 1);
+    expect(boutique.stage).toBe(3);
     expect(migrated.ups).toEqual({ lights: 0, hangers: 0, clerk: 0, social: 0 });
     expect(migrated.catBonus).toBe(0);
     expect(migrated.pendingBoost).toBe(false);
@@ -511,8 +539,8 @@ describe("save export, import, and migration", () => {
       v: 1, money: 9, stage: 12,
       owned: [{ cat: "socks", val: 0.1 }, { cat: "bags", val: 0.2 }, { cat: "not-a-real-cat", val: 1 }],
     });
-    expect(high.stage).toBe(3);
-    expect(high.owned.every((it) => L.STAGES[2].cats.includes(it.cat))).toBe(true);
+    expect(high.stage).toBe(5);
+    expect(high.owned.every((it) => L.STAGES[4].cats.includes(it.cat))).toBe(true);
   });
 });
 
@@ -536,6 +564,7 @@ describe("typical readiness", () => {
 describe("selling one item", () => {
   it("frees the slot and never pays more than the item cost", () => {
     const state = L.fresh();
+    L.applyStageBoost(state, L.STAGE_BOOSTS[1][0]);
     const item = L.makeItem("shirts", 0, 1, 0, 0);
     state.owned = [item];
     const money = state.money, earned = state.runEarn;

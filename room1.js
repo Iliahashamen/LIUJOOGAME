@@ -878,15 +878,15 @@
       put(p, low, W - 66 * s, y + 6, s, (q, vp) => { shadow(q, 50, 2, 66, 12, 0.6); parcel(q, vp, 104, 50, { d: 20, label: "TEES", lx: 0.31, ly: phone ? 0.7 : 0.34 }); });
       put(p, low, W - 52 * s, y - 55 * s, s, (q, vp) => parcel(q, vp, 70, 26, { d: 13, col: "#d8a86c" }));
     },
-    // Evening sun in the air. Drawn over everything, so people walk through it.
+    // Evening sun in the air. Drawn behind the moving layer, so sprite pixels stay whole.
     over(p, v, t, still) {
       const c = p.c, b = beam(v);
       c.save();
-      c.globalCompositeOperation = "lighter";
+      c.globalCompositeOperation = "destination-over";
       c.globalAlpha = still ? 1 : 0.9 + 0.1 * Math.sin(t * 0.5);
       b.shafts.forEach((d) => p.fill(d, b.paint || (b.paint = p.lin(b.x0, b.y0, b.x1, b.y1, "rgba(255,210,120,.24)", "rgba(255,146,80,.08)", "rgba(255,170,80,0)"))));
-      c.restore();
       if (!still) A.motes(p, t, v.win.x + 20, v.win.y + 10, v.phone ? 170 : 300, v.H - v.win.y - 30, v.phone ? 18 : 34, "#fff0bc");
+      c.restore();
     },
     live(p, v, t, still) {
       const wire = v.wire || (v.wire = lights(v));

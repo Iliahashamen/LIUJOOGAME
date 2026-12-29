@@ -29,19 +29,25 @@ describe("15-minute pacing", () => {
     const supplier = L.simulateStage({ boostId: "supplier", stage: 2 });
     const shout = L.simulateStage({ boostId: "shout", stage: 3 });
     const windowBoost = L.simulateStage({ boostId: "window", stage: 3 });
-    for (const run of [loan, supplier, shout, windowBoost]) expect(run.ready).toBe(true);
+    const opening = L.simulateStage({ boostId: "opening", stage: 4 });
+    const atrium = L.simulateStage({ boostId: "atrium", stage: 4 });
+    const vip = L.simulateStage({ boostId: "vip", stage: 5 });
+    const skylight = L.simulateStage({ boostId: "skylight", stage: 5 });
+    for (const run of [loan, supplier, shout, windowBoost, opening, atrium, vip, skylight]) expect(run.ready).toBe(true);
     expect(loan.min).toBeGreaterThan(3.5);
     expect(supplier.min).toBeLessThan(7);
     expect(shout.min).toBeGreaterThan(4);
     expect(windowBoost.min).toBeLessThan(8);
     expect(gap(loan.min, supplier.min)).toBeLessThan(0.12);
     expect(gap(shout.min, windowBoost.min)).toBeLessThan(0.12);
+    expect(gap(opening.min, atrium.min)).toBeLessThan(0.18);
+    expect(gap(vip.min, skylight.min)).toBeLessThan(0.18);
     expect(loan.swaps).toBeGreaterThan(0);
     expect(supplier.swaps).toBeGreaterThan(0);
   });
 
-  it("finishes every boost path near 15 minutes", () => {
-    const paths = [
+  it("finishes the first three shops near 15 minutes, then the mall and flagship", () => {
+    const early = [
       ["mom", "loan", "window"],
       ["mom", "loan", "shout"],
       ["mom", "supplier", "window"],
@@ -51,13 +57,16 @@ describe("15-minute pacing", () => {
       ["dad", "supplier", "window"],
       ["dad", "supplier", "shout"],
     ];
-    for (const boosts of paths) {
-      const run = L.simulateRun({ boosts });
+    for (const boosts of early) {
+      const run = L.simulateRun({ boosts: boosts.concat(["opening", "vip"]) });
       expect(run.ready).toBe(true);
-      expect(run.totalMin).toBeGreaterThan(12);
-      expect(run.totalMin).toBeLessThan(18);
+      const first = run.levels.slice(0, 3).reduce((n, lv) => n + lv.min, 0);
+      expect(first).toBeGreaterThan(12);
+      expect(first).toBeLessThan(18);
+      expect(run.levels).toHaveLength(5);
     }
     const typical = L.simulateRun();
+    expect(typical.levels).toHaveLength(5);
     expect(L.CONFIG.catCdMs).toBeLessThan(typical.levels[0].sec * 1000);
     expect(L.CONFIG.infWaitMs[0]).toBeLessThan(typical.levels[0].sec * 1000);
   });

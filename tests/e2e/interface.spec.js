@@ -174,7 +174,7 @@ test("settings, album, upgrades, welcome, posted, and sale screens open", async 
 
   await page.locator("#albumBtn").click();
   await expect(page.locator("#albumModal")).toBeVisible();
-  await expect(page.locator(".album-cell")).toHaveCount(3);
+  await expect(page.locator(".album-cell")).toHaveCount(5);
   await page.locator("#albumClose").click();
 
   await page.locator("#upgradeBtn").click();
@@ -243,7 +243,7 @@ test("the store-full ribbon stays on the sell button and off the top bar", async
   expect(errors, errors.join("\n")).toEqual([]);
 });
 
-test("the level 3 ending screen offers another run", async ({ page }) => {
+test("selling the boutique continues to the mall store", async ({ page }) => {
   const { errors } = watch(page);
   await seed(page, {
     stage: 3, pendingBoost: false, money: 2000,
@@ -256,7 +256,28 @@ test("the level 3 ending screen offers another run", async ({ page }) => {
   await boot(page);
   await page.locator("#sellBtn").click();
   await page.locator("#sellYes").click();
-  await expect(page.locator("#celeTitle")).toContainText("Boutique complete");
+  await expect(page.locator("#celeTitle")).toContainText("Store sold!");
+  await expect(page.locator("#celeOk")).toHaveText("Move in");
+  await page.locator("#celeOk").click();
+  await page.clock.runFor(250);
+  await expect(page.locator("#stageName")).toContainText("Mall store");
+  expect(errors, errors.join("\n")).toEqual([]);
+});
+
+test("the level 5 ending screen offers another run", async ({ page }) => {
+  const { errors } = watch(page);
+  await seed(page, {
+    stage: 5, pendingBoost: false, money: 4000,
+    owned: [
+      { id: "w1", cat: "watches", name: "Gold watch", cost: 120, value: 800, income: 2.2, rarity: 2, hue: 46 },
+      { id: "k1", cat: "jackets", name: "Wool coat", cost: 90, value: 600, income: 1.6, rarity: 2, hue: 214 },
+      { id: "h1", cat: "shoes", name: "Ankle boots", cost: 80, value: 500, income: 1.4, rarity: 2, hue: 24 },
+    ],
+  });
+  await boot(page);
+  await page.locator("#sellBtn").click();
+  await page.locator("#sellYes").click();
+  await expect(page.locator("#celeTitle")).toContainText("Flagship store complete");
   await expect(page.locator("#celeOk")).toHaveText("Play again");
   expect(errors, errors.join("\n")).toEqual([]);
 });
