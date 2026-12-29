@@ -44,8 +44,8 @@
     p.box(x0, y0, x1 - x0, y1 - y0, r || 1, c.front, inner, c.ink, 1.5);
   }
   function shadow(p, x, y, w, d) {
-    soft(p, oval(x + w * 0.04, y + d * 0.18, w * 0.54, d), "rgba(18,48,62,.42)", 13);
-    soft(p, oval(x, y, w * 0.46, d * 0.48), "rgba(10,32,44,.58)", 5);
+    soft(p, oval(x + w * 0.05, y + d * 0.2, w * 0.56, d), "rgba(8,28,40,.5)", 14);
+    soft(p, oval(x, y, w * 0.46, d * 0.48), "rgba(6,20,30,.68)", 5);
   }
   function pole(p, x, y0, y1, w) { p.box(x - w / 2, y0, w, y1 - y0, w / 2, chromeX(p, x - w / 2, x + w / 2), null, CHROME, 0.9); }
   function ball(p, x, y, r) { p.oval(x, y, r, r, p.rad(x - r * 0.35, y - r * 0.4, r * 1.5, "#ffffff", "#d5e6ee", "#7f97a6", "#3e5664"), null, CHROME, 0.8); }
@@ -114,68 +114,122 @@
     });
   }
 
+  function column(p, v, x) {
+    const y0 = -v.bleed.t + 8, y1 = v.F, w = 22;
+    soft(p, rr(x - w / 2 + 3, y0, w, y1 - y0, 0), "rgba(6,22,32,.55)", 12);
+    p.box(x - w / 2, y0 + 10, w, y1 - y0 - 22, 0, p.lin(x - w / 2, 0, x + w / 2, 0, "#2a4e5c", [0.22, "#8fb4c2"], [0.42, "#e8f4f8"], [0.7, "#6a90a0"], [1, "#1e3c4a"]), () => {
+      for (let i = 1; i < 4; i++) p.rect(x - w / 2 + i * w / 4 - 0.6, y0, 1.2, y1 - y0, "rgba(255,255,255,.28)");
+    }, CHROME, 1);
+    p.box(x - w / 2 - 4, y0, w + 8, 8, 1, chromeY(p, y0, y0 + 8), null, CHROME, 0.8);
+    p.box(x - w / 2 - 3, y1 - 16, w + 6, 16, 1, chromeY(p, y1 - 16, y1), null, CHROME, 0.8);
+  }
   function glassWall(p, v) {
-    const { W, F } = v, top = -v.bleed.t, x0 = -v.bleed.l, w = W + v.bleed.l + v.bleed.r;
-    p.rect(x0, top, w, F - top, p.lin(0, top, 0, F, "#b7dce8", [0.38, "#e8f6fa"], [1, "#9ecfdb"]));
-    p.specks(x0, top, w, F - top, 56, ["rgba(255,255,255,.24)", "rgba(90,140,156,.12)"], 1, 14);
+    const { W, F, vp } = v, top = -v.bleed.t, x0 = -v.bleed.l, w = W + v.bleed.l + v.bleed.r, dado = F - 42;
+    p.rect(x0, top, w, F - top, p.lin(0, top, 0, F, "#1a4656", [0.38, "#2f6a7c"], [0.78, "#245868"], "#163844"));
+    p.specks(x0, top, w, F - top, 140, ["rgba(180,220,230,.16)", "rgba(8,28,40,.22)"], 1.2, 14);
+    for (let y = top + 18; y < dado; y += 22) p.line(`M${x0} ${y}L${x0 + w} ${y}`, "rgba(8,28,40,.28)", 1.2);
+    for (let x = x0 + 8; x < x0 + w; x += 48) p.line(`M${x} ${top}L${x} ${dado}`, "rgba(8,28,40,.18)", 1);
+    lit(p, () => {
+      p.at(vp.x, v.sign.y + v.sign.h * 0.55, [v.sign.w * 0.9, v.sign.h * 1.6], () => {
+        p.c.fillStyle = p.rad(0, 0, 1, [0, "rgba(90,210,230,.42)"], [0.5, "rgba(70,180,200,.16)"], [1, "rgba(70,180,200,0)"]);
+        p.c.fillRect(-1, -1, 2, 2);
+      });
+    });
+    p.rect(x0, dado, w, F - dado, p.lin(0, dado, 0, F, "#2a6274", "#1c4a5a", "#123644"));
+    const n = Math.max(3, Math.round(w / 70) | 1), pwDado = w / n;
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * pwDado + 5, d = rr(x, dado + 8, pwDado - 10, F - dado - 18, 2);
+      p.fill(d, p.lin(0, dado + 8, 0, F - 12, "rgba(8,28,40,.32)", "rgba(180,220,230,.12)"));
+      p.line(d, "rgba(8,28,40,.55)", 1.6);
+    }
+    p.rect(x0, dado - 2, w, 6, chromeY(p, dado - 2, dado + 4));
     const panes = v.wide ? 5 : 3, gap = 7, pw = (W - 22 - gap * (panes - 1)) / panes;
     const y0 = v.sign.y + v.sign.h + 8, y1 = F - 14;
     for (let i = 0; i < panes; i++) {
       const x = 11 + i * (pw + gap);
-      p.at(2, 5, 1, () => soft(p, rr(x - 3, y0 - 3, pw + 6, y1 - y0 + 8, 3), "rgba(16,40,52,.38)", 10));
+      p.at(4, 8, 1, () => soft(p, rr(x - 3, y0 - 3, pw + 6, y1 - y0 + 8, 3), "rgba(4,16,24,.62)", 14));
       p.box(x - 3, y0 - 3, pw + 6, y1 - y0 + 8, 3, chromeY(p, y0 - 3, y1 + 5), null, CHROME, 1.2);
       mallView(p, x + pw / 2, y0, y1, pw, v.wide ? i - 1 : i);
       p.glass(x, y0, pw, y1 - y0);
-      p.line(`M${x + 5} ${y0 + 8}L${x + pw * 0.4} ${y1 - 10}`, "rgba(255,255,255,.55)", 2.4);
-      p.line(`M${x + pw * 0.55} ${y0 + 4}L${x + pw * 0.78} ${y0 + (y1 - y0) * 0.42}`, "rgba(255,255,255,.3)", 1.4);
+      p.line(`M${x + 5} ${y0 + 8}L${x + pw * 0.4} ${y1 - 10}`, "rgba(255,255,255,.5)", 2.4);
+      p.line(`M${x + pw * 0.55} ${y0 + 4}L${x + pw * 0.78} ${y0 + (y1 - y0) * 0.42}`, "rgba(255,255,255,.28)", 1.4);
       trim(p, rr(x - 1, y0 - 1, pw + 2, y1 - y0 + 2, 2), 1.3);
     }
-    p.rect(x0, top, w, Math.max(18, v.sign.y - 2 - top), p.lin(0, top, 0, v.sign.y, "#f7fcfe", "#c5e0e8"));
-    p.rect(x0, v.sign.y - 8, w, 8, p.lin(0, v.sign.y - 8, 0, v.sign.y, "#e8f6fa", "#9ec4d0"));
-    for (let x = x0 + 8; x < x0 + w; x += 44) {
-      p.box(x, top + 5, 28, 9, 2, p.lin(0, top + 5, 0, top + 14, "#ffffff", "#c5e0e8"), null, "#8aa8b4", 0.8);
-      lit(p, () => p.glow(x + 14, top + 18, 30, "#e8fbff", 0.55));
+    const ceilH = Math.max(22, v.sign.y + 10 - top);
+    p.rect(x0, top, w, ceilH, p.lin(0, top, 0, top + ceilH, "#163844", "#2a5c6c"));
+    const coffers = v.wide ? 8 : 5;
+    for (let i = 0; i < coffers; i++) {
+      const cw = (w - 16) / coffers, cx = x0 + 8 + i * cw;
+      p.box(cx, top + 3, cw - 6, Math.max(12, ceilH - 10), 2, p.lin(0, top + 3, 0, top + ceilH - 6, "#3a7080", "#1c4a5a"), null, "#0e3040", 0.9);
+      lit(p, () => p.glow(cx + cw * 0.45, top + 14, 26, "#fff1c4", 0.5));
+    }
+    for (let x = x0 + 10; x < x0 + w; x += 44) {
+      p.box(x, top + 4, 26, 8, 2, p.lin(0, top + 4, 0, top + 12, "#d7e8ee", "#6a90a0"), null, CHROME, 0.8);
+      lit(p, () => p.glow(x + 13, top + 16, 36, "#fff4d0", 0.7));
     }
     const lamps = v.wide ? 5 : 3;
     for (let i = 0; i < lamps; i++) {
       const lx = 28 + i * ((v.W - 56) / Math.max(1, lamps - 1));
-      p.line(`M${lx} ${top + 4}L${lx} ${v.sign.y + 2}`, "#8aa8b4", 1.2);
-      p.oval(lx, v.sign.y + 6, 7, 3.2, chromeY(p, v.sign.y + 3, v.sign.y + 9), null, CHROME, 0.7);
-      lit(p, () => p.glow(lx, v.sign.y + 14, 22, "#fff4d0", 0.4));
+      p.line(`M${lx} ${top + 4}L${lx} ${v.sign.y + 2}`, "#8aa8b4", 1.5);
+      p.oval(lx, v.sign.y + 6, 9, 4, chromeY(p, v.sign.y + 2, v.sign.y + 10), null, CHROME, 0.8);
+      lit(p, () => p.glow(lx, v.sign.y + 18, 34, "#fff1c4", 0.62));
     }
-    p.rect(x0, F - 16, w, 16, p.lin(0, F - 16, 0, F, "#a8cdd8", "#6a96a6"));
-    p.rect(x0, F - 18, w, 3.4, chromeY(p, F - 18, F - 14.6));
-    p.rect(x0, F - 16, w, 2, "rgba(255,255,255,.5)");
+    lit(p, () => p.rect(x0, top, w, 78, p.lin(0, top, 0, top + 78, "rgba(255,214,150,.42)", "rgba(255,214,150,0)")));
+    p.rect(x0, top, W * 0.16 - x0, F - top, p.lin(x0, 0, W * 0.16, 0, "rgba(6,22,32,.38)", "rgba(6,22,32,0)"));
+    p.rect(W * 0.84, top, W * 0.16 + v.bleed.r, F - top, p.lin(W * 0.84, 0, W + v.bleed.r, 0, "rgba(6,22,32,0)", "rgba(6,22,32,.42)"));
+    if (v.wide) { column(p, v, 16); column(p, v, W - 16); }
+    p.rect(x0, F - 16, w, 16, p.lin(0, F - 16, 0, F, "#3a7080", "#163844"));
+    p.rect(x0, F - 18, w, 3.6, chromeY(p, F - 18, F - 14.4));
+    p.rect(x0, F - 16, w, 2, "rgba(220,240,246,.35)");
   }
 
   function floor(p, v) {
     const { W, F, H, vp } = v, bottom = H + v.bleed.b, x0 = -v.bleed.l, w = W + v.bleed.l + v.bleed.r;
     const far = 780, tile = v.wide ? 54 : 48, at = (x, z) => { const s = far / (far - z); return [vp.x + x * s, vp.y + (F - vp.y) * s]; };
     const r = rng(17), cols = Math.ceil(w / 2 / tile) + 1;
-    p.rect(x0, F, w, bottom - F, "#d5e4ea");
+    const teal = ["#2f6a7c", "#285e70", "#367484"], stone = ["#d2be9a", "#c8b28c", "#dcc8a4"];
+    p.rect(x0, F, w, bottom - F, "#cbb892");
     p.clip(rr(x0, F, w, bottom - F, 0), () => {
       for (let j = 0; at(0, j * tile)[1] < bottom && j * tile < far * 0.9; j++) {
         for (let i = -cols; i < cols; i++) {
           const a = at(i * tile, j * tile), b = at((i + 1) * tile, j * tile), e = at((i + 1) * tile, (j + 1) * tile), f = at(i * tile, (j + 1) * tile);
           if (Math.max(b[0], e[0]) < x0 || Math.min(a[0], f[0]) > x0 + w) { r(); continue; }
-          const odd = (i + j) & 1, base = odd ? "#b7d0da" : "#f4fafc";
-          p.shape(poly(a, b, e, f), p.lin(a[0], a[1], e[0], e[1], lt(base, 0.28), base, dk(base, 0.1)), () => {
-            p.specks(Math.min(a[0], f[0]), a[1], Math.abs(e[0] - f[0]), Math.abs(f[1] - a[1]), 7, [alpha("#ffffff", 0.42), alpha("#6a90a0", 0.18)], 0.7, 9 + i * 3 + j);
-          }, "rgba(70,110,124,.42)", 0.85);
+          const odd = (i + j) & 1, base = (odd ? teal : stone)[Math.floor(r() * 3)], d = new Path2D(poly(a, b, e, f)), ww = e[0] - f[0], hh = f[1] - a[1];
+          p.c.fillStyle = p.lin(a[0], a[1], e[0], e[1], lt(base, 0.2), base, dk(base, 0.12));
+          p.c.fill(d);
+          p.c.save();
+          p.c.clip(d);
+          for (let k = 0; k < 3; k++) {
+            let x = f[0] + ww * r(), y = a[1] - 2;
+            const slant = (r() - 0.35) * ww * 0.5;
+            p.c.beginPath(); p.c.moveTo(x, y);
+            for (let q = 0; q < 5; q++) { x += slant / 3 + (r() - 0.5) * ww * 0.14; y += hh / 4; p.c.lineTo(x, y); }
+            p.c.strokeStyle = odd ? `rgba(210,236,242,${0.16 + r() * 0.28})` : `rgba(140,100,60,${0.12 + r() * 0.22})`;
+            p.c.lineWidth = (0.3 + r() * 1.1) * (hh / 26);
+            p.c.stroke();
+          }
+          p.specks(Math.min(a[0], f[0]), a[1], Math.abs(e[0] - f[0]), Math.abs(f[1] - a[1]), 8, [alpha("#ffffff", 0.28), alpha("#1a4656", 0.18)], 0.8, 9 + i * 3 + j);
+          p.c.restore();
         }
       }
       const zEnd = far * 0.88;
       for (let i = -cols; i <= cols; i++) {
         const a = at(i * tile, 0), b = at(i * tile, zEnd);
-        p.line(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, "rgba(70,110,124,.45)", 1.5);
-        p.line(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, "#e8f4f8", 0.7);
+        p.line(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, "rgba(28,56,68,.62)", 1.7);
+        p.line(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, "#d7c49a", 0.7);
+      }
+      for (let j = 0; j * tile < zEnd; j++) {
+        const y = at(0, j * tile)[1], s = (y - vp.y) / (F - vp.y);
+        if (y > bottom) break;
+        p.line(`M${x0} ${y}L${x0 + w} ${y}`, "rgba(28,56,68,.55)", 1.2 * s);
+        p.line(`M${x0} ${y}L${x0 + w} ${y}`, "#d7c49a", 0.55 * s);
       }
     });
   }
   function gloss(p, v) {
     const { W, F, H } = v, c = p.c, m = c.getTransform(), k = m.a, depth = H + v.bleed.b - F, x0 = -v.bleed.l, w = W + v.bleed.l + v.bleed.r;
     const high = Math.min(F + v.bleed.t, depth / 0.62);
-    [[0.34, 0.4, 1], [0.05, 0.62, 0]].forEach(([res, a, near]) => {
+    [[0.34, 0.24, 1], [0.05, 0.5, 0]].forEach(([res, a, near]) => {
       const o = layer(w * k * res, high * k * res), g = o.getContext("2d");
       g.drawImage(c.canvas, m.e + x0 * k, m.f + (F - high) * k, w * k, high * k, 0, 0, o.width, o.height);
       g.globalCompositeOperation = "destination-in";
@@ -191,15 +245,17 @@
       c.restore();
     });
     lit(p, () => p.at(v.vp.x, F + depth * 0.32, [W * 0.44, depth * 0.44], () => {
-      p.c.fillStyle = p.rad(0, 0, 1, [0, "rgba(180,230,240,.48)"], [1, "rgba(180,230,240,0)"]);
+      p.c.fillStyle = p.rad(0, 0, 1, [0, "rgba(70,170,190,.22)"], [1, "rgba(70,170,190,0)"]);
       p.c.fillRect(-1, -1, 2, 2);
     }));
-    lit(p, () => p.at(v.vp.x, F + depth * 0.18, [W * 0.28, depth * 0.22], () => {
-      p.c.fillStyle = p.rad(0, 0, 1, [0, "rgba(255,236,190,.28)"], [1, "rgba(255,236,190,0)"]);
+    lit(p, () => p.at(v.vp.x, F + depth * 0.2, [W * 0.36, depth * 0.3], () => {
+      p.c.fillStyle = p.rad(0, 0, 1, [0, "rgba(255,214,150,.28)"], [1, "rgba(255,214,150,0)"]);
       p.c.fillRect(-1, -1, 2, 2);
     }));
-    p.rect(x0, F, w, 20, p.lin(0, F, 0, F + 20, "rgba(30,70,86,.38)", "rgba(30,70,86,0)"));
-    p.rect(x0, H - 22, w, v.bleed.b + 22, p.lin(0, H - 22, 0, H + v.bleed.b, "rgba(30,70,86,0)", "rgba(30,70,86,.42)"));
+    p.rect(x0, F, w, 26, p.lin(0, F, 0, F + 26, "rgba(8,28,40,.55)", "rgba(8,28,40,0)"));
+    p.rect(x0, H - 24, w, v.bleed.b + 24, p.lin(0, H - 24, 0, H + v.bleed.b, "rgba(8,28,40,0)", "rgba(8,28,40,.55)"));
+    p.rect(x0, F, W * 0.18 - x0, depth, p.lin(x0, 0, W * 0.18, 0, "rgba(8,28,40,.34)", "rgba(8,28,40,0)"));
+    p.rect(W * 0.82, F, W * 0.18 + v.bleed.r, depth, p.lin(W * 0.82, 0, W + v.bleed.r, 0, "rgba(8,28,40,0)", "rgba(8,28,40,.38)"));
   }
   function reflect(p, list) {
     const c = p.c, m = c.getTransform(), k = m.a;
@@ -219,9 +275,9 @@
     const { x, y, rx, ry } = v.rug;
     soft(p, oval(x, y + 2, rx, ry), "rgba(18,48,62,.45)", 8);
     p.at(x, y, [1, ry / rx], () => {
-      p.oval(0, 0, rx, rx, p.rad(-rx * 0.2, -rx * 0.4, rx * 1.3, "#7ec8d4", "#3d8aa0", "#1f5a6c"), () => {
-        const r = rng(8); for (let i = 0; i < 180; i++) { const a = r() * TAU, q = Math.sqrt(r()) * rx; p.line(`M${Math.cos(a) * q} ${Math.sin(a) * q}l${2 + r() * 4} ${2 + r() * 3}`, r() < 0.5 ? "rgba(255,255,255,.16)" : "rgba(10,40,52,.18)", 1.3); }
-      }, "#163844", 1.3);
+      p.oval(0, 0, rx, rx, p.rad(-rx * 0.2, -rx * 0.4, rx * 1.3, "#5eb0c0", "#2a6e82", "#163e4c"), () => {
+        const r = rng(8); for (let i = 0; i < 220; i++) { const a = r() * TAU, q = Math.sqrt(r()) * rx; p.line(`M${Math.cos(a) * q} ${Math.sin(a) * q}l${2 + r() * 4} ${2 + r() * 3}`, r() < 0.5 ? "rgba(255,255,255,.18)" : "rgba(8,32,44,.22)", 1.3); }
+      }, "#102c38", 1.3);
       p.oval(0, 0, rx * 0.86, rx * 0.86, null, null, "#d5e6ee", 2.2);
       p.oval(0, 0, rx * 0.62, rx * 0.62, null, null, "rgba(255,255,255,.45)", 1.2);
       p.oval(0, 0, rx * 0.34, rx * 0.34, "rgba(255,255,255,.22)", null, 0);
@@ -231,13 +287,13 @@
   function sign(p, v) {
     const { x, y, w, h } = v.sign, s = Math.min((w - 32) / 440, (h - 18) / 148);
     p.at(2, 6, 1, () => soft(p, rr(x, y, w, h, 10), "rgba(16,40,52,.48)", 14));
-    p.box(x, y, w, h, 10, p.lin(0, y, 0, y + h, "#1d7f96", "#146478", "#0f4e60"), () => {
+    p.box(x, y, w, h, 10, p.lin(0, y, 0, y + h, "#1a7388", "#0f5466", "#0b3e4e"), () => {
       p.rect(x, y, w, 8, chromeY(p, y, y + 8));
       p.rect(x, y + h - 8, w, 8, chromeY(p, y + h - 8, y + h));
       p.box(x + 8, y + 10, w - 16, h - 20, 6, p.lin(0, y + 10, 0, y + h - 10, "#2aa0b4", "#17687a"), () => {
         p.specks(x + 12, y + 14, w - 24, h - 28, 18, ["rgba(255,255,255,.2)", "rgba(8,40,52,.16)"], 0.9, 4);
       }, "#0c3c4a", 1);
-      lit(p, () => p.glow(x + w / 2, y + h * 0.55, w * 0.42, "#7fe0f0", 0.26));
+      lit(p, () => p.glow(x + w / 2, y + h * 0.55, w * 0.46, "#9aecf8", 0.34));
     }, "#0c3c4a", 1.8);
     trim(p, rr(x + 3, y + 3, w - 6, h - 6, 8), 1.8);
     p.clip(rr(x + 8, y + 8, w - 16, h - 16, 6), () => {
@@ -251,7 +307,7 @@
 
   function rail(p, q, w, h, items) {
     const e = w / 2 - 4, top = -h + 18;
-    block(p, q, -e - 5, -14, e + 5, -6, 0.1, { front: p.lin(0, -14, 0, -6, "#f4fbff", "#9eb8c4"), top: "#e8f4f8", side: "#7f97a6", ink: CHROME });
+    block(p, q, -e - 5, -14, e + 5, -6, 0.1, { front: p.lin(0, -14, 0, -6, "#c5d8e2", "#6a90a0"), top: "#b7d0da", side: "#5a7382", ink: CHROME });
     [-e, e].forEach((x) => { pole(p, x, top - 2, -4, 5.2); ball(p, x, -3, 3.4); });
     p.box(-e - 6, top - 4, e * 2 + 12, 8, 2, chromeY(p, top - 4, top + 4), null, CHROME, 1);
     ball(p, -e - 6, top, 3.6); ball(p, e + 6, top, 3.6);
@@ -261,13 +317,13 @@
   function cubby(p, q, w, h) {
     const x0 = -w / 2, y0 = -h;
     block(p, q, x0, y0, x0 + w, 0, 0.12, {
-      front: chromeX(p, x0, x0 + w), top: "#e8f4f8", side: "#7f97a6", ink: CHROME,
+      front: chromeX(p, x0, x0 + w), top: "#b7d0da", side: "#5a7382", ink: CHROME,
     }, () => {
       p.rect(x0, y0, w, 8, chromeY(p, y0, y0 + 8));
       const cols = 3, rows = 3, cw = (w - 16) / cols, ch = (h - 22) / rows;
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         const x = x0 + 8 + c * cw, y = y0 + 14 + r * ch;
-        p.box(x, y, cw - 4, ch - 4, 2, p.lin(0, y, 0, y + ch, "#ffffff", "#d7e8ee"), () => {
+        p.box(x, y, cw - 4, ch - 4, 2, p.lin(0, y, 0, y + ch, "#d5e6ee", "#8aa8b4"), () => {
           lit(p, () => p.rect(x + 1, y + 1, cw - 6, 5, p.lin(0, y, 0, y + 6, "rgba(255,255,255,.75)", "rgba(255,255,255,0)")));
         }, "#6a8896", 0.8);
         p.at(x + 8, y + ch - 8, 0.72, () => shoe(p, ["#e85a6a", "#3d7ec4", "#f0c14a", "#5aaa6a", "#8a5ad0"][(r * 3 + c) % 5], "#fff4e2"));
@@ -277,11 +333,11 @@
   }
   function chest(p, q) {
     block(p, q, -50, -76, 50, 0, 0.12, {
-      front: p.lin(-50, 0, 50, 0, "#d7e8ee", [0.28, "#ffffff"], [0.62, "#e8f4f8"], "#9eb8c4"), top: "#f4fbff", side: "#7f97a6", ink: CHROME,
+      front: p.lin(-50, 0, 50, 0, "#6a90a0", [0.28, "#b7d0da"], [0.62, "#8eacb8"], "#3e5c6a"), top: "#9eb8c4", side: "#3e5c6a", ink: CHROME,
     }, () => {
       p.rect(-50, -76, 100, 10, chromeY(p, -76, -66));
       [[-42, -58], [4, -58], [-42, -32], [4, -32]].forEach(([x, y], i) => {
-        p.box(x, y, 38, 22, 2, p.lin(0, y, 0, y + 22, "#ffffff", "#d5e6ee"), null, "#5a7382", 0.9);
+        p.box(x, y, 38, 22, 2, p.lin(0, y, 0, y + 22, "#e8f4f8", "#9eb8c4"), null, "#3a5a68", 0.9);
         ball(p, x + 19, y + 11, 2.8);
         if (i % 2) p.at(x + 8, y + 17, 0.55, () => stack(p, 22, ["#f2a0b8", "#fff0f4"], 3 + i));
       });
@@ -292,7 +348,7 @@
   }
   function vitrine(p, q) {
     const x0 = -48, x1 = 48, base = -28, top = -86, t = 0.12;
-    block(p, q, x0 - 2, base, x1 + 2, -3, t, { front: chromeX(p, x0, x1), top: "#d5e6ee", side: "#7f97a6", ink: CHROME }, () => {
+    block(p, q, x0 - 2, base, x1 + 2, -3, t, { front: chromeX(p, x0, x1), top: "#9eb8c4", side: "#4a6876", ink: CHROME }, () => {
       p.shade(x0, -16, 96, 14, "b", "#1a3a48", 0.35);
     }, 2);
     p.box(x0 - 4, -5, 104, 5, 1.5, chromeY(p, -5, 0), null, CHROME, 1);
@@ -334,7 +390,7 @@
   }
   function bagShelf(p, q, w, h) {
     block(p, q, -w / 2, -h, w / 2, 0, 0.1, {
-      front: p.lin(0, -h, 0, 0, "#f7fcfe", "#b7d0da"), top: "#e8f4f8", side: "#7f97a6", ink: CHROME,
+      front: p.lin(0, -h, 0, 0, "#c5d8e2", "#7f97a6"), top: "#d5e6ee", side: "#5a7382", ink: CHROME,
     }, () => {
       [0.28, 0.62].forEach((t) => p.rect(-w / 2 + 4, -h + h * t, w - 8, 5, chromeY(p, -h + h * t, -h + h * t + 5)));
       [["#e85a7a", 0.18], ["#3d8ec4", 0.5], ["#f0c14a", 0.82]].forEach(([col, u], i) => {
@@ -347,7 +403,7 @@
   }
   function shelves(p, q, w, h) {
     block(p, q, -w / 2, -h, w / 2, 0, 0.11, {
-      front: chromeX(p, -w / 2, w / 2), top: "#e8f4f8", side: "#7f97a6", ink: CHROME,
+      front: chromeX(p, -w / 2, w / 2), top: "#b7d0da", side: "#5a7382", ink: CHROME,
     }, () => {
       [0.22, 0.48, 0.74].forEach((t, i) => {
         p.rect(-w / 2 + 4, -h + h * t, w - 8, 5, chromeY(p, -h + h * t, -h + h * t + 5));
@@ -458,8 +514,8 @@
     },
     live(p, v, t, still) {
       const s = v.sign, hum = still ? 0.5 : 0.5 + 0.3 * Math.sin(t * 1.4);
-      A.halo(p, s.x + s.w * 0.5, s.y + s.h * 0.55, s.w * 0.4, TEAL, 0.1 + hum * 0.1);
-      A.halo(p, v.vp.x, v.F + 18, v.W * 0.22, "#fff1c8", 0.08 + hum * 0.05);
+      A.halo(p, s.x + s.w * 0.5, s.y + s.h * 0.55, s.w * 0.46, TEAL, 0.16 + hum * 0.14);
+      A.halo(p, v.vp.x, v.F + 18, v.W * 0.28, "#fff1c8", 0.14 + hum * 0.08);
     },
     over(p, v, t, still) {
       if (still) return;
