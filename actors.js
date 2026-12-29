@@ -359,7 +359,10 @@
   // The space above the head (`halo`) holds the tap sign or the phone, and should stay clear too.
   const bodyAt = (p, half, tall) => ({ x0: p.x - half, x1: p.x + half, y0: p.y - tall, y1: p.y });
   const covered = (room, p, half, tall) => room.tags.some((t) => overlap(bodyAt(p, half, tall), t) > 0);
-  function cost(room, p, half, tall, others, halo) {
+  // The 48 px frame reaches farther than the body half, and a left-facing cat leads with that wider side.
+  const frameReach = (who, unit) => Math.max(who.ax, CELL - who.ax) * unit;
+  const onScreen = (room, p, reach) => p.x - reach >= (room.edge0 ?? 0) + 1 && p.x + reach <= (room.edge1 ?? room.W) - 1;
+  function cost(room, p, half, tall, others, halo, reach) {
     let n = Math.max(0, p.y - room.floor) * 3;
     for (const t of room.tags) {
       const o = overlap(bodyAt(p, half, tall), t);
@@ -376,8 +379,9 @@
     for (const r of room.props || []) {
       if (p.x + half * 0.45 > r.x0 && p.x - half * 0.45 < r.x1 && p.y > r.y - 8 && p.y < r.y + 22) n += 180;
     }
-    // The drawn body has to stay on the screen, even when the feet may stand near the lane edge.
-    const left = p.x - half - (room.edge0 ?? 0), right = (room.edge1 ?? room.W) - (p.x + half);
+    // The whole frame has to stay on the screen, even when the feet may stand near the lane edge.
+    const span = reach ?? half;
+    const left = p.x - span - (room.edge0 ?? 0), right = (room.edge1 ?? room.W) - (p.x + span);
     if (left < 2) n += 900 + (2 - left) * 24;
     if (right < 2) n += 900 + (2 - right) * 24;
     for (const o of others || []) if (o) {
@@ -387,35 +391,43 @@
     return n;
   }
 
-  function pickSpot(room, half, tall, others, want, rand, halo) {
+  function pickSpot(room, half, tall, others, want, rand, halo, reach) {
     const { lane } = room;
-    let best = null, low = Infinity, clear = null, clearLow = Infinity;
+    const span = reach ?? half;
+    let best = null, low = Infinity, clear = null, clearLow = Infinity, shown = null, shownLow = Infinity;
     const inset = standHalf(half, lane);
     for (let i = 0; i <= 14; i++) {
       for (let j = 0; j <= 5; j++) {
         const p = { x: mix(lane.x0 + inset, lane.x1 - inset, i / 14), y: mix(lane.y0, lane.y1, j / 5) };
-        const n = cost(room, p, half, tall, others, halo) + want(p) + rand() * 4;
+        const n = cost(room, p, half, tall, others, halo, span) + want(p) + rand() * 4;
         if (n < low) { low = n; best = p; }
         if (!covered(room, p, half, tall) && n < clearLow) { clearLow = n; clear = p; }
+        // A clear stand still loses if the frame would hang off the screen.
+        if (!covered(room, p, half, tall) && onScreen(room, p, span) && n < shownLow) { shownLow = n; shown = p; }
       }
     }
-    return clear || best;
+    return shown || clear || best;
   }
   // Phone boutique aisles are barely wider than the two bodies. Search every clear stand, not a coarse grid.
   const tightLane = (room) => room.lane.x1 - room.lane.x0 < 150;
-  function bestClear(room, half, tall, others, score, rand, halo) {
+  function bestClear(room, half, tall, others, score, rand, halo, reach) {
     const { lane } = room;
+    const span = reach ?? half;
     const inset = standHalf(half, lane);
-    let best = null, low = Infinity;
-    for (let i = 0; i <= 24; i++) {
-      for (let j = 0; j <= 10; j++) {
-        const p = { x: mix(lane.x0 + inset, lane.x1 - inset, i / 24), y: mix(lane.y0, lane.y1, j / 10) };
-        if (covered(room, p, half, tall)) continue;
-        const n = score(p) + cost(room, p, half, tall, others, halo) * 0.02 + (rand ? rand() * 2 : 0);
-        if (n < low) { low = n; best = p; }
+    const search = (needInside) => {
+      let best = null, low = Infinity;
+      for (let i = 0; i <= 24; i++) {
+        for (let j = 0; j <= 10; j++) {
+          const p = { x: mix(lane.x0 + inset, lane.x1 - inset, i / 24), y: mix(lane.y0, lane.y1, j / 10) };
+          if (covered(room, p, half, tall)) continue;
+          if (needInside && !onScreen(room, p, span)) continue;
+          const n = score(p) + cost(room, p, half, tall, others, halo, span) * 0.02 + (rand ? rand() * 2 : 0);
+          if (n < low) { low = n; best = p; }
+        }
       }
-    }
-    return best;
+      return best;
+    };
+    return search(true) || search(false);
   }
 
   // ---------------------------------------------------------------- state machines
@@ -460,24 +472,25 @@
 
   const catHalo = (room) => ({ half: 22, tall: CAT.tall + room.sign });
   function catHome(room, rand) {
-    const half = drawnHalf(CAT, cat ? cat.unit : unitOf(CAT));
+    const unit = cat ? cat.unit : unitOf(CAT);
+    const half = drawnHalf(CAT, unit), reach = frameReach(CAT, unit);
     if (tightLane(room)) {
-      const side = bestClear(room, half, CAT.tall, [], (p) => p.x * 3 - p.y * 0.35, rand, catHalo(room));
+      const side = bestClear(room, half, CAT.tall, [], (p) => p.x * 3 - p.y * 0.35, rand, catHalo(room), reach);
       if (side) return side;
     }
-    return pickSpot(room, half, CAT.tall, [], (p) => Math.hypot(p.x - room.home.x, p.y - room.home.y) * 0.4, rand, catHalo(room));
+    return pickSpot(room, half, CAT.tall, [], (p) => Math.hypot(p.x - room.home.x, p.y - room.home.y) * 0.4, rand, catHalo(room), reach);
   }
 
   // The cat's day: rest, wander, now and then pounce.
   function catTurn(cat, room, others, rand, tricks) {
     const roll = rand();
-    const half = drawnHalf(cat.who, cat.unit);
+    const half = drawnHalf(cat.who, cat.unit), reach = frameReach(cat.who, cat.unit);
     const guestNear = (others || []).some((o) => o && Math.abs(o.x - cat.x) < half + (o.half || 16) + 18);
     if (roll < 0.26 && !guestNear) {
-      const reach = 24 * cat.unit;
-      if (cat.x + cat.face * reach > room.lane.x1 || cat.x + cat.face * reach < room.lane.x0) cat.face = -cat.face;
+      const look = 24 * cat.unit;
+      if (cat.x + cat.face * look > room.lane.x1 || cat.x + cat.face * look < room.lane.x0) cat.face = -cat.face;
       const land = { x: cat.x + cat.face * 17 * cat.unit, y: cat.y };
-      if (cost(room, land, half, cat.who.tall, others) < 30) {
+      if (cost(room, land, half, cat.who.tall, others, null, reach) < 30 && onScreen(room, land, reach)) {
         if (tricks.dead && roll < 0.08) startAct(cat, "dead", tricks.dead);
         else startAct(cat, "pounce");
         return;
@@ -490,15 +503,15 @@
     const crowded = guest && Math.abs(guest.x - cat.x) < half + (guest.half || 16) + 10;
     const pair = guest && tightLane(room);
     const to = pair
-      ? (bestClear(room, pad, cat.who.tall, others, (p) => p.x * 5 - p.y * 0.45 - Math.abs(p.x - guest.x), rand, null)
-        || pickSpot(room, pad, cat.who.tall, others, (p) => p.x, rand, null))
+      ? (bestClear(room, pad, cat.who.tall, others, (p) => p.x * 5 - p.y * 0.45 - Math.abs(p.x - guest.x), rand, null, reach)
+        || pickSpot(room, pad, cat.who.tall, others, (p) => p.x, rand, null, reach))
       : pickSpot(room, pad, cat.who.tall, others, (p) => {
         const d = Math.abs(p.x - cat.x);
         // When a visitor is waiting on the same patch of floor, the open side beats every other preference.
         if (crowded) return -Math.abs(p.x - guest.x) * 40 + Math.abs(p.y - cat.y) * 0.2;
         const away = (others || []).reduce((n, o) => n + (o ? Math.max(0, 170 - Math.abs(p.x - o.x)) * 5.4 : 0), 0);
         return (d < far * 0.8 ? 40 : 0) + Math.abs(p.y - cat.y) * 0.3 + away + (goHome ? Math.hypot(p.x - room.home.x, p.y - room.home.y) * 0.3 : rand() * 8);
-      }, rand, crowded ? null : catHalo(room));
+      }, rand, crowded ? null : catHalo(room), reach);
     const path = route({ x: cat.x, y: cat.y }, to, blocksFor(room, half * 0.6), room.lane);
     if (!path) return;
     const free = inLane(room.lane, standHalf(half, room.lane));
@@ -524,12 +537,12 @@
   function spotFor(v, other) {
     const { room } = v, unit = v.a.unit, mid = (room.lane.x0 + room.lane.x1) / 2;
     v.half = drawnHalf(v.a.who, v.a.unit);
-    const half = v.half;
+    const half = v.half, reach = frameReach(v.a.who, unit);
     const crowd = [other, other ? null : { ...room.home, half: 20 }].filter(Boolean);
     if (tightLane(room)) {
       const side = bestClear(room, half, v.a.who.tall, crowd, (p) => other
         ? -p.x * 5 - Math.abs(p.x - other.x)
-        : -p.x * 2 + Math.abs(p.y - room.lane.y0) * 0.05, v.rand, null);
+        : -p.x * 2 + Math.abs(p.y - room.lane.y0) * 0.05, v.rand, null, reach);
       if (side) return side;
     }
     return pickSpot(room, half, v.a.who.tall, crowd,
@@ -537,7 +550,7 @@
         ? -Math.abs(p.x - other.x) * 40 + Math.abs(p.x - mid) * 0.02
         : Math.abs(p.x - mid) * 0.04 + Math.max(0, 110 - Math.abs(p.x - room.door.x)) * 0.2 - (p.y - room.lane.y0) * 0.05,
       v.rand,
-      other ? null : { half: 21 * unit, tall: Math.max(47 * unit, v.a.who.tall + room.sign) });
+      other ? null : { half: 21 * unit, tall: Math.max(47 * unit, v.a.who.tall + room.sign) }, reach);
   }
   function walkTo(v, to, exact) {
     const { a, room } = v;
@@ -568,7 +581,7 @@
     if (v.phase === "enter") {
       if (!a.walk && !done) {
         const { lane } = v.room, away = v.room.door.x > (lane.x0 + lane.x1) / 2 ? 0.72 : 0.28;
-        const to = pickSpot(v.room, v.half, a.who.tall, [other], (p) => Math.abs(p.x - mix(lane.x0, lane.x1, away)) * 0.2, v.rand);
+        const to = pickSpot(v.room, v.half, a.who.tall, [other], (p) => Math.abs(p.x - mix(lane.x0, lane.x1, away)) * 0.2, v.rand, null, frameReach(a.who, a.unit));
         if (!walkTo(v, to)) setPhase(v, "look");
       } else if (done) setPhase(v, "look");
     } else if (v.phase === "look" || v.phase === "look2") {
@@ -580,7 +593,7 @@
         const { lane } = v.room;
         const first = v.phase === "look";
         const to = first
-          ? pickSpot(v.room, v.half, a.who.tall, [other, { x: a.x, half: v.half * 2 }], (p) => Math.abs(p.x - mix(lane.x0, lane.x1, 0.2 + v.rand() * 0.6)) * 0.1, v.rand)
+          ? pickSpot(v.room, v.half, a.who.tall, [other, { x: a.x, half: v.half * 2 }], (p) => Math.abs(p.x - mix(lane.x0, lane.x1, 0.2 + v.rand() * 0.6)) * 0.1, v.rand, null, frameReach(a.who, a.unit))
           : spotFor(v, other);
         if (first) setPhase(v, walkTo(v, to) ? "browse" : "look2");
         else setPhase(v, walkTo(v, to) ? "settle" : "wait");
@@ -605,7 +618,7 @@
   function stepClear(v) {
     const { a, room } = v;
     if (v.still || !covered(room, a, v.half, a.who.tall)) return true;
-    const to = pickSpot(room, v.half, a.who.tall, [], (p) => ground(a, p) * 0.6, v.rand);
+    const to = pickSpot(room, v.half, a.who.tall, [], (p) => ground(a, p) * 0.6, v.rand, null, frameReach(a.who, a.unit));
     if (covered(room, to, v.half, a.who.tall) || !walkTo(v, to)) return true;
     setPhase(v, "step");
     return false;
@@ -639,7 +652,7 @@
 
   const core = {
     CELL, CAT, CAST, LIGHT, ACTS, SHADE, frameAt, sampleAct, actMs, deadAct, planWalk, walkAt, fitEnd, route, beatLen, pixelScale,
-    fitScale, flip, relight, shadow, readRoom, pickSpot, cost, makeActor, startAct, startWalk, advance, catTurn, covered, catHome, makeVisit, stepVisit, stepClear, film, post, leave, tappable,
+    fitScale, flip, relight, shadow, readRoom, pickSpot, cost, makeActor, startAct, startWalk, advance, catTurn, covered, catHome, makeVisit, stepVisit, stepClear, film, post, leave, tappable, frameReach, onScreen,
   };
   if (typeof document === "undefined") return { core, CAST: album() };
 
@@ -648,7 +661,7 @@
   // Only paces the picture (progress bar and likes). The engine ends the video.
   const FILM_MS = 3000;
   const G = () => root.LIUU;
-  const rand = Math.random;
+  const rand = () => Math.random();
   let room = null, level = 0;
   let visit = null, expected = false;
   let ticks = 0, clock = 0, restMs = 1800, wasReady = false, readyAt = 0, tapsWhileResting = 0;

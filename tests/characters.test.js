@@ -230,6 +230,23 @@ describe("a visit", () => {
     const spot = core.pickSpot(room, 28, 100, [{ x: 250, half: 30 }], () => 0, seeded(2));
     expect(core.covered(room, spot, 28, 100)).toBe(false);
   });
+  it("keeps the cat on screen when a visitor takes the open side", () => {
+    const room = core.readRoom({
+      k: 1, w: 322, W: 322, H: 420,
+      lane: { x0: 34, x1: 288, y0: 300, y1: 400 },
+      home: { x: 168, y: 360 }, door: { x: -30, y: 386 }, store: {},
+    }, []);
+    const unit = CAT.tall / CAT.art, reach = core.frameReach(CAT, unit);
+    const cat = core.makeActor(CAT, { x: 168, y: 360 });
+    cat.unit = unit;
+    const guest = { x: 260, half: 28 };
+    for (let i = 0; i < 60; i++) {
+      core.catTurn(cat, room, [guest], seeded(i + 11), {});
+      for (let n = 0; n < 2000 && cat.mode !== "idle"; n++) core.advance(cat, 0.016, false);
+      expect(cat.mode).toBe("idle");
+      expect(core.onScreen(room, cat, reach)).toBe(true);
+    }
+  });
   it("keeps a step below the lane inside the room", () => {
     const room = roomFor();
     expect(room.lane.y1).toBeLessThanOrEqual(room.H - 2);
