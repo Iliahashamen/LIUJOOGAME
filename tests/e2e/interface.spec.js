@@ -180,7 +180,7 @@ test("settings, album, upgrades, welcome, posted, and sale screens open", async 
   await page.locator("#upgradeBtn").click();
   await expect(page.locator("#upgradeModal")).toBeVisible();
   await expect(page.locator(".upgrade-row")).toHaveCount(4);
-  await expect(page.locator(".upgrade-row")).toContainText("Social Media Ad");
+  await expect(page.locator(".upgrade-row").filter({ hasText: "Social Media Ad" })).toHaveCount(1);
   await page.locator("#upgradeClose").click();
 
   await page.evaluate(() => window.LIUU.emit("visit", { id: 1, phase: "posted", fans: 18, together: true }));

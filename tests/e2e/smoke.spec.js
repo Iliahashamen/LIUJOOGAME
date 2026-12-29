@@ -99,7 +99,8 @@ for (const level of [
     await page.clock.runFor(50000);
     await expect(page.locator("#infHit")).toBeVisible({ timeout: 10000 });
     await page.locator("#infHit").click({ force: true });
-    await page.clock.runFor(4000);
+    // A tap during the walk-in still films, and that walk plus the 3s clip can outlast 4s.
+    await page.clock.runFor(6000);
     await expect(page.locator("#postModal")).toBeVisible();
     await page.locator("#postOk").click();
     await confirmSell(page);

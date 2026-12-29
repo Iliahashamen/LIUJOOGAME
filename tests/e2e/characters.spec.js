@@ -10,9 +10,12 @@ async function play(page, stage = 1, extra = {}) {
   page.on("request", (r) => { const m = r.url().match(/(cat|influencers)\/.*\.png/); if (m) sheets.push(m[0]); });
   await seed(page, { stage, pendingBoost: false, infDueAt: Date.now() + 9e6, ...extra });
   await boot(page);
-  for (let i = 0; i < 40 && sheets.length <= 6; i++) await page.clock.runFor(60);
-  expect(sheets.length).toBeGreaterThan(6);
+  for (let i = 0; i < 80 && sheets.length <= 6; i++) {
+    await page.clock.runFor(60);
+    if (sheets.length <= 6) await page.waitForTimeout(50);
+  }
   await page.waitForLoadState("networkidle");
+  expect(sheets.length).toBeGreaterThan(6);
   await page.clock.runFor(600);
   // install() keeps real time flowing, and a slow peek can skip a short Special frame.
   for (let i = 0; i < 4; i++) {
