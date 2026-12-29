@@ -1,4 +1,4 @@
-const CACHE = "liuuj-oo-v26";
+const CACHE = "liuuj-oo-v27";
 const ASSETS = [
   "./", "./index.html", "./manifest.webmanifest", "./game.css", "./storage.css",
   "./logic.js", "./art.js", "./audio.js", "./actors.js", "./storage.js", "./ui.js", "./game.js",
