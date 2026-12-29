@@ -91,6 +91,7 @@ describe("restock after a manual sale", () => {
     state.owned = [item];
     L.sellItem(state, item.id);
     expect(L.restockCost(state, "socks")).toBeGreaterThan(0);
+    state.owned.push(L.makeItem("shirts", 0, 1, 0, 0));
     L.applyPrestige(state);
     expect(state.freed).toBeNull();
     expect(state.stage).toBe(2);

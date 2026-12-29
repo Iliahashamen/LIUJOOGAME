@@ -59,7 +59,8 @@
   function skyline(p, x, y0, y1, w, seed) {
     const h = y1 - y0, l = x - w / 2;
     p.clip(rr(l, y0, w, h, 2), () => {
-      p.rect(l, y0, w, h, p.lin(0, y0, 0, y1, "#1a2860", [0.26, "#4a3a88"], [0.5, "#d06a78"], [0.72, "#f0a060"], [1, "#ffd090"]));
+      p.rect(l, y0, w, h, p.lin(0, y0, 0, y1, "#142058", [0.26, "#4a3a88"], [0.5, "#d06a78"], [0.72, "#f0a060"], [1, "#ffd090"]));
+      lit(p, () => p.glow(l + w * 0.7, y0 + h * 0.18, 28, "#ffe9c4", 0.35));
       const r = rng(seed);
       for (let i = 0; i < 22; i++) p.oval(l + r() * w, y0 + r() * h * 0.32, 0.5 + r() * 0.6, 0.5 + r() * 0.6, `rgba(255,246,230,${0.45 + r() * 0.5})`, null, 0);
       p.glow(l + w * 0.68, y0 + h * 0.16, 26, "#ffe9c4", 0.55);
@@ -80,11 +81,12 @@
   function wall(p, v) {
     const { W, F } = v, top = -v.bleed.t, x0 = -v.bleed.l, w = W + v.bleed.l + v.bleed.r;
     p.rect(x0, top, w, F - top, p.lin(0, top, 0, F, "#efe0c8", [0.4, "#fff8ee"], [0.78, "#ead8b8"], "#dcc8a4"));
-    p.specks(x0, top, w, F - top, 100, ["rgba(180,150,110,.16)", "rgba(255,255,255,.24)"], 1.1, 21);
+    p.specks(x0, top, w, F - top, 140, ["rgba(180,150,110,.18)", "rgba(255,255,255,.28)"], 1.1, 21);
     const r = rng(8);
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 18; i++) {
       const x = x0 + r() * w, y = top + r() * (F - top);
-      p.line(`M${x} ${y}Q${x + 30} ${y + 18} ${x + 70} ${y + 8}`, "rgba(180,140,90,.2)", 1.15);
+      p.line(`M${x} ${y}Q${x + 30} ${y + 18} ${x + 70} ${y + 8}`, "rgba(180,140,90,.26)", 1.2);
+      p.line(`M${x + 8} ${y + 10}Q${x + 36} ${y + 4} ${x + 62} ${y + 16}`, "rgba(255,236,200,.18)", 0.9);
     }
     const panes = v.wide ? 4 : 2, gap = 10, pw = (W - 24 - gap * (panes - 1)) / panes;
     const y0 = v.sign.y + v.sign.h + 10, y1 = F - 16;
@@ -111,7 +113,14 @@
     p.rect(x0, F - 20, w, 3.4, goldY(p, F - 20, F - 16.6));
     p.rect(x0, top, w, Math.max(16, v.sign.y - 2 - top), p.lin(0, top, 0, v.sign.y, "#fff6e8", "#ead8b8"));
     p.rect(x0, v.sign.y - 6, w, 6, goldY(p, v.sign.y - 6, v.sign.y));
-    lit(p, () => p.rect(x0, top, w, 50, p.lin(0, top, 0, top + 50, "rgba(255,220,150,.42)", "rgba(255,220,150,0)")));
+    lit(p, () => p.rect(x0, top, w, 56, p.lin(0, top, 0, top + 56, "rgba(255,220,150,.52)", "rgba(255,220,150,0)")));
+    const sconces = v.wide ? [0.12, 0.88] : [0.08, 0.92];
+    sconces.forEach((u) => {
+      const sx = u * v.W, sy = v.sign.y + v.sign.h * 0.42;
+      p.box(sx - 5, sy - 8, 10, 16, 2, goldY(p, sy - 8, sy + 8), null, GOLD_INK, 0.8);
+      lit(p, () => p.glow(sx, sy + 4, 18, "#ffe0a0", 0.5));
+      p.oval(sx, sy + 6, 3.2, 4.2, "#fff6d0", null, 0);
+    });
   }
 
   function floor(p, v) {
@@ -156,7 +165,11 @@
       c.restore();
     });
     lit(p, () => p.at(v.vp.x, F + depth * 0.32, [W * 0.42, depth * 0.46], () => {
-      p.c.fillStyle = p.rad(0, 0, 1, [0, "rgba(255,210,120,.34)"], [1, "rgba(255,210,120,0)"]);
+      p.c.fillStyle = p.rad(0, 0, 1, [0, "rgba(255,210,120,.46)"], [1, "rgba(255,210,120,0)"]);
+      p.c.fillRect(-1, -1, 2, 2);
+    }));
+    lit(p, () => p.at(v.vp.x, F + 10, [W * 0.3, 28], () => {
+      p.c.fillStyle = p.rad(0, 0, 1, [0, "rgba(255,180,140,.22)"], [1, "rgba(255,180,140,0)"]);
       p.c.fillRect(-1, -1, 2, 2);
     }));
     p.rect(x0, F, w, 22, p.lin(0, F, 0, F + 22, "rgba(80,48,20,.36)", "rgba(80,48,20,0)"));
@@ -184,7 +197,8 @@
         const r = rng(8); for (let i = 0; i < 180; i++) { const a = r() * TAU, q = Math.sqrt(r()) * rx; p.line(`M${Math.cos(a) * q} ${Math.sin(a) * q}l${2 + r() * 4} ${2 + r() * 3}`, r() < 0.5 ? "rgba(255,180,200,.16)" : "rgba(40,8,16,.2)", 1.3); }
       }, "#3a0c20", 1.3);
       p.oval(0, 0, rx * 0.86, rx * 0.86, null, null, "#e6af4b", 2.2);
-      p.oval(0, 0, rx * 0.34, rx * 0.34, "rgba(255,210,140,.16)", null, 0);
+      p.oval(0, 0, rx * 0.7, rx * 0.7, null, null, "#f3c866", 1.1);
+      p.oval(0, 0, rx * 0.34, rx * 0.34, "rgba(255,210,140,.22)", null, 0);
     });
   }
 
@@ -210,16 +224,17 @@
   }
 
   function chandelier(p) {
-    p.line("M0 -70L0 -28", GOLD_INK, 2.2); p.line("M0 -70L0 -28", "#f3c866", 1.1);
-    ball(p, 0, -28, 5);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU, x = Math.cos(a) * 22, y = -18 + Math.sin(a) * 6;
-      p.line(`M0 -26L${x} ${y}`, "#d4a04a", 1.4);
-      p.box(x - 2, y, 4, 10, 1, goldY(p, y, y + 10), null, GOLD_INK, 0.6);
-      lit(p, () => p.glow(x, y + 12, 10, "#ffe9a8", 0.55));
-      p.oval(x, y + 12, 2.2, 3.2, "#fff6d0", null, 0);
+    p.line("M0 -78L0 -30", GOLD_INK, 2.4); p.line("M0 -78L0 -30", "#f3c866", 1.2);
+    ball(p, 0, -30, 6);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU, x = Math.cos(a) * 28, y = -18 + Math.sin(a) * 7;
+      p.line(`M0 -28L${x} ${y}`, "#d4a04a", 1.5);
+      p.box(x - 2.2, y, 4.4, 12, 1, goldY(p, y, y + 12), null, GOLD_INK, 0.6);
+      lit(p, () => p.glow(x, y + 14, 13, "#ffe9a8", 0.62));
+      p.oval(x, y + 14, 2.4, 3.6, "#fff6d0", null, 0);
     }
-    ball(p, 0, -8, 4);
+    ball(p, 0, -8, 4.6);
+    lit(p, () => p.glow(0, -6, 26, "#ffe0a0", 0.28));
   }
 
   function rail(p, q, w, h, items) {
@@ -406,7 +421,7 @@
       v.film = { x: cx + (wide ? 58 : 22), y: lerp(v.lane.y0, v.lane.y1, 0.42) };
       v.door = { x: W + 28, y: v.lane.y1 };
       v.vip = { x: wide ? cx - 92 : cx, y: wide ? lerp(mid, front, 0.16) : back + 22 };
-      v.lamps = wide ? [{ x: cx, y: -6, s: 0.7 }] : [{ x: cx, y: short ? 0 : -8, s: short ? 0.38 : 0.5 }];
+      v.lamps = wide ? [{ x: cx, y: -10, s: 0.82 }] : [{ x: cx, y: short ? -2 : -12, s: short ? 0.46 : 0.62 }];
       v.rug = { x: cx, y: lerp(v.lane.y0, v.lane.y1, 0.55), rx: wide ? 116 : 70, ry: wide ? 30 : 22 };
       return v;
     },
@@ -459,11 +474,15 @@
     },
     live(p, v, t, still) {
       const s = v.sign, hum = still ? 0.5 : 0.5 + 0.28 * Math.sin(t * 1.2);
-      A.halo(p, s.x + s.w * 0.5, s.y + s.h * 0.55, s.w * 0.38, GOLD, 0.1 + hum * 0.08);
+      A.halo(p, s.x + s.w * 0.5, s.y + s.h * 0.55, s.w * 0.38, GOLD, 0.12 + hum * 0.1);
+      (v.lamps || []).forEach((l) => A.halo(p, l.x, l.y + 28 * l.s, 36 * l.s, "#ffe0a0", 0.1 + hum * 0.08));
     },
     over(p, v, t, still) {
       if (still) return;
+      p.c.save();
+      p.c.globalCompositeOperation = "destination-over";
       A.motes(p, t, v.W * 0.1, v.sign.y + v.sign.h, v.W * 0.8, v.H - v.sign.h - v.sign.y, v.wide ? 16 : 8, "#ffe9c0");
+      p.c.restore();
     },
   };
 })(window.LIUUArt);

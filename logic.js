@@ -44,6 +44,7 @@
     grant: level.grant, base: level.base, growth: level.growth, scale: level.scale,
     pickCd: level.pickCd != null ? level.pickCd : 10000 + 3000 * LEVELS.indexOf(level),
     readyValue: level.readyValue, targetMin: level.targetMin, social: level.social || 1,
+    catReward: level.catReward, infReward: level.infReward, infViralSec: level.infViralSec,
     goal: level.goal || level.cats[0],
   }));
 
@@ -75,6 +76,16 @@
   const MAX_STAGE = CONFIG.maxStage;
 
   function nowMs(now) { return now == null ? Date.now() : now; }
+
+  function finiteMoney(n) {
+    const v = Number(n);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  }
+
+  function finiteCount(n) {
+    const v = Number(n);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  }
 
   function safeElapsedSec(last, now) {
     const ts = nowMs(now);
@@ -231,6 +242,17 @@
     if (out.clearedBoutique == null) out.clearedBoutique = false;
     if (out.clockAt == null) out.clockAt = nowMs(now);
     if (!Array.isArray(out.owned)) out.owned = [];
+    out.money = finiteMoney(out.money);
+    out.runEarn = finiteMoney(out.runEarn);
+    out.lifeEarn = finiteMoney(out.lifeEarn);
+    out.stars = Math.max(0, Math.floor(finiteCount(out.stars)));
+    out.catBonus = finiteCount(out.catBonus);
+    out.infBonus = finiteCount(out.infBonus);
+    out.infAllBonus = finiteCount(out.infAllBonus);
+    out.followers = Math.floor(finiteCount(out.followers));
+    out.pendingOffline = finiteMoney(out.pendingOffline);
+    out.viralLeft = finiteCount(out.viralLeft);
+    out.speed = Number.isFinite(Number(out.speed)) && out.speed > 0 ? Math.min(10, Number(out.speed)) : 1;
     if (out.stage > 12) out.stage = MAX_STAGE;
     if (out.stage > MAX_STAGE) out.stage = MAX_STAGE;
     if (out.stage < 1) out.stage = 1;
@@ -253,8 +275,8 @@
       catItems(items, cat).sort((a, b) => itemValue(b) - itemValue(a)).slice(st.slots[cat]).forEach((it) => extra.add(it));
     });
     out.owned = items.filter((it) => !extra.has(it));
-    out.money = Number(out.money) || 0;
     extra.forEach((it) => { out.money += resalePrice(out, it); });
+    out.money = finiteMoney(out.money);
     syncFullMoment(out);
     syncCooldownLeft(out, now);
     return out;
@@ -281,7 +303,7 @@
         const json = decodeURIComponent(escape(atob(text.slice(9))));
         return migrateSave(json, now);
       }
-      return migrateSave(text, now);
+      return null;
     } catch {
       return null;
     }
@@ -401,12 +423,13 @@
 
   // Returns { item, cash }, or null when the item is not in the store.
   function sellItem(state, id) {
+    if (state.pendingBoost) return null;
     const i = (state.owned || []).findIndex((it) => it.id === id);
     if (i < 0) return null;
     const it = state.owned[i];
     const cash = resalePrice(state, it);
     state.owned.splice(i, 1);
-    state.money += cash;
+    state.money = finiteMoney(state.money) + cash;
     const f = freedIn(state, it.cat);
     setFreed(state, it.cat, f.n + 1, f.owed + pieceCost(it) * CONFIG.restockRate);
     syncFullMoment(state);
@@ -439,7 +462,8 @@
 
   function income(state) {
     const n = incomeNow(state, state.owned);
-    return state.viralLeft > 0 ? n * 2 : n;
+    const rate = state.viralLeft > 0 ? n * 2 : n;
+    return Number.isFinite(rate) && rate > 0 ? rate : 0;
   }
 
   function itemCost(cat, ownedN, stg, discount) {
@@ -487,7 +511,10 @@
 
   function applyStageBoost(state, b) {
     if (b.kind === "cash") {
-      state.money += b.cash; state.runEarn += b.cash; state.lifeEarn += b.cash;
+      const cash = finiteMoney(b.cash);
+      state.money = finiteMoney(state.money) + cash;
+      state.runEarn = finiteMoney(state.runEarn) + cash;
+      state.lifeEarn = finiteMoney(state.lifeEarn) + cash;
     } else if (b.kind === "shirts") {
       const cap = slotCap(state, "shirts");
       if (slotCount(state, "shirts") < cap) state.owned.push(giftShirt("Dad's striped shirt", 200, 1));
@@ -516,8 +543,11 @@
 
   function applyTap(state) {
     const gain = tapGain(state);
+    if (!Number.isFinite(gain) || gain <= 0) return 0;
     if (state.tut === 2) state.tut = 3;
-    state.money += gain; state.runEarn += gain; state.lifeEarn += gain;
+    state.money = finiteMoney(state.money) + gain;
+    state.runEarn = finiteMoney(state.runEarn) + gain;
+    state.lifeEarn = finiteMoney(state.lifeEarn) + gain;
     return gain;
   }
 
@@ -541,6 +571,9 @@
 
   function syncCooldownLeft(state, now) {
     const ts = nowMs(now);
+    // Older saves kept only the remaining wait. Rebuild the timestamp so a reload cannot skip it.
+    if (!(state.pickReadyAt > 0) && state.pickCdLeft > 0) state.pickReadyAt = (state.clockAt || ts) + state.pickCdLeft;
+    if (!(state.catReadyAt > 0) && state.catCdLeft > 0) state.catReadyAt = (state.clockAt || ts) + state.catCdLeft;
     if (state.clockAt && ts < state.clockAt) {
       const pickLeft = Math.max(0, (state.pickReadyAt || 0) - state.clockAt);
       const catLeft = Math.max(0, (state.catReadyAt || 0) - state.clockAt);
@@ -594,11 +627,13 @@
   }
 
   function buyItem(state, it, now) {
-    if (!it || !pickReady(state, now)) return false;
+    if (!it || state.pendingBoost || !pickReady(state, now)) return false;
+    if (!Number.isFinite(it.cost) || it.cost <= 0) return false;
+    state.money = finiteMoney(state.money);
     // A listing rolled before a sale does not include the restock yet. Charge it anyway.
     const extra = it.restock ? 0 : restockCost(state, it.cat);
     const price = it.cost + extra;
-    if (state.money < price) return false;
+    if (!Number.isFinite(price) || price <= 0 || state.money < price) return false;
     const freed = freedIn(state, it.cat);
     const owed = freed.owed - (it.restock || extra);
     if (!isCatFull(state, it.cat)) {
@@ -623,7 +658,7 @@
   }
 
   function canSell(state) {
-    return !state.pendingBoost;
+    return !state.pendingBoost && (state.owned || []).length > 0;
   }
 
   function sellProceeds(state) {
@@ -653,6 +688,7 @@
 
   function applyPrestige(state) {
     if (!canSell(state)) return 0;
+    state.money = finiteMoney(state.money);
     const sale = salePreview(state);
     const sold = sale.proceeds;
     const gained = sale.stars;
@@ -677,6 +713,7 @@
     state.ups = defaultUps();
     state.pendingBoost = true;
     state.stageBoost = defaultBoost();
+    state.viralLeft = 0;
     return gained;
   }
 
@@ -696,9 +733,36 @@
   }
 
   function catShootReward(state) {
+    const st = STAGES[Math.max(0, Math.min(MAX_STAGE - 1, (state.stage || 1) - 1))];
     const b = state.stageBoost || defaultBoost();
-    const raw = (0.06 + state.stage * 0.05 + state.owned.length * 0.012 + state.stars * 0.02) * (b.catReward || 1);
-    return +raw.toFixed(2);
+    const fill = 1 + Math.min(0.28, (state.owned || []).length * 0.006);
+    const stars = 1 + Math.min(0.2, (state.stars || 0) * 0.01);
+    const raw = (st.catReward || 0.22) * fill * stars * (b.catReward || 1);
+    return +Math.max(0, raw).toFixed(2);
+  }
+
+  function influencerReward(state, together) {
+    const st = STAGES[Math.max(0, Math.min(MAX_STAGE - 1, (state.stage || 1) - 1))];
+    const bonus = (st.infReward || 0.08) + (together ? (st.infReward || 0.08) * 0.35 : 0);
+    return {
+      fans: Math.round(18 + state.stage * 14 + state.stars * 2),
+      bonus: +bonus.toFixed(2),
+      viralMs: Math.round((st.infViralSec || 180) * 1000),
+      catBonus: together ? +((st.catReward || 0.22) * 0.12).toFixed(2) : 0,
+    };
+  }
+
+  function applyInfluencerPost(state, together) {
+    const reward = influencerReward(state, together);
+    state.followers = Math.floor(finiteCount(state.followers)) + reward.fans;
+    state.infBonus = +(finiteCount(state.infBonus) + reward.bonus).toFixed(2);
+    state.viralLeft = reward.viralMs;
+    state.infMet |= 1 << (state.stage - 1);
+    if (!state.infAllBonus && (state.infMet & ((1 << MAX_STAGE) - 1)) === ((1 << MAX_STAGE) - 1)) {
+      state.infAllBonus = +(0.35 + state.stage * 0.08).toFixed(2);
+    }
+    if (reward.catBonus) state.catBonus = +((state.catBonus || 0) + reward.catBonus).toFixed(2);
+    return reward;
   }
 
   function catReadyNow(state, now) {
@@ -710,7 +774,8 @@
     if (!catReadyNow(state, now)) return 0;
     const ts = nowMs(now);
     const gain = catShootReward(state);
-    state.catBonus = +((state.catBonus || 0) + gain).toFixed(2);
+    if (!Number.isFinite(gain) || gain <= 0) return 0;
+    state.catBonus = +(finiteCount(state.catBonus) + gain).toFixed(2);
     state.catShoots = (state.catShoots || 0) + 1;
     const wait = catCooldownMs(state) / (state.speed || 1);
     state.catReadyAt = ts + wait;
@@ -762,16 +827,20 @@
     syncCooldownLeft(state, ts);
     const preview = offlinePreview(state, ts);
     if (preview.gain) {
-      state.pendingOffline = (state.pendingOffline || 0) + preview.gain;
+      state.pendingOffline = finiteMoney(state.pendingOffline) + preview.gain;
       state.pendingOfflineSec = Math.max(state.pendingOfflineSec || 0, preview.elapsed);
     }
+    // Stamp the absence now so a second apply cannot pay the same hours again.
+    state.last = ts;
     return preview;
   }
 
   function collectOffline(state) {
-    const gain = state.pendingOffline || 0;
+    const gain = finiteMoney(state.pendingOffline);
     if (gain >= 0.05) {
-      state.money += gain; state.runEarn += gain; state.lifeEarn += gain;
+      state.money = finiteMoney(state.money) + gain;
+      state.runEarn = finiteMoney(state.runEarn) + gain;
+      state.lifeEarn = finiteMoney(state.lifeEarn) + gain;
     }
     state.pendingOffline = 0;
     state.pendingOfflineSec = 0;
@@ -899,6 +968,7 @@
     boostEffect, applyStageBoost, tapGain, applyTap, buyItem, canPlace, canSell,
     prestigeGain, applyPrestige, pickCooldownMs, tickPickCd, pickReady, startPickCd, syncCooldownLeft,
     tickCatCd, catCooldownMs, catShootReward, catReadyNow, applyCatShoot,
+    influencerReward, applyInfluencerPost,
     nextVisitWait, influencerDue, scheduleVisit, offlinePreview, applyOffline, collectOffline,
     stageOffers, typicalReady, nextGoal, simulateStage, simulateRun, simulateStageFill, safeElapsedSec,
   };

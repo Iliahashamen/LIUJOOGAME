@@ -237,14 +237,17 @@ describe("slots, buying, swaps, and selling", () => {
   it("lets the player sell before the store is full, with proceeds from contents", () => {
     const empty = L.fresh(0);
     L.applyStageBoost(empty, L.STAGE_BOOSTS[1][0]);
-    expect(L.canSell(empty)).toBe(true);
+    expect(L.canSell(empty)).toBe(false);
     expect(L.sellProceeds(empty)).toBe(0);
+    expect(L.applyPrestige(empty)).toBe(0);
+    expect(empty.stage).toBe(1);
 
     const stocked = L.fresh(0);
     L.applyStageBoost(stocked, L.STAGE_BOOSTS[1][0]);
     stocked.money = 200;
     const shirt = L.makeItem("shirts", 0, 1, 0, 0);
     L.buyItem(stocked, shirt, 0);
+    expect(L.canSell(stocked)).toBe(true);
     expect(L.sellProceeds(stocked)).toBeGreaterThan(L.sellProceeds(empty));
     expect(L.prestigeGain(stocked)).toBeGreaterThan(0);
     const gained = L.applyPrestige(stocked);
@@ -271,6 +274,7 @@ describe("slots, buying, swaps, and selling", () => {
     L.applyStageBoost(state, L.STAGE_BOOSTS[3][0]);
     expect(L.salePreview(state).ending).toBe(false);
     expect(L.salePreview(state).next).toBe("Mall store");
+    state.owned.push(L.makeItem("bags", 0, 3, 0, 0));
     L.applyPrestige(state);
     expect(state.stage).toBe(4);
     expect(state.pendingBoost).toBe(true);
@@ -560,6 +564,7 @@ describe("typical readiness", () => {
 describe("selling one item", () => {
   it("frees the slot and never pays more than the item cost", () => {
     const state = L.fresh();
+    L.applyStageBoost(state, L.STAGE_BOOSTS[1][0]);
     const item = L.makeItem("shirts", 0, 1, 0, 0);
     state.owned = [item];
     const money = state.money, earned = state.runEarn;

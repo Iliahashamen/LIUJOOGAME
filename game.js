@@ -103,7 +103,7 @@
       return true;
     },
     buy(item) {
-      if (!item || sale) return false;
+      if (!item || sale || state.pendingBoost) return false;
       const old = L.isCatFull(state, item.cat) ? L.lowestInCat(state, item.cat) : null;
       const before = L.income(state);
       const kind = L.buyItem(state, item);
@@ -145,18 +145,20 @@
       showLevel();
     },
     serve() {
+      if (sale) return 0;
       const cash = L.applyTap(state);
       refresh();
       emit("serve", { cash });
       return cash;
     },
     catAd() {
+      if (sale) return 0;
       const reward = L.applyCatShoot(state);
       if (reward) commit("cat-ad", { reward });
       return reward;
     },
     film() {
-      if (!visit || visit.phase !== "enter") return false;
+      if (sale || !visit || visit.phase !== "enter") return false;
       phase("film");
       return true;
     },
@@ -222,17 +224,12 @@
     L.scheduleVisit(state);
   }
   function posted() {
+    if (!visit || visit.phase !== "film") return;
     const { id } = visit, together = L.catReadyNow(state);
-    const fans = Math.round(18 + id * 14 + state.stage * 6 + state.stars * 2);
-    state.followers = (state.followers || 0) + fans;
-    state.infBonus = +((state.infBonus || 0) + 0.04 + id * 0.018 + state.stage * 0.012 + (together ? 0.04 : 0)).toFixed(2);
-    state.viralLeft = (180 + id * 8) * 1000;
-    state.infMet |= 1 << (id - 1);
-    if (!state.infAllBonus && (state.infMet & ((1 << L.MAX_STAGE) - 1)) === ((1 << L.MAX_STAGE) - 1)) state.infAllBonus = 0.35 + state.stage * 0.04;
-    if (together) state.catBonus = +((state.catBonus || 0) + 0.03).toFixed(2);
+    const reward = L.applyInfluencerPost(state, together);
     visit.phase = "posted";
     visit.t = 0;
-    commit("visit", { id, phase: "posted", fans, together });
+    commit("visit", { id, phase: "posted", fans: reward.fans, together });
   }
   function tickVisit(dt) {
     const speed = state.speed || 1;
@@ -415,9 +412,14 @@
     last = now;
     if (!document.hidden && view) {
       // A long gap means the device slept. Pay it as time away, with its cap.
-      if (gap > L.CONFIG.offlineMinSec) { away(); gap = 0; }
-      const dt = Math.min(0.25, gap), gain = L.income(state) * gap * (state.speed || 1);
-      state.money += gain; state.runEarn += gain; state.lifeEarn += gain;
+      // A hitch longer than a couple of seconds is paid as time away, never as live income.
+      if (gap > 2) { away(); gap = 0; }
+      const dt = Math.min(0.25, gap), gain = L.income(state) * dt * (state.speed || 1);
+      if (Number.isFinite(gain) && gain > 0) {
+        state.money = (Number.isFinite(state.money) && state.money > 0 ? state.money : 0) + gain;
+        state.runEarn = (Number.isFinite(state.runEarn) && state.runEarn > 0 ? state.runEarn : 0) + gain;
+        state.lifeEarn = (Number.isFinite(state.lifeEarn) && state.lifeEarn > 0 ? state.lifeEarn : 0) + gain;
+      }
       unsaved += gap;
       if (unsaved > 2) save();
       if (state.pickBell && L.pickReady(state)) {
