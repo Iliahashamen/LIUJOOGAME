@@ -1,7 +1,7 @@
-const CACHE = "liuuj-oo-v29";
+const CACHE = "liuuj-oo-v30";
 const ASSETS = [
   "./", "./index.html", "./manifest.webmanifest", "./game.css", "./storage.css", "./fonts/fredoka-latin.woff2",
-  "./logic.js", "./art.js", "./audio.js", "./actors.js", "./storage.js", "./ui.js", "./game.js",
+  "./levels.js", "./logic.js", "./art.js", "./audio.js", "./actors.js", "./storage.js", "./ui.js", "./game.js",
   "./room1.js", "./room2.js", "./room3.js",
   ...["Idle", "Walk", "Attack", "Hurt"].map((n) => "./cat/" + n + ".png"),
   ...[3, 4, 6].flatMap((id) => ["Idle", "Walk", "Special"].map((n) => "./influencers/" + id + "/" + n + ".png")),

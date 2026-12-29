@@ -21,8 +21,23 @@ describe("catalog and config", () => {
     expect(L.NAMES.shirts.length).toBeGreaterThan(1);
     expect(L.UPGRADES).toHaveLength(3);
     expect(L.MAX_STAGE).toBe(3);
+    expect(L.MAX_STAGE).toBe(require("../levels.js").LEVELS.length);
     expect(L.OFFLINE_CAP_SEC).toBe(L.CONFIG.offlineCapSec);
     expect(L.INF_PITY_MS).toBe(L.CONFIG.infPityMs);
+  });
+
+  it("reads every shipped level from the level list", () => {
+    const { LEVELS } = require("../levels.js");
+    expect(LEVELS.map((level) => level.name)).toEqual(["Small bedroom", "Corner stall", "LIUU JOO boutique"]);
+    for (const level of LEVELS) {
+      expect(level.id).toBeGreaterThan(0);
+      expect(level.look).toBeTruthy();
+      expect(level.cats.length).toBeGreaterThan(0);
+      expect(level.boosts).toHaveLength(2);
+      expect(level.slots).toBeTruthy();
+      expect(L.STAGES[level.id - 1].name).toBe(level.name);
+      expect(L.STAGE_BOOSTS[level.id]).toEqual(level.boosts);
+    }
   });
 
   it("builds priced marketplace items from the catalog", () => {
