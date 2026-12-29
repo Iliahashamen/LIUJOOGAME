@@ -361,7 +361,7 @@
   function goal(state) {
     if (state.pendingBoost) return { text: "Pick a starting boost", p: 0 };
     const st = L.STAGES[state.stage - 1], filled = L.slotsFilled(state) / L.slotsTotal(state);
-    const cat = st.cats.find((c) => !L.isCatFull(state, c));
+    const cat = (st.goal && !L.isCatFull(state, st.goal) && st.goal) || st.cats.find((c) => !L.isCatFull(state, c));
     if (cat) return { text: "Fill your " + lower(cat), p: filled };
     const worth = L.storeValue(state) / st.readyValue;
     return worth < 1 ? { text: "Swap in better pieces", p: worth } : { text: "Ready to sell!", p: 1 };

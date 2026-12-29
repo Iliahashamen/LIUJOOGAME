@@ -35,7 +35,7 @@
   function tagMax(level, cat) {
     if (level === 3) return cat === "underwear" || cat === "jewelry" ? 120 : 96;
     if (level === 2) return 118;
-    if (level >= 4) return cat === "underwear" || cat === "jewelry" || cat === "jackets" ? 108 : 92;
+    if (level >= 4) return cat === "underwear" || cat === "jewelry" || cat === "jackets" ? 104 : 92;
     return 108;
   }
   function plate(level, w) {

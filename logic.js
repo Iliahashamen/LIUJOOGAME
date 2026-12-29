@@ -44,6 +44,7 @@
     grant: level.grant, base: level.base, growth: level.growth, scale: level.scale,
     pickCd: level.pickCd != null ? level.pickCd : 10000 + 3000 * LEVELS.indexOf(level),
     readyValue: level.readyValue, targetMin: level.targetMin, social: level.social || 1,
+    goal: level.goal || level.cats[0],
   }));
 
   const UPGRADES = [
@@ -803,7 +804,7 @@
     if (state.pendingBoost) return "Pick a starting boost";
     if (!pickReady(state)) return "Wait for the next marketplace pick";
     const st = STAGES[state.stage - 1];
-    const open = st.cats.find((cat) => !isCatFull(state, cat));
+    const open = (!isCatFull(state, st.goal) && st.goal) || st.cats.find((cat) => !isCatFull(state, cat));
     if (open) return "Fill " + CATS[open].name + " slots";
     if (storeValue(state) < st.readyValue) return "Swap in better pieces";
     return "Sell the store when you are ready";

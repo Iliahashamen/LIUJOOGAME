@@ -18,7 +18,7 @@ const apart = (a, b) => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y
 
 describe.each(SCREENS)("flagship store at %ix%i", (w, h) => {
   it("keeps all ten counters on screen, apart and off the sign", () => {
-    const { v, k } = layout(w, h), tw = 92 / k, th = 32 / k;
+    const { v, k } = layout(w, h), tw = 104 / k, th = 32 / k;
     const tags = Object.values(v.store).map((s) => ({ x: s.bx - tw / 2, y: s.by - th / 2, w: tw, h: th }));
     expect(Object.keys(v.store).sort()).toEqual(["bags", "earrings", "jackets", "jeans", "jewelry", "shirts", "shoes", "socks", "underwear", "watches"]);
     tags.forEach((a, i) => {

@@ -87,8 +87,8 @@
       const x = x0 + r() * w, y = top + r() * (F - top);
       p.line(`M${x} ${y}Q${x + 30} ${y + 18} ${x + 70} ${y + 8}`, "rgba(180,140,90,.18)", 1.1);
     }
-    const panes = v.wide ? 4 : 2, gap = 10, pw = (W - 28 - gap * (panes - 1)) / panes;
-    const y0 = v.sign.y + v.sign.h + 8, y1 = F - 20;
+    const panes = v.wide ? 4 : 2, gap = 10, pw = (W - 24 - gap * (panes - 1)) / panes;
+    const y0 = v.sign.y + v.sign.h + 10, y1 = F - 16;
     for (let i = 0; i < panes; i++) {
       const x = 14 + i * (pw + gap);
       p.at(2, 5, 1, () => soft(p, rr(x - 5, y0 - 5, pw + 10, y1 - y0 + 12, 2), "rgba(50,28,12,.4)", 10));
@@ -337,37 +337,44 @@
     ink: INK, h: 476, minW: 350,
     layout(W, H, bleed) {
       const wide = W >= 620, ex = Math.max(0, H - 476), cx = W / 2, short = !wide && ex < 50;
-      const F = (wide ? 284 : short ? 306 : 322) + ex * 0.48, back = F + 12, front = H - 8, mid = back + (front - back) * (wide ? 0.48 : 0.45);
-      const v = { W, H, F, ex, wide, back, mid, front, vp: { x: cx, y: F - 172 }, bleed: bleed || { t: 80, b: 120, l: 0, r: 0 } };
-      const pw = wide ? 350 : Math.min(W - 34, 304), ph = wide ? 76 : 68;
-      v.sign = { x: cx - pw / 2, y: wide ? 8 : 6 + ex * 0.16, w: pw, h: ph };
+      const F = (wide ? 268 : short ? 292 : 306) + ex * 0.4, back = F + 14, front = H - 8, mid = back + (front - back) * (wide ? 0.5 : 0.46);
+      const v = { W, H, F, ex, wide, back, mid, front, vp: { x: cx, y: F - 170 }, bleed: bleed || { t: 80, b: 120, l: 0, r: 0 } };
+      const pw = wide ? 330 : Math.min(W - 48, 280), ph = wide ? 66 : 56;
+      v.sign = { x: cx - pw / 2, y: wide ? 6 : 4 + ex * 0.1, w: pw, h: ph };
       const spot = (x, y, w, h, up) => ({ x: x - w / 2, y: y - h, w, h, bx: x, by: y - up, cx: x, fy: y });
-      const xl = wide ? cx - 262 : 54, xr = wide ? cx + 262 : W - 54;
+      const xl = wide ? cx - 262 : 56, xr = wide ? cx + 262 : W - 56;
+      const railH = wide ? 132 : 102 + Math.min(16, ex * 0.08), jeanH = railH - 4;
+      const ny = v.sign.y + ph + 12, nh = wide ? 60 : 48;
       v.store = {
-        jackets: spot(wide ? cx - 278 : xl, back, wide ? 104 : 88, wide ? 146 : 124, 18),
-        bags: { x: cx - (wide ? 68 : 50), y: Math.max(v.sign.y + ph + 16, F - (wide ? 90 : 82)), w: wide ? 136 : 100, h: wide ? 68 : 58, bx: cx, by: Math.max(v.sign.y + ph + 16, F - (wide ? 90 : 82)) + (wide ? 68 : 58) + 12 },
-        jeans: spot(wide ? cx + 278 : xr, back, wide ? 100 : 86, wide ? 144 : 122, 16),
-        shirts: spot(wide ? cx - 176 : xl, mid - 10, wide ? 96 : 84, wide ? 124 : 110, 16),
-        shoes: spot(wide ? cx + 176 : xr, mid - 8, wide ? 104 : 90, wide ? 114 : 104, 14),
-        underwear: spot(wide ? cx - 278 : xl, lerp(mid, front, wide ? 0.4 : 0.38), 92, 80, 12),
-        jewelry: spot(wide ? cx + 278 : xr, lerp(mid, front, wide ? 0.42 : 0.4), 94, 84, 12),
-        watches: spot(wide ? cx + 70 : cx, mid + 6, 90, 78, 12),
-        socks: spot(wide ? cx - 158 : xl, front, 84, 74, 18),
-        earrings: spot(wide ? cx + 158 : xr, front, 78, 108, 14),
+        jackets: spot(wide ? cx - 270 : xl, back, wide ? 108 : 82, railH, railH - 10),
+        bags: { x: cx - (wide ? 64 : 44), y: ny, w: wide ? 128 : 88, h: nh, bx: cx, by: ny + nh - 8 },
+        jeans: spot(wide ? cx + 270 : xr, back, wide ? 104 : 80, jeanH, jeanH - 12),
+        shirts: spot(wide ? cx - 178 : xl, mid - 4, wide ? 98 : 78, wide ? 114 : 94, wide ? 104 : 86),
+        shoes: spot(wide ? cx + 178 : xr, mid - 2, wide ? 104 : 82, wide ? 104 : 90, 12),
+        underwear: spot(wide ? cx - 278 : xl, lerp(mid, front, wide ? 0.46 : short ? 0.44 : 0.48), 90, 76, 11),
+        jewelry: spot(wide ? cx + 278 : xr, lerp(mid, front, wide ? 0.5 : short ? 0.48 : 0.54), 92, 80, 10),
+        watches: wide
+          ? spot(cx + 88, lerp(mid, front, 0.28), 96, 78, 12)
+          : { x: cx - 40, y: ny + nh + 16, w: 80, h: 46, bx: cx, by: ny + nh + 16 + 38, cx: cx, fy: ny + nh + 62 },
+        socks: spot(wide ? cx - 154 : xl, front, 80, 70, 18),
+        earrings: spot(wide ? cx + 154 : xr, front, 74, 102, 14),
       };
       if (!wide) {
-        v.store.underwear.bx = Math.max(60, xl);
-        v.store.jewelry.bx = Math.min(W - 60, xr);
-        v.store.jackets.bx = Math.max(56, v.store.jackets.bx);
-        v.store.jeans.bx = Math.min(W - 56, v.store.jeans.bx);
-        v.store.watches.bx = Math.min(W - 72, Math.max(72, v.store.watches.bx));
+        v.store.underwear.bx = Math.max(58, xl);
+        v.store.jewelry.bx = Math.min(W - 58, xr);
+        v.store.jackets.bx = Math.max(54, v.store.jackets.bx);
+        v.store.jeans.bx = Math.min(W - 54, v.store.jeans.bx);
+        v.store.shirts.bx = Math.max(54, v.store.shirts.bx);
+        v.store.shoes.bx = Math.min(W - 54, v.store.shoes.bx);
+        v.store.socks.bx = Math.max(56, v.store.socks.bx);
+        v.store.earrings.bx = Math.min(W - 56, v.store.earrings.bx);
       }
-      v.lane = { x0: v.store.socks.x + 84 + 14, x1: v.store.earrings.x - 12, y0: mid + 28, y1: front - 10 };
-      v.home = { x: cx - (wide ? 50 : 30), y: lerp(v.lane.y0, v.lane.y1, 0.7) };
-      v.film = { x: cx + (wide ? 54 : 18), y: lerp(v.lane.y0, v.lane.y1, 0.36) };
+      v.lane = { x0: v.store.socks.x + 80 + 18, x1: v.store.earrings.x - 14, y0: mid + 24, y1: front - 10 };
+      v.home = { x: cx - (wide ? 54 : 36), y: lerp(v.lane.y0, v.lane.y1, 0.74) };
+      v.film = { x: cx + (wide ? 58 : 22), y: lerp(v.lane.y0, v.lane.y1, 0.32) };
       v.door = { x: W + 28, y: v.lane.y1 };
-      v.vip = { x: wide ? cx - 36 : cx - 62, y: lerp(mid, front, wide ? 0.18 : 0.34) };
-      v.lamps = wide ? [{ x: cx, y: -6, s: 0.72 }] : [{ x: cx, y: short ? 2 : -4, s: short ? 0.42 : 0.56 }];
+      v.vip = { x: wide ? cx - 92 : cx - 8, y: wide ? lerp(mid, front, 0.16) : back + 18 };
+      v.lamps = wide ? [{ x: cx, y: -6, s: 0.7 }] : [{ x: cx, y: short ? 0 : -8, s: short ? 0.38 : 0.5 }];
       return v;
     },
     paint(p, v) {
@@ -389,19 +396,19 @@
       add(S.jackets.cx, back, S.jackets.w + 18, S.jackets.h + 16, (p, q) => rail(p, q, S.jackets.w, S.jackets.h, [["coat", "#2a2a32"], ["coat", "#6a3a48", "band", "#f0d090"], ["coat", "#c8a060"], ["coat", "#3d4a68"]]), S.jackets.w);
       add(S.jeans.cx, back, S.jeans.w + 16, S.jeans.h + 10, (p, q) => shelves(p, q, S.jeans.w, S.jeans.h), S.jeans.w);
       add(S.bags.x + S.bags.w / 2, S.bags.y + S.bags.h, S.bags.w, S.bags.h, (p, q) => bagShelf(p, q, S.bags.w, S.bags.h), S.bags.w, 8);
-      add(S.shirts.cx, mid - 10, S.shirts.w + 16, S.shirts.h + 14, (p, q) => rail(p, q, S.shirts.w, S.shirts.h, [["shirt", "#f7f2ea"], ["shirt", "#2a2a32"], ["tee", "#d4a04a", "star", "#fff6dc"], ["shirt", "#6a3a48"]]), S.shirts.w);
-      add(S.shoes.cx, mid - 8, S.shoes.w + 10, S.shoes.h + 8, (p, q) => cubby(p, q, S.shoes.w, S.shoes.h), S.shoes.w);
-      add(S.underwear.cx, S.underwear.fy, 108, 82, chest, 90, 11);
-      add(S.jewelry.cx, S.jewelry.fy, 110, 86, vitrine, 94, 11);
-      add(S.watches.cx, S.watches.fy, 104, 80, watches, 88, 10);
-      add(S.socks.cx, front, 90, 76, basket, 76, 10);
-      add(S.earrings.cx, front, 82, 116, tree, 68, 10);
-      add(v.vip.x, v.vip.y, 176, 54, vip, 154, 8, wide ? 1 : 0.7);
+      add(S.shirts.cx, S.shirts.fy, S.shirts.w + 16, S.shirts.h + 14, (p, q) => rail(p, q, S.shirts.w, S.shirts.h, [["shirt", "#f7f2ea"], ["shirt", "#2a2a32"], ["tee", "#d4a04a", "star", "#fff6dc"], ["shirt", "#6a3a48"]]), S.shirts.w);
+      add(S.shoes.cx, S.shoes.fy, S.shoes.w + 10, S.shoes.h + 8, (p, q) => cubby(p, q, S.shoes.w, S.shoes.h), S.shoes.w);
+      add(S.underwear.cx, S.underwear.fy, 102, 78, chest, 86, 11);
+      add(S.jewelry.cx, S.jewelry.fy, 104, 82, vitrine, 88, 11);
+      add(S.watches.cx, S.watches.fy, 98, 76, watches, 84, 10);
+      add(S.socks.cx, front, 86, 72, basket, 72, 10);
+      add(S.earrings.cx, front, 78, 110, tree, 64, 10);
+      add(v.vip.x, v.vip.y, 176, 54, vip, 154, 8, wide ? 1 : 0.58);
       if (wide) {
-        add(v.vp.x - 90, v.F + 28, 54, 156, (p) => mannequin(p, "gown", "#2a2a32"), 40, 7, 0.92);
-        add(v.vp.x + 98, v.F + 26, 54, 156, (p) => mannequin(p, "coat", "#c8a060"), 40, 7, 0.9);
+        add(v.vp.x + 8, v.F + 24, 54, 156, (p) => mannequin(p, "gown", "#2a2a32"), 40, 7, 0.88);
+        add(v.vp.x + 118, v.F + 22, 54, 156, (p) => mannequin(p, "coat", "#c8a060"), 40, 7, 0.86);
       } else {
-        add(v.vp.x + 52, back + 6, 54, 156, (p) => mannequin(p, "gown", "#2a2a32"), 34, 6, 0.56);
+        add(v.vp.x + 58, back + 4, 54, 156, (p) => mannequin(p, "gown", "#2a2a32"), 30, 6, 0.46);
       }
       return out;
     },

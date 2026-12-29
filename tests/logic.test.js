@@ -199,6 +199,14 @@ describe("slots, buying, swaps, and selling", () => {
     expect(L.slotsFilled(state)).toBe(0);
     expect(L.catItems(state.owned, "shirts")).toEqual([]);
     expect(L.nextGoal(state)).toMatch(/Fill/);
+    const mall = L.fresh(0);
+    mall.stage = 4;
+    L.applyStageBoost(mall, L.STAGE_BOOSTS[4][0]);
+    expect(L.nextGoal(mall)).toMatch(/Jackets/);
+    const flagship = L.fresh(0);
+    flagship.stage = 5;
+    L.applyStageBoost(flagship, L.STAGE_BOOSTS[5][0]);
+    expect(L.nextGoal(flagship)).toMatch(/Watches/);
   });
 
   it("fills category slots and then swaps a better piece", () => {

@@ -49,52 +49,58 @@
   }
   function pole(p, x, y0, y1, w) { p.box(x - w / 2, y0, w, y1 - y0, w / 2, chromeX(p, x - w / 2, x + w / 2), null, CHROME, 0.9); }
 
-  // Mall corridor seen through the glass: skylight, opposite shops, balcony and tiled floor.
-  function mallView(p, x, y0, y1, w) {
+  // Mall corridor seen through the glass: skylight, balcony, opposite shops, escalator and tiled floor.
+  function mallView(p, x, y0, y1, w, pane) {
     const h = y1 - y0, l = x - w / 2;
     p.clip(rr(l, y0, w, h, 3), () => {
-      p.rect(l, y0, w, h, p.lin(0, y0, 0, y1, "#4aa0c0", [0.28, "#8ec8dc"], [0.58, "#e8d4a8"], [1, "#c8a878"]));
-      p.rect(l, y0, w, h * 0.2, p.lin(0, y0, 0, y0 + h * 0.2, "rgba(255,255,255,.45)", "rgba(255,255,255,0)"));
-      // skylight ribs
-      for (let i = 0; i < 6; i++) p.line(`M${l + 4 + i * (w / 5.4)} ${y0}L${l + w * 0.18 + i * (w / 7)} ${y0 + h * 0.22}`, "rgba(255,255,255,.45)", 1.4);
-      // upper balcony
-      p.rect(l, y0 + h * 0.2, w, 7, p.lin(0, y0 + h * 0.2, 0, y0 + h * 0.2 + 7, "#e8f4f8", "#9eb8c4"));
-      p.rect(l, y0 + h * 0.2 + 6, w, 2.2, chromeY(p, y0 + h * 0.26, y0 + h * 0.28));
-      for (let i = 0; i < 9; i++) p.rect(l + 6 + i * (w / 9), y0 + h * 0.2, 1.4, 8, "#7a98a6");
-      const shops = [["#f2a0b4", "#fff0f4", "#c45a7a"], ["#7ec8d8", "#e8fbff", "#2a8aa0"], ["#f0c56a", "#fff6dc", "#c4922e"], ["#8fbf7a", "#eef8e6", "#3d8a4a"], ["#c9a0e0", "#f6ecff", "#7a4aa0"]];
+      p.rect(l, y0, w, h, p.lin(0, y0, 0, y1, "#3d8eb4", [0.22, "#7ebfd4"], [0.48, "#f0d8a8"], [0.72, "#d8b888"], [1, "#c4a070"]));
+      p.rect(l, y0, w, h * 0.18, p.lin(0, y0, 0, y0 + h * 0.18, "rgba(255,255,255,.55)", "rgba(255,255,255,0)"));
+      for (let i = 0; i < 7; i++) p.line(`M${l + 2 + i * (w / 6.2)} ${y0}L${l + w * 0.16 + i * (w / 7.4)} ${y0 + h * 0.2}`, "rgba(255,255,255,.5)", 1.5);
+      p.rect(l, y0 + h * 0.18, w, 8, p.lin(0, y0 + h * 0.18, 0, y0 + h * 0.18 + 8, "#f4fbff", "#8eacba"));
+      p.rect(l, y0 + h * 0.18 + 7, w, 2.4, chromeY(p, y0 + h * 0.25, y0 + h * 0.28));
+      for (let i = 0; i < 10; i++) p.rect(l + 5 + i * (w / 10), y0 + h * 0.18, 1.5, 9, "#6a8896");
+      const shops = [["#f2a0b4", "#c45a7a"], ["#7ec8d8", "#2a8aa0"], ["#f0c56a", "#c4922e"], ["#8fbf7a", "#3d8a4a"], ["#c9a0e0", "#7a4aa0"]];
       shops.forEach((col, i) => {
-        const sx = l + 6 + i * (w / 5.15), sw = w / 5.7, sy = y0 + h * 0.3, sh = h * 0.38;
-        p.box(sx, sy, sw, sh, 2, p.lin(sx, sy, sx, sy + sh, lt(col[0], 0.18), col[0]), () => {
-          p.rect(sx + 3, sy + 10, sw - 6, sh * 0.46, p.lin(sx, sy, sx + sw, sy + sh, "#f4fbff", "#9ec8d4"));
-          p.rect(sx + 5, sy + 14, sw * 0.28, sh * 0.28, col[2]);
-          p.rect(sx + sw * 0.52, sy + 16, sw * 0.28, sh * 0.24, dk(col[2], 0.15));
-          p.rect(sx + 4, sy + sh * 0.64, sw - 8, 4, alpha("#2a2430", 0.22));
-          p.box(sx + 3, sy + 3, sw - 6, 7, 1, col[2], null, dk(col[2], 0.4), 0.7);
+        const sx = l + 4 + i * (w / 5.1), sw = w / 5.6, sy = y0 + h * 0.28, sh = h * 0.28;
+        p.box(sx, sy, sw, sh, 2, p.lin(sx, sy, sx, sy + sh, lt(col[0], 0.2), col[0]), () => {
+          p.rect(sx + 3, sy + 9, sw - 6, sh * 0.5, p.lin(sx, sy, sx + sw, sy + sh, "#f4fbff", "#8eb8c4"));
+          p.rect(sx + 5, sy + 13, sw * 0.3, sh * 0.28, col[1]);
+          p.box(sx + 3, sy + 2, sw - 6, 7, 1, col[1], null, dk(col[0], 0.45), 0.7);
         }, dk(col[0], 0.5), 1.1);
-        p.box(sx + 1, sy - 9, sw - 2, 10, 1.5, p.lin(0, sy - 9, 0, sy, lt(col[0], 0.2), col[2]), null, dk(col[0], 0.5), 0.9);
       });
-      // corridor floor in perspective
-      p.fill(`M${l} ${y1}L${l + w} ${y1}L${l + w * 0.7} ${y0 + h * 0.66}L${l + w * 0.3} ${y0 + h * 0.66}Z`, p.lin(0, y0 + h * 0.66, 0, y1, "#e2d0a8", "#b89460"));
-      for (let i = 0; i < 8; i++) {
-        const t = i / 8, y = lerp(y0 + h * 0.66, y1, t), inset = lerp(w * 0.2, 0, t);
-        p.line(`M${l + inset} ${y}L${l + w - inset} ${y}`, "rgba(140,110,70,.3)", 1);
+      p.fill(`M${l} ${y1}L${l + w} ${y1}L${l + w * 0.72} ${y0 + h * 0.58}L${l + w * 0.28} ${y0 + h * 0.58}Z`, p.lin(0, y0 + h * 0.58, 0, y1, "#ead8b0", "#b89058"));
+      for (let i = 0; i < 9; i++) {
+        const t = i / 9, y = lerp(y0 + h * 0.58, y1, t), inset = lerp(w * 0.22, 0, t);
+        p.line(`M${l + inset} ${y}L${l + w - inset} ${y}`, "rgba(140,110,70,.34)", 1.1);
       }
-      p.line(`M${l + w * 0.3} ${y0 + h * 0.66}L${l} ${y1}`, "rgba(140,110,70,.22)", 1);
-      p.line(`M${l + w * 0.7} ${y0 + h * 0.66}L${l + w} ${y1}`, "rgba(140,110,70,.22)", 1);
-      [[0.16, 0.8], [0.8, 0.82]].forEach(([u, v]) => {
-        const px = l + w * u, py = y0 + h * v;
+      p.line(`M${l + w * 0.28} ${y0 + h * 0.58}L${l} ${y1}`, "rgba(140,110,70,.28)", 1.1);
+      p.line(`M${l + w * 0.72} ${y0 + h * 0.58}L${l + w} ${y1}`, "rgba(140,110,70,.28)", 1.1);
+      if (pane === 1 || pane == null) {
+        const x0 = l + w * 0.34, x1 = l + w * 0.66, top = y0 + h * 0.34, bot = y0 + h * 0.86;
+        p.shape(poly([x0, bot], [x1, bot], [x1 - w * 0.04, top], [x0 + w * 0.04, top]), p.lin(0, top, 0, bot, "#d7e6ee", "#7f97a6"), null, CHROME, 1.2);
+        for (let i = 0; i < 11; i++) {
+          const t = i / 11, y = lerp(bot - 2, top + 4, t), inset = lerp(0, w * 0.035, t);
+          p.box(x0 + 3 + inset, y - 3.2, x1 - x0 - 6 - inset * 2, 3.4, 0.6, p.lin(0, y - 3, 0, y, "#f4fbff", "#9eb4c0"), null, "#5a7382", 0.6);
+        }
+        p.line(`M${x0 + 1} ${bot}L${x0 + w * 0.05} ${top}`, "#e8f4f8", 2.2);
+        p.line(`M${x1 - 1} ${bot}L${x1 - w * 0.05} ${top}`, "#e8f4f8", 2.2);
+        p.line(`M${x0 + 1} ${bot - 8}L${x0 + w * 0.05} ${top + 4}`, "#3a5a68", 1.1);
+        p.line(`M${x1 - 1} ${bot - 8}L${x1 - w * 0.05} ${top + 4}`, "#3a5a68", 1.1);
+        p.box(x0 + w * 0.02, top - 6, x1 - x0 - w * 0.04, 8, 1.5, chromeY(p, top - 6, top + 2), null, CHROME, 0.8);
+      }
+      [[0.14, 0.82], [0.84, 0.84]].forEach(([u, vv]) => {
+        const px = l + w * u, py = y0 + h * vv;
         p.box(px - 8, py - 11, 16, 11, 2, p.lin(0, py - 11, 0, py, "#e0a05a", "#b06a30"), null, "#6a3c18", 1);
         p.oval(px, py - 18, 10, 9, "#3f9a58", null, "#1f6a38", 1);
         p.oval(px - 5, py - 21, 6, 6, "#62c474", null, 0);
         p.oval(px + 5, py - 20, 5, 5, "#4caf6a", null, 0);
       });
-      // distant shoppers
-      [[0.46, 0.74, "#3d6a88"], [0.58, 0.78, "#c45a6a"]].forEach(([u, v, col]) => {
-        const px = l + w * u, py = y0 + h * v;
+      [[0.22, 0.74, "#3d6a88"], [0.78, 0.76, "#c45a6a"]].forEach(([u, vv, col]) => {
+        const px = l + w * u, py = y0 + h * vv;
         p.oval(px, py - 16, 3.4, 3.4, "#f0d2c0", null, 0);
         p.box(px - 3.2, py - 13, 6.4, 11, 1.4, col, null, 0);
       });
-      p.rect(l, y0, w, h, p.lin(l, y0, l + w, y1, "rgba(255,255,255,.22)", [0.32, "rgba(255,255,255,0)"], [0.34, "rgba(255,255,255,.14)"], [0.48, "rgba(255,255,255,0)"], [1, "rgba(80,140,160,.16)"]));
+      p.rect(l, y0, w, h, p.lin(l, y0, l + w, y1, "rgba(255,255,255,.24)", [0.32, "rgba(255,255,255,0)"], [0.34, "rgba(255,255,255,.16)"], [0.48, "rgba(255,255,255,0)"], [1, "rgba(80,140,160,.16)"]));
     });
   }
 
@@ -103,12 +109,12 @@
     p.rect(x0, top, w, F - top, p.lin(0, top, 0, F, "#cfeaf2", [0.4, "#eef8fb"], [1, "#b7dce6"]));
     p.specks(x0, top, w, F - top, 50, ["rgba(255,255,255,.22)", "rgba(90,140,156,.1)"], 1, 14);
     const panes = v.wide ? 5 : 3, gap = 7, pw = (W - 22 - gap * (panes - 1)) / panes;
-    const y0 = v.sign.y + v.sign.h + 6, y1 = F - 16;
+    const y0 = v.sign.y + v.sign.h + 8, y1 = F - 14;
     for (let i = 0; i < panes; i++) {
       const x = 11 + i * (pw + gap);
       p.at(2, 5, 1, () => soft(p, rr(x - 3, y0 - 3, pw + 6, y1 - y0 + 8, 3), "rgba(16,40,52,.35)", 10));
       p.box(x - 3, y0 - 3, pw + 6, y1 - y0 + 8, 3, chromeY(p, y0 - 3, y1 + 5), null, CHROME, 1.2);
-      mallView(p, x + pw / 2, y0, y1, pw);
+      mallView(p, x + pw / 2, y0, y1, pw, v.wide ? i - 1 : i);
       p.glass(x, y0, pw, y1 - y0);
       p.line(`M${x + 5} ${y0 + 8}L${x + pw * 0.4} ${y1 - 10}`, "rgba(255,255,255,.5)", 2.4);
       p.line(`M${x + pw * 0.55} ${y0 + 4}L${x + pw * 0.78} ${y0 + (y1 - y0) * 0.42}`, "rgba(255,255,255,.28)", 1.4);
@@ -309,32 +315,39 @@
     ink: INK, h: 468, minW: 348,
     layout(W, H, bleed) {
       const wide = W >= 620, ex = Math.max(0, H - 468), cx = W / 2, short = !wide && ex < 50;
-      const F = (wide ? 278 : short ? 300 : 316) + ex * 0.5, back = F + 12, front = H - 8, mid = back + (front - back) * (wide ? 0.5 : 0.46);
-      const v = { W, H, F, ex, wide, back, mid, front, vp: { x: cx, y: F - 170 }, bleed: bleed || { t: 80, b: 120, l: 0, r: 0 } };
-      const pw = wide ? 340 : Math.min(W - 36, 300), ph = wide ? 78 : 70;
-      v.sign = { x: cx - pw / 2, y: wide ? 8 : 6 + ex * 0.18, w: pw, h: ph };
+      // Keep a tall glass wall so the corridor and escalator stay in view.
+      const F = (wide ? 262 : short ? 286 : 300) + ex * 0.4, back = F + 14, front = H - 8, mid = back + (front - back) * (wide ? 0.5 : 0.48);
+      const v = { W, H, F, ex, wide, back, mid, front, vp: { x: cx, y: F - 168 }, bleed: bleed || { t: 80, b: 120, l: 0, r: 0 } };
+      const pw = wide ? 320 : Math.min(W - 52, 276), ph = wide ? 68 : 58;
+      v.sign = { x: cx - pw / 2, y: wide ? 6 : 4 + ex * 0.1, w: pw, h: ph };
       const spot = (x, y, w, h, up) => ({ x: x - w / 2, y: y - h, w, h, bx: x, by: y - up, cx: x, fy: y });
-      const xl = wide ? cx - 268 : 54, xr = wide ? cx + 268 : W - 54;
+      const xl = wide ? cx - 268 : 56, xr = wide ? cx + 268 : W - 56;
+      const railH = wide ? 136 : 104 + Math.min(18, ex * 0.08), jeanH = railH - 4;
+      const ny = v.sign.y + ph + 12, nh = wide ? 62 : 50;
       v.store = {
-        jackets: spot(wide ? cx - 270 : xl, back, wide ? 108 : 92, wide ? 148 : 128, 18),
-        bags: { x: cx - (wide ? 70 : 52), y: Math.max(v.sign.y + ph + 16, F - (wide ? 92 : 84)), w: wide ? 140 : 104, h: wide ? 70 : 62, bx: cx, by: Math.max(v.sign.y + ph + 16, F - (wide ? 92 : 84)) + (wide ? 70 : 62) + 12 },
-        jeans: spot(wide ? cx + 270 : xr, back, wide ? 104 : 90, wide ? 146 : 126, 16),
-        shirts: spot(wide ? cx - 168 : xl, mid - 10, wide ? 100 : 88, wide ? 128 : 114, 16),
-        shoes: spot(wide ? cx + 168 : xr, mid - 8, wide ? 108 : 94, wide ? 118 : 108, 14),
-        underwear: spot(wide ? cx - 268 : xl, lerp(mid, front, wide ? 0.42 : 0.4), 96, 84, 12),
-        jewelry: spot(wide ? cx + 268 : xr, lerp(mid, front, wide ? 0.44 : 0.42), 98, 88, 12),
-        socks: spot(wide ? cx - 150 : xl, front, 86, 76, 18),
-        earrings: spot(wide ? cx + 150 : xr, front, 80, 110, 14),
+        jackets: spot(wide ? cx - 268 : xl, back, wide ? 112 : 84, railH, railH - 10),
+        bags: { x: cx - (wide ? 66 : 46), y: ny, w: wide ? 132 : 92, h: nh, bx: cx, by: ny + nh - 8 },
+        jeans: spot(wide ? cx + 268 : xr, back, wide ? 108 : 82, jeanH, jeanH - 12),
+        shirts: spot(wide ? cx - 176 : xl, mid - 4, wide ? 102 : 80, wide ? 118 : 96, wide ? 108 : 88),
+        shoes: spot(wide ? cx + 176 : xr, mid - 2, wide ? 108 : 84, wide ? 108 : 94, 12),
+        underwear: spot(wide ? cx - 276 : xl, lerp(mid, front, wide ? 0.46 : short ? 0.44 : 0.48), 92, 78, 11),
+        jewelry: spot(wide ? cx + 276 : xr, lerp(mid, front, wide ? 0.48 : short ? 0.46 : 0.5), 94, 82, 10),
+        socks: spot(wide ? cx - 152 : xl, front, 82, 72, 18),
+        earrings: spot(wide ? cx + 152 : xr, front, 76, 104, 14),
       };
       if (!wide) {
-        v.store.underwear.bx = Math.max(60, xl);
-        v.store.jewelry.bx = Math.min(W - 60, xr);
+        v.store.underwear.bx = Math.max(58, xl);
+        v.store.jewelry.bx = Math.min(W - 58, xr);
         v.store.jackets.bx = Math.max(56, v.store.jackets.bx);
         v.store.jeans.bx = Math.min(W - 56, v.store.jeans.bx);
+        v.store.shirts.bx = Math.max(56, v.store.shirts.bx);
+        v.store.shoes.bx = Math.min(W - 56, v.store.shoes.bx);
+        v.store.socks.bx = Math.max(56, v.store.socks.bx);
+        v.store.earrings.bx = Math.min(W - 56, v.store.earrings.bx);
       }
-      v.lane = { x0: v.store.socks.x + 86 + 16, x1: v.store.earrings.x - 12, y0: mid + 14, y1: front - 10 };
-      v.home = { x: cx - (wide ? 46 : 28), y: lerp(v.lane.y0, v.lane.y1, 0.68) };
-      v.film = { x: cx + (wide ? 58 : 22), y: lerp(v.lane.y0, v.lane.y1, 0.38) };
+      v.lane = { x0: v.store.socks.x + 82 + 18, x1: v.store.earrings.x - 14, y0: mid + 22, y1: front - 10 };
+      v.home = { x: cx - (wide ? 52 : 34), y: lerp(v.lane.y0, v.lane.y1, 0.72) };
+      v.film = { x: cx + (wide ? 64 : 28), y: lerp(v.lane.y0, v.lane.y1, 0.34) };
       v.door = { x: W + 28, y: v.lane.y1 };
       return v;
     },
@@ -356,19 +369,19 @@
       add(S.jackets.cx, back, S.jackets.w + 18, S.jackets.h + 16, (p, q) => rail(p, q, S.jackets.w, S.jackets.h, [["coat", "#3d6a9a"], ["coat", "#c45a6a", "band", "#fff0dc"], ["coat", "#d4a04a"], ["coat", "#4a8a6a"]]), S.jackets.w);
       add(S.jeans.cx, back, S.jeans.w + 16, S.jeans.h + 10, (p, q) => shelves(p, q, S.jeans.w, S.jeans.h), S.jeans.w);
       add(S.bags.x + S.bags.w / 2, S.bags.y + S.bags.h, S.bags.w, S.bags.h, (p, q) => bagShelf(p, q, S.bags.w, S.bags.h), S.bags.w, 8);
-      add(S.shirts.cx, mid - 10, S.shirts.w + 16, S.shirts.h + 14, (p, q) => rail(p, q, S.shirts.w, S.shirts.h, [["shirt", "#f4f0ea"], ["tee", "#5aa0d8", "stripe", "#fff"], ["shirt", "#f0c14a"], ["tee", "#e85a7a", "heart", "#fff0f4"]]), S.shirts.w);
-      add(S.shoes.cx, mid - 8, S.shoes.w + 10, S.shoes.h + 8, (p, q) => cubby(p, q, S.shoes.w, S.shoes.h), S.shoes.w);
-      add(S.underwear.cx, S.underwear.fy, 110, 86, chest, 92, 11);
-      add(S.jewelry.cx, S.jewelry.fy, 112, 90, vitrine, 96, 11);
-      add(S.socks.cx, front, 92, 78, basket, 78, 10);
-      add(S.earrings.cx, front, 84, 118, tree, 70, 10);
+      add(S.shirts.cx, S.shirts.fy, S.shirts.w + 16, S.shirts.h + 14, (p, q) => rail(p, q, S.shirts.w, S.shirts.h, [["shirt", "#f4f0ea"], ["tee", "#5aa0d8", "stripe", "#fff"], ["shirt", "#f0c14a"], ["tee", "#e85a7a", "heart", "#fff0f4"]]), S.shirts.w);
+      add(S.shoes.cx, S.shoes.fy, S.shoes.w + 10, S.shoes.h + 8, (p, q) => cubby(p, q, S.shoes.w, S.shoes.h), S.shoes.w);
+      add(S.underwear.cx, S.underwear.fy, 104, 80, chest, 88, 11);
+      add(S.jewelry.cx, S.jewelry.fy, 106, 84, vitrine, 90, 11);
+      add(S.socks.cx, front, 88, 74, basket, 74, 10);
+      add(S.earrings.cx, front, 80, 112, tree, 66, 10);
       if (wide) {
-        add(v.vp.x - 72, v.F + 30, 54, 156, (p) => mannequin(p, "dress", "#e85a8a"), 40, 7, 0.94);
-        add(v.vp.x + 76, v.F + 28, 54, 156, (p) => mannequin(p, "coat", "#3d6a9a"), 40, 7, 0.92);
-        if (W > 900) { add(v.vp.x - 156, mid - 8, 36, 54, plant, 28, 6); add(v.vp.x + 160, mid - 6, 36, 54, plant, 28, 6); }
+        add(v.vp.x - 78, v.F + 26, 54, 156, (p) => mannequin(p, "dress", "#e85a8a"), 40, 7, 0.9);
+        add(v.vp.x + 82, v.F + 24, 54, 156, (p) => mannequin(p, "coat", "#3d6a9a"), 40, 7, 0.88);
+        if (W > 900) { add(v.vp.x - 168, mid - 10, 36, 54, plant, 28, 6); add(v.vp.x + 172, mid - 8, 36, 54, plant, 28, 6); }
       } else {
-        add(v.vp.x - 78, back + 8, 54, 156, (p) => mannequin(p, "dress", "#e85a8a"), 36, 6, 0.56);
-        add(v.vp.x + 78, back + 6, 54, 156, (p) => mannequin(p, "coat", "#3d6a9a"), 36, 6, 0.54);
+        add(v.vp.x - 70, back + 4, 54, 156, (p) => mannequin(p, "dress", "#e85a8a"), 32, 6, 0.48);
+        add(v.vp.x + 70, back + 2, 54, 156, (p) => mannequin(p, "coat", "#3d6a9a"), 32, 6, 0.46);
       }
       return out;
     },
