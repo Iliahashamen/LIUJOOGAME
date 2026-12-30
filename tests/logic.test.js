@@ -42,6 +42,13 @@ describe("catalog and config", () => {
       expect(L.STAGES[level.id - 1].name).toBe(level.name);
       expect(L.STAGE_BOOSTS[level.id]).toEqual(level.boosts);
     }
+    for (let i = 1; i < LEVELS.length; i++) {
+      const prev = LEVELS[i - 1], next = LEVELS[i];
+      const prevTotal = Object.values(prev.slots).reduce((n, v) => n + v, 0);
+      const nextTotal = Object.values(next.slots).reduce((n, v) => n + v, 0);
+      expect(nextTotal).toBeGreaterThan(prevTotal);
+      prev.cats.forEach((cat) => expect(next.slots[cat]).toBeGreaterThanOrEqual(prev.slots[cat]));
+    }
     const last = L.fresh(0);
     last.stage = L.MAX_STAGE;
     expect(L.salePreview(last).ending).toBe(true);

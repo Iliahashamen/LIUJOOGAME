@@ -110,10 +110,24 @@
         p.oval(px, py - 16, 3.4, 3.4, "#f0d2c0", null, 0);
         p.box(px - 3.2, py - 13, 6.4, 11, 1.4, col, null, 0);
       });
-      p.rect(l, y0, w, h, p.lin(l, y0, l + w, y1, "rgba(255,255,255,.08)", [0.32, "rgba(255,255,255,0)"], [0.34, "rgba(255,255,255,.05)"], [0.48, "rgba(255,255,255,0)"], [1, "rgba(8,24,34,.55)"]));
-      p.rect(l, y0, w, h, p.lin(0, y0, 0, y1, "rgba(8,24,34,.52)", "rgba(8,24,34,.74)"));
+      p.rect(l, y0, w, h, p.lin(l, y0, l + w, y1, "rgba(255,255,255,.08)", [0.32, "rgba(255,255,255,0)"], [0.34, "rgba(255,255,255,.05)"], [0.48, "rgba(255,255,255,0)"], [1, "rgba(8,24,34,.42)"]));
+      p.rect(l, y0, w, h, p.lin(0, y0, 0, y1, "rgba(8,24,34,.34)", "rgba(8,24,34,.52)"));
       p.rect(l, y0, 7, h, p.lin(l, 0, l + 7, 0, "rgba(4,14,22,.55)", "rgba(4,14,22,0)"));
       p.rect(l + w - 7, y0, 7, h, p.lin(l + w - 7, 0, l + w, 0, "rgba(4,14,22,0)", "rgba(4,14,22,.55)"));
+      if (pane === 1 || pane == null) {
+        const x0 = l + w * 0.32, x1 = l + w * 0.68, top = y0 + h * 0.32, bot = y0 + h * 0.88;
+        p.shape(poly([x0, bot], [x1, bot], [x1 - w * 0.045, top], [x0 + w * 0.045, top]), p.lin(0, top, 0, bot, "#f4fbff", "#8eacba"), null, CHROME, 1.3);
+        for (let i = 0; i < 14; i++) {
+          const t = i / 14, y = lerp(bot - 3, top + 5, t), inset = lerp(0, w * 0.04, t);
+          p.box(x0 + 3 + inset, y - 3.6, x1 - x0 - 6 - inset * 2, 3.8, 0.6, p.lin(0, y - 3.4, 0, y, "#ffffff", "#b7cdd8"), null, "#3a5a68", 0.7);
+        }
+        p.line(`M${x0 + 1} ${bot}L${x0 + w * 0.055} ${top}`, "#ffffff", 2.8);
+        p.line(`M${x1 - 1} ${bot}L${x1 - w * 0.055} ${top}`, "#ffffff", 2.8);
+        p.line(`M${x0 + 1} ${bot - 8}L${x0 + w * 0.055} ${top + 4}`, "#1a3a48", 1.2);
+        p.line(`M${x1 - 1} ${bot - 8}L${x1 - w * 0.055} ${top + 4}`, "#1a3a48", 1.2);
+        p.box(x0 + w * 0.02, top - 7, x1 - x0 - w * 0.04, 9, 1.5, chromeY(p, top - 7, top + 2), null, CHROME, 0.9);
+        p.oval((x0 + x1) / 2, bot - 5, 6, 2.4, "rgba(20,48,62,.4)", null, 0);
+      }
     });
   }
 
@@ -155,7 +169,7 @@
       p.rect(x - 2, y0 - 2, pw + 4, y1 - y0 + 4, "rgba(4,16,24,.55)");
       mallView(p, x + pw / 2, y0, y1, pw, v.wide ? i - 1 : i);
       p.glass(x, y0, pw, y1 - y0);
-      p.rect(x, y0, pw, y1 - y0, p.lin(0, y0, 0, y1, "rgba(8,24,34,.28)", "rgba(8,24,34,.5)"));
+      p.rect(x, y0, pw, y1 - y0, p.lin(0, y0, 0, y1, "rgba(8,24,34,.16)", "rgba(8,24,34,.32)"));
       p.line(`M${x + 5} ${y0 + 8}L${x + pw * 0.4} ${y1 - 10}`, "rgba(255,255,255,.32)", 2.1);
       p.line(`M${x + pw * 0.55} ${y0 + 4}L${x + pw * 0.78} ${y0 + (y1 - y0) * 0.42}`, "rgba(255,255,255,.18)", 1.2);
       trim(p, rr(x - 1, y0 - 1, pw + 2, y1 - y0 + 2, 2), 1.3);

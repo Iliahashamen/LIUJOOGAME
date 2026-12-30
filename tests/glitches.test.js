@@ -151,8 +151,8 @@ describe("money glitches", () => {
 
   it("sells mall and flagship overflow when an old save still holds the larger slot counts", () => {
     const owned = [];
-    for (let i = 0; i < 6; i++) owned.push(L.makeItem("socks", i, 4, i, 0));
-    for (let i = 0; i < 4; i++) owned.push(L.makeItem("jackets", i, 4, i, 0));
+    for (let i = 0; i < 8; i++) owned.push(L.makeItem("socks", i, 4, i, 0));
+    for (let i = 0; i < 6; i++) owned.push(L.makeItem("jackets", i, 4, i, 0));
     const loaded = L.migrateSave({ v: 2, money: 40, stage: 4, owned, pendingBoost: false }, 1);
     expect(L.slotCount(loaded, "socks")).toBe(L.slotCap(loaded, "socks"));
     expect(L.slotCount(loaded, "jackets")).toBe(L.slotCap(loaded, "jackets"));

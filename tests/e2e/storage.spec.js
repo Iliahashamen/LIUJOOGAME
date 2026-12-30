@@ -18,8 +18,8 @@ function filled(stage) {
     1: { socks: 5, shirts: 3 },
     2: { socks: 6, shirts: 4, jeans: 4, underwear: 3 },
     3: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3 },
-    4: { socks: 4, shirts: 3, jeans: 3, underwear: 2, earrings: 2, jewelry: 2, bags: 2, shoes: 3, jackets: 3 },
-    5: { socks: 3, shirts: 3, jeans: 2, underwear: 2, earrings: 2, jewelry: 2, bags: 2, shoes: 2, jackets: 2, watches: 3 },
+    4: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3, shoes: 4, jackets: 4 },
+    5: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3, shoes: 4, jackets: 4, watches: 3 },
   }[stage];
   const owned = [];
   Object.entries(slots).forEach(([cat, n]) => {

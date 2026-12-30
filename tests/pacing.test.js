@@ -44,14 +44,14 @@ describe("15-minute pacing", () => {
     expect(gap(vip.min, skylight.min)).toBeLessThan(0.18);
     expect(loan.swaps).toBeGreaterThan(0);
     expect(supplier.swaps).toBeGreaterThan(0);
-    expect(opening.min).toBeGreaterThan(6.2);
-    expect(opening.min).toBeLessThan(8.2);
-    expect(atrium.min).toBeGreaterThan(6.2);
-    expect(atrium.min).toBeLessThan(8.2);
-    expect(vip.min).toBeGreaterThan(7.2);
-    expect(vip.min).toBeLessThan(9.2);
-    expect(skylight.min).toBeGreaterThan(7.2);
-    expect(skylight.min).toBeLessThan(9.2);
+    expect(opening.min).toBeGreaterThan(10.4);
+    expect(opening.min).toBeLessThan(12.2);
+    expect(atrium.min).toBeGreaterThan(10.4);
+    expect(atrium.min).toBeLessThan(12.2);
+    expect(vip.min).toBeGreaterThan(13.2);
+    expect(vip.min).toBeLessThan(15.2);
+    expect(skylight.min).toBeGreaterThan(13.2);
+    expect(skylight.min).toBeLessThan(15.2);
     for (const stage of [4, 5]) {
       const none = L.simulateStage({ stage, boostId: "none" });
       expect(none.ready).toBe(true);

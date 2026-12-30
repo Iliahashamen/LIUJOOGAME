@@ -35,10 +35,10 @@ describe("headless economy simulator", () => {
     for (let i = 1; i < casual.levels.length; i++) {
       expect(casual.levels[i].min).toBeGreaterThan(casual.levels[i - 1].min * 0.85);
     }
-    expect(casual.levels[3].min).toBeGreaterThan(6.2);
-    expect(casual.levels[3].min).toBeLessThan(8.2);
-    expect(casual.levels[4].min).toBeGreaterThan(7.2);
-    expect(casual.levels[4].min).toBeLessThan(9.2);
+    expect(casual.levels[3].min).toBeGreaterThan(10.4);
+    expect(casual.levels[3].min).toBeLessThan(12.2);
+    expect(casual.levels[4].min).toBeGreaterThan(13.2);
+    expect(casual.levels[4].min).toBeLessThan(15.2);
     for (const lv of casual.levels.slice(2)) {
       expect(lv.share.boosts).toBeGreaterThan(8);
       expect(lv.share.sales).toBeGreaterThan(5);

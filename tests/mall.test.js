@@ -37,3 +37,11 @@ describe.each(SCREENS)("mall store at %ix%i", (w, h) => {
     expect(v.film).toBeTruthy();
   });
 });
+
+describe("mall storefront", () => {
+  it("draws the escalator in the center pane", () => {
+    const src = readFileSync(new URL("../room4.js", import.meta.url), "utf8");
+    expect(src).toMatch(/pane === 1 \|\| pane == null/);
+    expect(src).toMatch(/for \(let i = 0; i < 14; i\+\+\)/);
+  });
+});

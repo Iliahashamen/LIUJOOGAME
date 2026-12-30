@@ -48,7 +48,7 @@
     {
       id: 4, name: "Mall store", look: "mall",
       cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "bags", "shoes", "jackets"],
-      slots: { socks: 4, shirts: 3, jeans: 3, underwear: 2, earrings: 2, jewelry: 2, bags: 2, shoes: 3, jackets: 3 },
+      slots: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3, shoes: 4, jackets: 4 },
       grant: 90, base: 0.52, growth: 1.16, scale: 2.35, tap: 0.72,
       pickCd: 19000, readyValue: 1400, targetMin: 7, infWaitMs: 46000, social: 1.54, goal: "jackets",
       catReward: 1.7, infReward: 0.64, infViralSec: 300,
@@ -60,12 +60,12 @@
     {
       id: 5, name: "Flagship store", look: "flagship",
       cats: ["socks", "shirts", "jeans", "underwear", "earrings", "jewelry", "bags", "shoes", "jackets", "watches"],
-      slots: { socks: 3, shirts: 3, jeans: 2, underwear: 2, earrings: 2, jewelry: 2, bags: 2, shoes: 2, jackets: 2, watches: 3 },
+      slots: { socks: 6, shirts: 5, jeans: 4, underwear: 4, earrings: 3, jewelry: 3, bags: 3, shoes: 4, jackets: 4, watches: 3 },
       grant: 140, base: 0.68, growth: 1.15, scale: 2.9, tap: 0.86,
       pickCd: 22000, readyValue: 2100, targetMin: 8, infWaitMs: 52000, social: 1.76, goal: "watches",
       catReward: 2.45, infReward: 0.96, infViralSec: 360,
       boosts: [
-        { id: "skylight", title: "Skyline windows", flavor: "The city lights the new collection.", kind: "customers", customers: 1.46, catCd: 0.88 },
+        { id: "skylight", title: "Skyline windows", flavor: "The city lights the new collection.", kind: "customers", customers: 1.54, catCd: 0.86 },
         { id: "vip", title: "VIP welcome", flavor: "A gold card and a quiet hello at the door.", kind: "cash", cash: 640 },
       ],
     },
