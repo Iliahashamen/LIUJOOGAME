@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { boot, seed, watch } from "./helpers.js";
+import { boot, fillToSell, seed, watch } from "./helpers.js";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -137,7 +137,8 @@ test("pick button cools down, then rings when it is ready", async ({ page }) => 
   await expect(page.locator("#choiceModal")).toBeHidden();
   await expect(page.locator("#choiceBadge")).toContainText("Next pick");
   await expect(page.locator("#choiceBadge")).toHaveClass(/waiting/);
-  await page.clock.runFor(11000);
+  const left = await page.evaluate(() => window.LIUU.state.pickCdLeft);
+  await page.clock.runFor(left + 250);
   await expect(page.locator("#choiceBadge")).toContainText("Pick an item");
   await expect(page.locator("#choiceBadge")).toHaveClass(/ready/);
   await expect(page.locator("#choiceBadge")).toHaveClass(/ring/);
@@ -187,6 +188,9 @@ test("settings, album, upgrades, welcome, posted, and sale screens open", async 
   await expect(page.locator("#postModal")).toBeVisible();
   await page.locator("#postOk").click();
 
+  await expect(page.locator("#sellBtn")).toBeDisabled();
+  await expect(page.locator("#sellBtn")).toContainText("Sell unlocks at 80%");
+  await fillToSell(page);
   await page.locator("#sellBtn").click();
   await expect(page.locator("#sellModal")).toBeVisible();
   await expect(page.locator("#sellWhole")).toBeVisible();
@@ -196,6 +200,7 @@ test("settings, album, upgrades, welcome, posted, and sale screens open", async 
   await page.locator("#sellYes").click();
   await expect(page.locator("#celeModal")).toBeVisible();
   await expect(page.locator("#celeTitle")).toContainText("Store sold");
+  await expect(page.locator("#celeBody")).toContainText("You start the Corner stall with");
   expect(errors, errors.join("\n")).toEqual([]);
 });
 
@@ -211,7 +216,7 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
       ],
     });
     await boot(page);
-    await page.locator("#sellBtn").click();
+    await page.evaluate(() => window.LIUUStorage.open());
     await expect(page.locator("#sellModal")).toBeVisible();
     await expect(page.locator("#sellWhole")).toBeVisible();
     let open = await boxes(page);
@@ -254,9 +259,11 @@ test("selling the boutique continues to the mall store", async ({ page }) => {
     ],
   });
   await boot(page);
+  await fillToSell(page);
   await page.locator("#sellBtn").click();
   await page.locator("#sellYes").click();
   await expect(page.locator("#celeTitle")).toContainText("Store sold!");
+  await expect(page.locator("#celeBody")).toContainText("You start the Mall store with");
   await expect(page.locator("#celeOk")).toHaveText("Move in");
   await page.locator("#celeOk").click();
   await page.clock.runFor(250);
@@ -275,6 +282,7 @@ test("the level 5 ending screen offers another run", async ({ page }) => {
     ],
   });
   await boot(page);
+  await fillToSell(page);
   await page.locator("#sellBtn").click();
   await page.locator("#sellYes").click();
   await expect(page.locator("#celeTitle")).toContainText("Flagship store complete");

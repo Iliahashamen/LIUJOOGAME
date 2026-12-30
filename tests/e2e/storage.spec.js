@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { boot, enterFromTitle, seed, watch } from "./helpers.js";
+import { boot, enterFromTitle, fillToSell, seed, watch } from "./helpers.js";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -109,7 +109,8 @@ test("manual sale pays the listed price and frees the slot", async ({ page }) =>
     owned: [piece("sh1", "shirts", 20, 28)],
   });
   await boot(page);
-  await page.locator("#sellBtn").click();
+  await expect(page.locator("#sellBtn")).toBeDisabled();
+  await page.evaluate(() => window.LIUUStorage.open());
   await page.locator("#saleTab").click();
   const price = await page.evaluate(() => window.LIUU.L.itemSalePrice(window.LIUU.state.owned[0]));
   await expect(page.locator("#saleList .sale-btn")).toContainText("$" + price);
@@ -131,6 +132,8 @@ test("sell sheet whole-store price matches the payout preview", async ({ page })
     owned: [piece("sh1", "shirts", 20, 28), piece("so1", "socks", 10, 16)],
   });
   await boot(page);
+  await expect(page.locator("#sellBtn")).toBeDisabled();
+  await fillToSell(page);
   await page.locator("#sellBtn").click();
   await expect(page.locator("#sellWhole")).toBeVisible();
   const preview = await page.evaluate(() => window.LIUU.L.salePreview(window.LIUU.state));

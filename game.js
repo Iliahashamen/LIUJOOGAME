@@ -124,9 +124,11 @@
     // The old room stays on screen for the celebration. next() applies the sale and moves up.
     sellStore() {
       if (sale || !L.canSell(state)) return null;
+      const preview = L.salePreview(state);
       sale = {
-        proceeds: L.sellProceeds(state), stars: L.prestigeGain(state),
-        stage: state.stage, ending: state.stage === L.MAX_STAGE,
+        proceeds: preview.proceeds, stars: preview.stars,
+        stage: state.stage, ending: preview.ending,
+        cash: preview.cash, next: preview.next,
       };
       if (visit) leave();
       emit("sold", sale);

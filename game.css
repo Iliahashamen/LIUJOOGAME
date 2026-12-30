@@ -160,6 +160,10 @@ h2, h3, p { margin: 0; }
 .act .ico { width: 36px; height: 36px; margin-top: -5px; filter: drop-shadow(0 3px 1px rgba(45, 8, 35, .4)); }
 .act .lbl { display: grid; line-height: 16px; }
 .act small { font-size: 13.5px; line-height: 13px; }
+#sellBtn.locked { font-size: 13px; }
+#sellBtn.locked .lbl { line-height: 14px; white-space: normal; }
+#sellBtn.locked small { font-size: 12px; line-height: 12px; }
+#sellBtn.locked .ico { width: 28px; height: 28px; }
 .pick { height: 92px; border-radius: 28px; font-size: 22px; padding-bottom: 12px; margin-bottom: 2px; }
 .pick .ico { width: 48px; height: 48px; margin-top: -10px; }
 .pick .lbl { line-height: 22px; }
@@ -418,6 +422,7 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 3px s
 @keyframes toastIn { 0% { transform: translateY(-16px) scale(.6); opacity: 0; } 55% { transform: translateY(2px) scale(1.06); opacity: 1; } 100% { transform: none; } }
 .float-num { position: absolute; left: 0; top: 0; font-size: 24px; line-height: 1; white-space: nowrap; color: #ffe066; opacity: 0; will-change: transform, opacity; text-shadow: -2px -2px 0 #6b2f04, 2px -2px 0 #6b2f04, -2px 2px 0 #6b2f04, 2px 2px 0 #6b2f04, 0 -2.5px 0 #6b2f04, 2.5px 0 0 #6b2f04, -2.5px 0 0 #6b2f04, 0 4px 0 #6b2f04; }
 .float-num.income { color: #c6ff8f; text-shadow: -2px -2px 0 #155a28, 2px -2px 0 #155a28, -2px 2px 0 #155a28, 2px 2px 0 #155a28, 0 -2.5px 0 #155a28, 2.5px 0 0 #155a28, -2.5px 0 0 #155a28, 0 4px 0 #155a28; }
+.float-num.big { font-size: 34px; }
 .float-num.bad { color: #ffb3b3; text-shadow: -2px -2px 0 #74101f, 2px -2px 0 #74101f, -2px 2px 0 #74101f, 2px 2px 0 #74101f, 0 4px 0 #74101f; }
 .float-num.star { color: #fff; }
 .bump { animation: bump .3s var(--pop); }
@@ -459,6 +464,7 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 3px s
   .toast { top: calc(62px + var(--st)); } .toast span { height: 32px; line-height: 31px; font-size: 17px; border-radius: 16px; }
   .dock { left: 50%; right: auto; width: min(780px, calc(100% - 48px)); margin-left: calc(min(780px, calc(100% - 48px)) / -2); gap: 18px; padding: 16px 22px 16px; border-radius: 28px 28px 0 0; }
   .act { flex-direction: row; height: 68px; gap: 10px; font-size: 22px; padding-bottom: 10px; } .act .ico { width: 44px; height: 44px; margin: 0; }
+  #sellBtn.locked { font-size: 15px; } #sellBtn.locked .ico { width: 32px; height: 32px; }
   .act .lbl { text-align: left; line-height: 20px; } .act small { font-size: 16px; line-height: 16px; }
   .pick { height: 80px; font-size: 28px; padding-bottom: 12px; } .pick .ico { width: 56px; height: 56px; margin: -8px 0 0; } .pick .lbl { line-height: 28px; }
   .pick.waiting .ico { width: 46px; height: 46px; margin: 0; } .pick.waiting .lbl { font-size: 17px; line-height: 17px; }

@@ -13,7 +13,7 @@ A cozy browser clothing-store tycoon. Start in a small bedroom and grow a LIUU J
 - Picks have a short cooldown. When the next pick is ready, the button rings and shakes.
 - Store upgrades can be bought ×1, ×10, or Max.
 - Tap the mascot cat or a visiting influencer when they are ready.
-- Sell the store whenever you are ready. Confirm the sale. The price follows what is in the shop, then you move up.
+- Sell the store when it is at least 80% full. Confirm the sale. The sale price becomes starting cash in the next shop.
 - After the flagship store is sold, the run ends with a replay from the bedroom and your stars stay.
 - Progress autosaves. The gear opens music, sound, brightness, and save export or import.
 

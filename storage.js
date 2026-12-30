@@ -287,17 +287,18 @@
 
   function renderWhole(sale) {
     const { state } = G, value = L.storeValue(state), line = (k, v, cls) => { const d = make("div", cls); d.append(make("dt", "", k), make("dd", "", v)); return d; };
-    $("sellAskBody").textContent = "Sell for " + price(sale.proceeds) + "?";
+    $("sellAskBody").textContent = L.canSell(state) ? "Sell for " + price(sale.proceeds) + "?" : "Sell unlocks at 80% (" + L.fillPercent(state) + "%)";
+    $("sellYes").disabled = !L.canSell(state);
     $("sellSum").innerHTML = "";
     $("sellSum").append(
       line("Everything in the store", price(value)),
       line("Bonus for filled slots", "+" + price(sale.proceeds - value)),
       line("Stars you earn", "+" + sale.stars + " ★", "good"),
-      line(sale.ending ? "Cash for your next run" : "Cash to open the " + sale.next.toLowerCase(), price(sale.cash), "good"),
+      line(sale.ending ? "Cash for your next run" : "You start the " + sale.next + " with", price(sale.cash), "good"),
     );
     $("sellNote").textContent = sale.ending
-      ? "This is the last store. Selling it completes the game, and your stars carry into a new run."
-      : "You move up to the " + sale.next.toLowerCase() + ". The items, upgrades and cash you have now stay behind.";
+      ? "This is the last store. Selling it completes the game. Your stars carry into a new run, and the bedroom opens with " + price(sale.cash) + "."
+      : "You start the " + sale.next + " with " + price(sale.cash) + ". The sale price carries over. Cash on hand, items and upgrades stay behind.";
     $("sellYes").textContent = sale.ending ? "Sell the " + L.STAGES[L.MAX_STAGE - 1].name.toLowerCase() + " and finish" : "Yes, sell for " + price(sale.proceeds);
   }
 

@@ -205,15 +205,29 @@ describe("slots, buying, swaps, and selling", () => {
     expect(L.slotsTotal(state)).toBe(8);
     expect(L.slotsFilled(state)).toBe(0);
     expect(L.catItems(state.owned, "shirts")).toEqual([]);
-    expect(L.nextGoal(state)).toMatch(/Fill/);
+    expect(L.nextGoal(state)).toMatch(/80%/);
     const mall = L.fresh(0);
     mall.stage = 4;
     L.applyStageBoost(mall, L.STAGE_BOOSTS[4][0]);
-    expect(L.nextGoal(mall)).toMatch(/Jackets/);
+    expect(L.nextGoal(mall)).toMatch(/80%/);
+    L.STAGES[3].cats.filter((cat) => cat !== "jackets").forEach((cat) => {
+      while (L.slotCount(mall, cat) < L.slotCap(mall, cat) && !L.sellUnlocked(mall)) {
+        mall.owned.push(L.makeItem(cat, mall.owned.length, 4, L.slotCount(mall, cat), 0));
+      }
+    });
+    expect(L.sellUnlocked(mall)).toBe(true);
+    expect(L.nextGoal(mall)).toMatch(/Sell/);
     const flagship = L.fresh(0);
     flagship.stage = 5;
     L.applyStageBoost(flagship, L.STAGE_BOOSTS[5][0]);
-    expect(L.nextGoal(flagship)).toMatch(/Watches/);
+    expect(L.nextGoal(flagship)).toMatch(/80%/);
+    L.STAGES[4].cats.filter((cat) => cat !== "watches").forEach((cat) => {
+      while (L.slotCount(flagship, cat) < L.slotCap(flagship, cat) && !L.sellUnlocked(flagship)) {
+        flagship.owned.push(L.makeItem(cat, flagship.owned.length, 5, L.slotCount(flagship, cat), 0));
+      }
+    });
+    expect(L.sellUnlocked(flagship)).toBe(true);
+    expect(L.nextGoal(flagship)).toMatch(/Sell/);
   });
 
   it("fills category slots and then swaps a better piece", () => {
@@ -241,7 +255,7 @@ describe("slots, buying, swaps, and selling", () => {
     expect(L.storeValue(state)).toBeGreaterThan(60);
   });
 
-  it("lets the player sell before the store is full, with proceeds from contents", () => {
+  it("lets the player sell from 80% full, with proceeds from contents", () => {
     const empty = L.fresh(0);
     L.applyStageBoost(empty, L.STAGE_BOOSTS[1][0]);
     expect(L.canSell(empty)).toBe(false);
@@ -254,6 +268,14 @@ describe("slots, buying, swaps, and selling", () => {
     stocked.money = 200;
     const shirt = L.makeItem("shirts", 0, 1, 0, 0);
     L.buyItem(stocked, shirt, 0);
+    expect(L.canSell(stocked)).toBe(false);
+    expect(L.applyPrestige(stocked)).toBe(0);
+    while (L.slotsFilled(stocked) < 7) {
+      const cat = L.slotCount(stocked, "socks") < 5 ? "socks" : "shirts";
+      stocked.owned.push(L.makeItem(cat, stocked.owned.length, 1, L.slotCount(stocked, cat), 0));
+    }
+    expect(L.slotsFilled(stocked)).toBe(7);
+    expect(L.isStoreFull(stocked)).toBe(false);
     expect(L.canSell(stocked)).toBe(true);
     expect(L.sellProceeds(stocked)).toBeGreaterThan(L.sellProceeds(empty));
     expect(L.prestigeGain(stocked)).toBeGreaterThan(0);
@@ -268,7 +290,11 @@ describe("slots, buying, swaps, and selling", () => {
     const state = L.fresh(0);
     state.stage = L.MAX_STAGE;
     L.applyStageBoost(state, L.STAGE_BOOSTS[L.MAX_STAGE][0]);
-    state.owned.push(L.makeItem("watches", 0, 5, 0, 0));
+    L.STAGES[4].cats.forEach((cat) => {
+      while (L.slotCount(state, cat) < L.slotCap(state, cat) && !L.sellUnlocked(state)) {
+        state.owned.push(L.makeItem(cat, state.owned.length, 5, L.slotCount(state, cat), 0));
+      }
+    });
     L.applyPrestige(state);
     expect(state.clearedBoutique).toBe(true);
     expect(state.stage).toBe(1);
@@ -281,7 +307,11 @@ describe("slots, buying, swaps, and selling", () => {
     L.applyStageBoost(state, L.STAGE_BOOSTS[3][0]);
     expect(L.salePreview(state).ending).toBe(false);
     expect(L.salePreview(state).next).toBe("Mall store");
-    state.owned.push(L.makeItem("bags", 0, 3, 0, 0));
+    L.STAGES[2].cats.forEach((cat) => {
+      while (L.slotCount(state, cat) < L.slotCap(state, cat) && !L.sellUnlocked(state)) {
+        state.owned.push(L.makeItem(cat, state.owned.length, 3, L.slotCount(state, cat), 0));
+      }
+    });
     L.applyPrestige(state);
     expect(state.stage).toBe(4);
     expect(state.pendingBoost).toBe(true);
@@ -437,6 +467,9 @@ describe("prestige and stars", () => {
     while (L.slotCount(state, "socks") < 5) {
       state.owned.push(L.makeItem("socks", state.owned.length, 1, state.owned.length, 0));
     }
+    while (L.slotCount(state, "shirts") < 2) {
+      state.owned.push(L.makeItem("shirts", state.owned.length, 1, state.owned.length, 0));
+    }
     const sold = L.sellProceeds(state);
     const gained = L.applyPrestige(state);
     expect(gained).toBe(1 + Math.floor(1 * 0.5) + Math.floor(Math.sqrt(sold / 20)));
@@ -567,22 +600,18 @@ describe("typical readiness", () => {
     expect(L.simulateStageFill({ boostId: "mom", stage: 1 }).ready).toBe(true);
   });
 
-  it("lets the mall and flagship finish at the sell threshold before every slot is full", () => {
+  it("lets the mall and flagship finish at the 80% sell gate before every slot is full", () => {
     for (const stage of [4, 5]) {
       const state = L.fresh(0);
       state.stage = stage;
       L.applyStageBoost(state, L.STAGE_BOOSTS[stage][0]);
       const st = L.STAGES[stage - 1];
-      expect(st.readyFill).toBeGreaterThan(0);
-      expect(st.readyFill).toBeLessThan(L.slotsTotal(state));
-      while (L.slotsFilled(state) < st.readyFill) {
+      while (!L.sellUnlocked(state)) {
         const cat = st.cats.find((name) => L.slotCount(state, name) < L.slotCap(state, name));
-        const it = L.makeItem(cat, state.owned.length, stage, L.slotCount(state, cat), 0);
-        it.value = 200;
-        state.owned.push(it);
+        state.owned.push(L.makeItem(cat, state.owned.length, stage, L.slotCount(state, cat), 0));
       }
       expect(L.slotsFilled(state)).toBeLessThan(L.slotsTotal(state));
-      expect(L.storeValue(state)).toBeGreaterThanOrEqual(st.readyValue);
+      expect(L.fillRatio(state)).toBeGreaterThanOrEqual(0.8);
       expect(L.typicalReady(state)).toBe(true);
       state.owned.pop();
       expect(L.typicalReady(state)).toBe(false);
