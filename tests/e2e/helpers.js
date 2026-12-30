@@ -58,8 +58,23 @@ export async function buyOnce(page) {
   await expect(page.locator("#choiceModal")).toBeHidden();
 }
 
+export async function fillToSell(page) {
+  await page.evaluate(() => {
+    const L = window.LIUU.L, state = window.LIUU.state;
+    const st = L.STAGES[state.stage - 1];
+    while (!L.sellUnlocked(state)) {
+      const cat = st.cats.find((name) => L.slotCount(state, name) < L.slotCap(state, name));
+      if (!cat) break;
+      state.owned.push(L.makeItem(cat, state.owned.length, state.stage, L.slotCount(state, cat), 0));
+    }
+    L.syncFullMoment(state);
+    window.LIUU.refresh();
+  });
+}
+
 export async function confirmSell(page) {
-  await expect(page.locator("#sellBtn")).toBeVisible();
+  await fillToSell(page);
+  await expect(page.locator("#sellBtn")).toBeEnabled();
   await page.locator("#sellBtn").click();
   await expect(page.locator("#sellModal")).toBeVisible();
   await expect(page.locator("#sellAskBody")).toContainText("Sell for");

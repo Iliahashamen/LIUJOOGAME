@@ -51,6 +51,7 @@ test("plays marketplace, cooldown, cat, settings, and a confirmed sale on level 
   await confirmSell(page);
   await expect(page.locator("#celeModal")).toBeVisible();
   await expect(page.locator("#celeBody")).toContainText("Sold for");
+  await expect(page.locator("#celeBody")).toContainText("You start the Corner stall with");
   await page.locator("#celeOk").click();
   await page.clock.runFor(250);
   await expect(page.locator("#stageName")).toContainText("Corner stall");

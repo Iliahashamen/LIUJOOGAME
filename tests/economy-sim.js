@@ -74,6 +74,7 @@ function play(strategy, opts) {
   let lastAway = 0;
   let lastSpam = -99;
   let levelStart = 0;
+  let levelStartMoney = 0;
   let levelEarn = emptyEarn();
   const tapEvery = strategy === "idle" ? 1e9 : strategy === "casual" ? 6 : 4;
   const buySocial = strategy === "optimal" || strategy === "casual" || strategy === "admin-free";
@@ -91,6 +92,7 @@ function play(strategy, opts) {
       const before = state.money;
       L.applyStageBoost(state, pickBoost(state.stage, honest === "casual" ? "casual" : strategy));
       add("boosts", Math.max(0, state.money - before));
+      levelStartMoney = state.money;
     }
 
     if (strategy === "idle" && t - lastAway >= 75) {
@@ -168,9 +170,7 @@ function play(strategy, opts) {
       }
     }
 
-    if (L.typicalReady(state) && L.canSell(state) && strategy !== "spam") {
-      finishLevel();
-    } else if (strategy === "spam" && L.typicalReady(state) && L.canSell(state) && state.owned.length) {
+    if (L.canSell(state)) {
       finishLevel();
     }
 
@@ -186,13 +186,17 @@ function play(strategy, opts) {
     const stage = state.stage;
     const catReward = L.catShootReward({ ...state, owned: state.owned, stageBoost: state.stageBoost });
     const infReward = L.influencerReward(state, false).bonus;
+    const catPerSec = +(catReward / Math.max(0.001, L.catCooldownMs(state) / 1000)).toFixed(4);
     L.applyPrestige(state);
     levels.push({
       stage,
       min: +((t - levelStart) / 60).toFixed(2),
-      money: +state.money.toFixed(2),
+      startMoney: +levelStartMoney.toFixed(2),
+      money: +preview.hand.toFixed(2),
       proceeds: preview.proceeds,
+      nextStart: +state.money.toFixed(2),
       catReward,
+      catPerSec,
       infReward,
       share: shareOf(levelEarn),
       earned: Object.fromEntries(Object.entries(levelEarn).map(([k, v]) => [k, +v.toFixed(2)])),

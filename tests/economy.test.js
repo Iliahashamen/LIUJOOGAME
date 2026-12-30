@@ -35,15 +35,23 @@ describe("headless economy simulator", () => {
     for (let i = 1; i < casual.levels.length; i++) {
       expect(casual.levels[i].min).toBeGreaterThan(casual.levels[i - 1].min * 0.85);
     }
-    expect(casual.levels[3].min).toBeGreaterThan(6.6);
-    expect(casual.levels[3].min).toBeLessThan(8.2);
-    expect(casual.levels[4].min).toBeGreaterThan(7.4);
-    expect(casual.levels[4].min).toBeLessThan(9.2);
+    expect(casual.levels[3].min).toBeGreaterThan(8);
+    expect(casual.levels[3].min).toBeLessThan(10.5);
+    expect(casual.levels[4].min).toBeGreaterThan(10.5);
+    expect(casual.levels[4].min).toBeLessThan(13);
     for (const lv of casual.levels.slice(2)) {
       expect(lv.share.boosts).toBeGreaterThan(8);
       expect(lv.share.sales).toBeGreaterThan(5);
       expect(lv.share.cat).toBeGreaterThan(8);
       expect(lv.share.influencers).toBeGreaterThan(12);
+    }
+    expect(casual.levels[3].share.cat).toBeGreaterThan(20);
+    expect(casual.levels[4].share.cat).toBeGreaterThan(20);
+    expect(casual.levels[3].catReward).toBeGreaterThan(casual.levels[2].catReward * 2);
+    expect(casual.levels[4].catReward).toBeGreaterThan(casual.levels[3].catReward);
+    for (let i = 1; i < casual.levels.length; i++) {
+      expect(casual.levels[i - 1].nextStart).toBe(casual.levels[i - 1].proceeds);
+      expect(casual.levels[i].startMoney).toBeGreaterThanOrEqual(casual.levels[i - 1].proceeds);
     }
     expect(idle.earned.offline).toBeGreaterThan(0);
     expect(idle.share.offline).toBeGreaterThan(0);

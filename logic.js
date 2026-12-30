@@ -19,6 +19,7 @@
     levelTargetMin: LEVELS.map((level) => level.targetMin),
     socialAd: { infWait: 0.9, catCd: 0.92, floor: 0.5 },
     momCash: 100,
+    sellFill: 0.8,
     resaleRate: 0.6,
     // Next piece for a sold slot also costs this many times the sold piece.
     // Two times the cost still let a resale finish a level sooner after the longer pick waits.
@@ -43,7 +44,7 @@
     cats: level.cats, slots: level.slots,
     grant: level.grant, base: level.base, growth: level.growth, scale: level.scale,
     pickCd: level.pickCd != null ? level.pickCd : 10000 + 3000 * LEVELS.indexOf(level),
-    readyValue: level.readyValue, readyFill: level.readyFill, targetMin: level.targetMin, social: level.social || 1,
+    readyValue: level.readyValue, targetMin: level.targetMin, social: level.social || 1,
     catReward: level.catReward, infReward: level.infReward, infViralSec: level.infViralSec,
     tap: level.tap != null ? level.tap : 0.35,
     goal: level.goal || level.cats[0],
@@ -370,6 +371,19 @@
     return st.cats.reduce((n, cat) => n + (st.slots[cat] || 0), 0);
   }
 
+  function fillRatio(state) {
+    const total = slotsTotal(state);
+    return total ? slotsFilled(state) / total : 0;
+  }
+
+  function fillPercent(state) {
+    return Math.floor(fillRatio(state) * 100 + 1e-9);
+  }
+
+  function sellUnlocked(state) {
+    return fillRatio(state) + 1e-9 >= CONFIG.sellFill;
+  }
+
   function isCatFull(state, cat) {
     return slotCount(state, cat) >= slotCap(state, cat);
   }
@@ -661,7 +675,7 @@
   }
 
   function canSell(state) {
-    return !state.pendingBoost && (state.owned || []).length > 0;
+    return !state.pendingBoost && sellUnlocked(state) && (state.owned || []).length > 0;
   }
 
   function sellProceeds(state) {
@@ -676,8 +690,16 @@
     return 1 + Math.floor(state.stage * 0.5) + Math.floor(Math.sqrt(Math.max(0, sold) / 20));
   }
 
+  // Sale price is the next shop's starting cash. Cash on hand stays with the sold
+  // store: carrying leftover too made later opening wallets larger than the next
+  // stock, unless prices jumped far past a light retune.
+  function carryCash(state) {
+    return finiteMoney(sellProceeds(state));
+  }
+
   // What selling the whole store gives: the sale price sets the stars and the cash
-  // the next store opens with. Cash in hand stays behind.
+  // the next store opens with. A finished flagship run starts the bedroom again
+  // with the usual grant, so replay stays a real first shop.
   function salePreview(state) {
     const proceeds = sellProceeds(state);
     const stars = prestigeGain(state);
@@ -685,7 +707,8 @@
     const next = STAGES[ending ? 0 : state.stage];
     return {
       proceeds, stars, ending, next: next.name,
-      cash: next.grant + (state.stars + stars) * 10 + Math.round(proceeds * 0.08),
+      cash: ending ? next.grant : carryCash(state),
+      hand: finiteMoney(state.money) + finiteMoney(state.pendingOffline),
     };
   }
 
@@ -713,6 +736,8 @@
     state.pickCdLeft = 0;
     state.pickReadyAt = 0;
     state.money = sale.cash;
+    state.pendingOffline = 0;
+    state.pendingOfflineSec = 0;
     state.ups = defaultUps();
     state.pendingBoost = true;
     state.stageBoost = defaultBoost();
@@ -877,6 +902,7 @@
     if (!pickReady(state)) return "Wait for the next marketplace pick";
     const st = STAGES[state.stage - 1];
     if (typicalReady(state)) return "Sell the store when you are ready";
+    if (!sellUnlocked(state)) return "Fill the store to 80% to sell";
     const open = (!isCatFull(state, st.goal) && st.goal) || st.cats.find((cat) => !isCatFull(state, cat));
     if (open) return "Fill " + CATS[open].name + " slots";
     if (storeValue(state) < st.readyValue) return "Swap in better pieces";
@@ -884,13 +910,7 @@
   }
 
   function typicalReady(state) {
-    const st = STAGES[state.stage - 1];
-    if (storeValue(state) < st.readyValue) return false;
-    // Early shops still finish by filling every slot. Later shops keep the larger
-    // slot counts, and the sell threshold is what ends a typical run.
-    if (state.stage <= 3) return slotsFilled(state) >= slotsTotal(state);
-    const need = st.readyFill || 1;
-    return slotsFilled(state) >= need;
+    return canSell(state);
   }
 
   function simulateStage(opts) {
@@ -900,13 +920,12 @@
     const stage = options.stage || 1;
     const dt = options.dt || 0.25;
     const tapEvery = options.tapEvery == null ? 6 : options.tapEvery;
-    const maxSec = options.maxSec || 60 * 20;
+    const maxSec = options.maxSec || 60 * 40;
     // options.state continues a run, options.turn(state, clock) plays extra moves such as sales.
-    const state = options.state || fresh(0);
-    if (!options.state) {
+    const state = options.state || startSimState(stage, stars, options.money);
+    if (options.state) {
       state.stage = stage;
-      state.stars = stars;
-      state.money = STAGES[stage - 1].grant + stars * 10;
+      if (options.money != null) state.money = options.money;
     }
     const boosts = STAGE_BOOSTS[stage] || STAGE_BOOSTS[1];
     if (boostId === "none") {
@@ -959,12 +978,37 @@
     };
   }
 
+  function startSimState(stage, stars, money) {
+    const state = fresh(0);
+    state.stars = stars || 0;
+    if (stage > 1) {
+      for (let s = 1; s < stage; s++) {
+        simulateStage({ state, stage: s, boostId: (STAGE_BOOSTS[s][0] || {}).id, stars: state.stars });
+        applyPrestige(state);
+      }
+    }
+    state.stage = stage;
+    if (money != null) state.money = money;
+    else if (stage === 1) state.money = STAGES[0].grant + (stars || 0) * 10;
+    return state;
+  }
+
   function simulateRun(opts) {
     const options = opts || {};
     const boosts = options.boosts || LEVELS.map((level) => level.boosts[0].id);
-    const levels = LEVELS.map((level, i) => simulateStage({ stage: level.id, boostId: boosts[i], stars: options.stars || 0, turn: options.turn }));
+    const state = fresh(0);
+    state.stars = options.stars || 0;
+    const levels = [];
+    for (let i = 0; i < LEVELS.length; i++) {
+      const result = simulateStage({
+        state, stage: LEVELS[i].id, boostId: boosts[i], stars: state.stars, turn: options.turn,
+      });
+      levels.push(result);
+      if (!result.ready) break;
+      applyPrestige(state);
+    }
     const totalMin = levels.reduce((n, lv) => n + lv.min, 0);
-    return { levels, totalMin, ready: levels.every((lv) => lv.ready) };
+    return { levels, totalMin, ready: levels.length === LEVELS.length && levels.every((lv) => lv.ready) };
   }
 
   function simulateStageFill(opts) {
@@ -975,8 +1019,8 @@
     CONFIG, CATS, STAGES, UPGRADES, STAGE_BOOSTS, NAMES, OFFLINE_CAP_SEC, INF_PITY_MS, MAX_STAGE,
     fmt, fmtPrice, fmtWait, defaultBoost, defaultSettings, clampSettings, fresh, migrateSave, encodeSave, decodeSave, checksum,
     prestigeMult, offlineRate, upLevel, upgradeCost, upgradeBundle, upgradeBonus,
-    slotCap, catItems, slotCount, slotsFilled, slotsTotal, isCatFull, isStoreFull, lowestInCat,
-    resalePrice, itemSalePrice, sellItem, salePreview, markFullSeen, syncFullMoment, restockCost,
+    slotCap, catItems, slotCount, slotsFilled, slotsTotal, fillRatio, fillPercent, sellUnlocked, isCatFull, isStoreFull, lowestInCat,
+    resalePrice, itemSalePrice, sellItem, salePreview, carryCash, markFullSeen, syncFullMoment, restockCost,
     storeValue, sellProceeds, itemIncome, itemValue, normalizeItem,
     incomeOf, incomeNow, income, itemCost, makeItem, giftShirt,
     boostEffect, applyStageBoost, tapGain, applyTap, buyItem, canPlace, canSell,

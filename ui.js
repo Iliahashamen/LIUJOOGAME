@@ -6,7 +6,7 @@
     ["Hi, I'm the shop cat! Pick one gift to get your store started.", "choiceBadge"],
     ["Open the marketplace and buy your first piece. Every piece earns cash each second.", "choiceBadge"],
     ["Serve a customer whenever you want some quick cash.", "tapSell"],
-    ["Fill every spot, then swap in better pieces. Sell the store when you're ready to move up!", "sellBtn"],
+    ["Fill the store to 80%, then sell when you're ready to move up. A full store can stay open as long as you like.", "sellBtn"],
   ];
   const SHEETS = { 1: [3, 6], 2: [6, 6], 3: [4, 4], 4: [2, 4], 5: [10, 6] }; // visit id: [sprite folder, frames in Special.png]
   const modals = document.getElementsByClassName("modal");
@@ -360,12 +360,31 @@
 
   function goal(state) {
     if (state.pendingBoost) return { text: "Pick a starting boost", p: 0 };
-    const st = L.STAGES[state.stage - 1], filled = L.slotsFilled(state) / L.slotsTotal(state);
-    if (L.typicalReady(state)) return { text: "Ready to sell!", p: 1 };
+    const st = L.STAGES[state.stage - 1], filled = L.fillRatio(state);
+    if (L.canSell(state)) return { text: "Ready to sell!", p: 1 };
+    if (!L.sellUnlocked(state)) return { text: "Fill to 80% to sell", p: Math.min(1, filled / L.CONFIG.sellFill) };
     const cat = (st.goal && !L.isCatFull(state, st.goal) && st.goal) || st.cats.find((c) => !L.isCatFull(state, c));
     if (cat) return { text: "Fill your " + lower(cat), p: filled };
     const worth = L.storeValue(state) / st.readyValue;
     return worth < 1 ? { text: "Swap in better pieces", p: worth } : { text: "Ready to sell!", p: 1 };
+  }
+  function paintSell(state) {
+    const btn = $("sellBtn"), label = $("sellLabel"), worth = $("storeWorth");
+    const open = L.canSell(state);
+    btn.disabled = !open;
+    btn.classList.toggle("locked", !open);
+    if (open) {
+      if (!label.firstChild || label.firstChild.nodeType !== 3) label.insertBefore(document.createTextNode("Sell "), worth);
+      else label.firstChild.textContent = "Sell ";
+      put(worth, L.fmt(L.sellProceeds(state)));
+      btn.setAttribute("aria-label", "Sell the store for " + L.fmtPrice(L.sellProceeds(state)));
+      return;
+    }
+    const pct = L.fillPercent(state);
+    if (!label.firstChild || label.firstChild.nodeType !== 3) label.insertBefore(document.createTextNode(""), worth);
+    label.firstChild.textContent = "Sell unlocks at 80%";
+    put(worth, "(" + pct + "%)");
+    btn.setAttribute("aria-label", "Sell unlocks at 80% (" + pct + "%)");
   }
   function brighten() { document.body.classList.toggle("dim", G.settings.bright !== 100); }
   function tips() {
@@ -383,12 +402,11 @@
     put($("stageNum"), String(state.stage));
     put($("stageName"), L.STAGES[state.stage - 1].name);
     put($("starsVal"), String(state.stars));
-    put($("storeWorth"), L.fmt(L.sellProceeds(state)));
     put($("nextGoal"), g.text);
     $("goalChip").classList.toggle("done", g.p >= 1);
     $("goalChip").setAttribute("aria-valuenow", String(Math.round(Math.min(1, g.p) * 100)));
     $("goalBar").style.setProperty("--p", Math.min(1, g.p));
-    $("sellBtn").disabled = !L.canSell(state);
+    paintSell(state);
     $("muteBtn").setAttribute("aria-pressed", String(!!state.muted));
     put($("muteBtn"), state.muted ? "Turn sound on" : "Mute all sound");
     brighten();
@@ -551,7 +569,7 @@
     G.on("cat-ad", ({ reward }) => {
       G.sfx("camera");
       const p = middle($("catHit"));
-      float("+" + L.fmt(reward) + "/s", p.x, p.y - 30, "income");
+      float("+" + L.fmt(reward) + "/s", p.x, p.y - 30, G.state.stage >= 4 ? "income big" : "income");
       burst(p.x, p.y, "love", 18);
     });
     G.on("upgrade", () => G.sfx("buy"));
@@ -575,7 +593,7 @@
       open("postModal");
       burst(innerWidth / 2, innerHeight * 0.4, "love", 26);
     });
-    G.on("sold", ({ proceeds, stars, stage, ending }) => {
+    G.on("sold", ({ proceeds, stars, stage, ending, cash, next }) => {
       G.sfx("level");
       confetti();
       setTimeout(confetti, 900);
@@ -584,9 +602,12 @@
       put($("celeTitle"), ending ? L.STAGES[L.MAX_STAGE - 1].name + " complete" : "Store sold!");
       countUp($("celeCash"), proceeds, L.fmt);
       put($("celeStars"), "+" + stars);
-      put($("celeBody"), "Sold for " + L.fmt(proceeds) + ". " + (ending
+      const startLine = ending
+        ? "You start the Small bedroom with " + L.fmtPrice(cash) + "."
+        : "You start the " + next + " with " + L.fmtPrice(cash) + ".";
+      put($("celeBody"), "Sold for " + L.fmtPrice(proceeds) + ". " + startLine + " " + (ending
         ? "From a small bedroom to the flagship store. Your stars stay and make the next run faster!"
-        : "Next stop: " + L.STAGES[stage].name + ". Bigger room, better pieces!"));
+        : "Bigger room, better pieces!"));
       put($("celeOk"), ending ? "Play again" : "Move in");
       open("celeModal");
     });
