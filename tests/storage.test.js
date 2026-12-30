@@ -170,6 +170,8 @@ describe("resale cannot beat ordinary play", () => {
       [1, "mom"], [1, "dad"],
       [2, "loan"], [2, "supplier"],
       [3, "shout"], [3, "window"],
+      [4, "opening"], [4, "atrium"],
+      [5, "vip"], [5, "skylight"],
     ];
     const rank = [
       (it) => L.itemValue(it),

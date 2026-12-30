@@ -17,17 +17,21 @@ function credit(bag, key, amount) {
 }
 
 function incomeParts(state) {
-  const b = state.stageBoost || L.defaultBoost();
+  const saved = state.stageBoost || L.defaultBoost();
   const u = L.upgradeBonus(state);
   const items = L.incomeOf(state.owned, state.stage, state.stars);
   const cat = state.catBonus || 0;
   const inf = (state.infBonus || 0) + (state.infAllBonus || 0);
-  const boostFlat = b.flat || 0;
   const rest = items + (u.flat || 0) + L.STAGES[state.stage - 1].base * L.prestigeMult(state.stars);
-  const raw = (rest + cat + inf + boostFlat) * (b.incomeMult || 1) * (b.customers || 1) * (b.price || 1) * (u.mult || 1);
-  const viral = state.viralLeft > 0 ? raw : 0;
+  state.stageBoost = L.defaultBoost();
+  const plain = L.incomeNow(state, state.owned);
+  state.stageBoost = saved;
+  const boosted = L.incomeNow(state, state.owned);
+  const boostGain = Math.max(0, boosted - plain);
+  const raw = Math.max(0.0001, plain);
+  const viral = state.viralLeft > 0 ? boosted : 0;
   const socialOn = (state.ups && state.ups.social) > 0;
-  return { raw, cat, inf, boostFlat, rest, viral, socialOn, total: raw + viral };
+  return { raw, cat, inf, boostGain, rest, viral, socialOn, total: boosted + viral, boosted };
 }
 
 function pickBoost(stage, strategy) {
@@ -104,11 +108,13 @@ function play(strategy, opts) {
       state.money += gain;
       state.runEarn += gain;
       state.lifeEarn += gain;
+      const boostGain = parts.boostGain * dt * (parts.viral ? 2 : 1);
+      const plainGain = Math.max(0, gain - boostGain);
+      add("boosts", boostGain);
       const base = Math.max(0.0001, parts.raw);
-      add("passive", gain * (parts.rest / base) * (parts.viral ? 0.5 : 1));
-      const catGain = gain * (parts.cat / base) * (parts.viral ? 0.5 : 1);
-      const infGain = gain * (parts.inf / base) + (parts.viral ? gain * 0.5 : 0);
-      add("boosts", gain * (parts.boostFlat / base) * (parts.viral ? 0.5 : 1));
+      add("passive", plainGain * (parts.rest / base));
+      const catGain = plainGain * (parts.cat / base);
+      const infGain = plainGain * (parts.inf / base) + (parts.viral ? plainGain * 0.5 : 0);
       if (parts.socialOn) {
         const saved = state.ups.social;
         state.ups.social = 0;
@@ -155,7 +161,11 @@ function play(strategy, opts) {
 
     if (L.pickReady(state, clock)) {
       const pool = rankOffers(state, strategy === "idle" || strategy === "admin-free" ? "casual" : strategy);
-      if (pool[0]) L.buyItem(state, pool[0], clock);
+      if (pool[0]) {
+        const paid = pool[0].cost;
+        const full = L.itemCost(pool[0].cat, L.slotCount(state, pool[0].cat), state.stage, 0);
+        if (L.buyItem(state, pool[0], clock)) add("boosts", Math.max(0, full - paid));
+      }
     }
 
     if (L.typicalReady(state) && L.canSell(state) && strategy !== "spam") {

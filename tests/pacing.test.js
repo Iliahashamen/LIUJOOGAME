@@ -44,6 +44,22 @@ describe("15-minute pacing", () => {
     expect(gap(vip.min, skylight.min)).toBeLessThan(0.18);
     expect(loan.swaps).toBeGreaterThan(0);
     expect(supplier.swaps).toBeGreaterThan(0);
+    expect(opening.min).toBeGreaterThan(6.6);
+    expect(opening.min).toBeLessThan(8.2);
+    expect(atrium.min).toBeGreaterThan(6.6);
+    expect(atrium.min).toBeLessThan(8.2);
+    expect(vip.min).toBeGreaterThan(7.4);
+    expect(vip.min).toBeLessThan(9.2);
+    expect(skylight.min).toBeGreaterThan(7.4);
+    expect(skylight.min).toBeLessThan(9.2);
+    for (const stage of [4, 5]) {
+      const none = L.simulateStage({ stage, boostId: "none" });
+      expect(none.ready).toBe(true);
+      for (const boost of L.STAGE_BOOSTS[stage]) {
+        const run = L.simulateStage({ stage, boostId: boost.id });
+        expect(run.min).toBeLessThan(none.min * 0.9);
+      }
+    }
   });
 
   it("finishes the first three shops near 15 minutes, then the mall and flagship", () => {
