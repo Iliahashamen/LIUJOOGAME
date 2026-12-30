@@ -1,0 +1,28 @@
+LIUU JOO licenses
+================
+
+Audio
+-----
+All background music and sound effects are original works generated at runtime
+with the Web Audio API (oscillators, filters, noise and simple envelopes).
+No audio files, samples, or third-party recordings are used.
+License: original work of this project. Not CC-BY. Not a stock or “royalty-free” library.
+
+Art
+---
+The store, clothing, and UI are drawn with Canvas, CSS, and inline SVG.
+License: original work of this project.
+
+Fonts
+-----
+Fredoka (fonts/fredoka-latin.woff2), Copyright 2016 The Fredoka Project Authors
+(https://github.com/hafontia/Fredoka-One).
+Bold weight only, cut down to Latin characters.
+License: SIL Open Font License, Version 1.1. Full text: fonts/OFL.txt
+
+Third-party assets
+------------------
+Cat sprite: CraftPix.net freebie, used under the CraftPix freebie license
+
+Influencer sprites: CraftPix.net freebie, used under the CraftPix freebie license.
+The sprite sheets ship inside the game and are not offered as a standalone download.
