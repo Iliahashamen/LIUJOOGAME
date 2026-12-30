@@ -566,6 +566,28 @@ describe("typical readiness", () => {
     expect(L.typicalReady(state)).toBe(true);
     expect(L.simulateStageFill({ boostId: "mom", stage: 1 }).ready).toBe(true);
   });
+
+  it("lets the mall and flagship finish at the sell threshold before every slot is full", () => {
+    for (const stage of [4, 5]) {
+      const state = L.fresh(0);
+      state.stage = stage;
+      L.applyStageBoost(state, L.STAGE_BOOSTS[stage][0]);
+      const st = L.STAGES[stage - 1];
+      expect(st.readyFill).toBeGreaterThan(0);
+      expect(st.readyFill).toBeLessThan(L.slotsTotal(state));
+      while (L.slotsFilled(state) < st.readyFill) {
+        const cat = st.cats.find((name) => L.slotCount(state, name) < L.slotCap(state, name));
+        const it = L.makeItem(cat, state.owned.length, stage, L.slotCount(state, cat), 0);
+        it.value = 200;
+        state.owned.push(it);
+      }
+      expect(L.slotsFilled(state)).toBeLessThan(L.slotsTotal(state));
+      expect(L.storeValue(state)).toBeGreaterThanOrEqual(st.readyValue);
+      expect(L.typicalReady(state)).toBe(true);
+      state.owned.pop();
+      expect(L.typicalReady(state)).toBe(false);
+    }
+  });
 });
 
 describe("selling one item", () => {

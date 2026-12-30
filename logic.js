@@ -43,7 +43,7 @@
     cats: level.cats, slots: level.slots,
     grant: level.grant, base: level.base, growth: level.growth, scale: level.scale,
     pickCd: level.pickCd != null ? level.pickCd : 10000 + 3000 * LEVELS.indexOf(level),
-    readyValue: level.readyValue, targetMin: level.targetMin, social: level.social || 1,
+    readyValue: level.readyValue, readyFill: level.readyFill, targetMin: level.targetMin, social: level.social || 1,
     catReward: level.catReward, infReward: level.infReward, infViralSec: level.infViralSec,
     tap: level.tap != null ? level.tap : 0.35,
     goal: level.goal || level.cats[0],
@@ -876,6 +876,7 @@
     if (state.pendingBoost) return "Pick a starting boost";
     if (!pickReady(state)) return "Wait for the next marketplace pick";
     const st = STAGES[state.stage - 1];
+    if (typicalReady(state)) return "Sell the store when you are ready";
     const open = (!isCatFull(state, st.goal) && st.goal) || st.cats.find((cat) => !isCatFull(state, cat));
     if (open) return "Fill " + CATS[open].name + " slots";
     if (storeValue(state) < st.readyValue) return "Swap in better pieces";
@@ -884,7 +885,12 @@
 
   function typicalReady(state) {
     const st = STAGES[state.stage - 1];
-    return slotsFilled(state) >= slotsTotal(state) && storeValue(state) >= st.readyValue;
+    if (storeValue(state) < st.readyValue) return false;
+    // Early shops still finish by filling every slot. Later shops keep the larger
+    // slot counts, and the sell threshold is what ends a typical run.
+    if (state.stage <= 3) return slotsFilled(state) >= slotsTotal(state);
+    const need = st.readyFill || 1;
+    return slotsFilled(state) >= need;
   }
 
   function simulateStage(opts) {

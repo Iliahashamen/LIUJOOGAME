@@ -115,7 +115,7 @@
       p.rect(l, y0, 7, h, p.lin(l, 0, l + 7, 0, "rgba(4,14,22,.55)", "rgba(4,14,22,0)"));
       p.rect(l + w - 7, y0, 7, h, p.lin(l + w - 7, 0, l + w, 0, "rgba(4,14,22,0)", "rgba(4,14,22,.55)"));
       if (pane === 1 || pane == null) {
-        const x0 = l + w * 0.32, x1 = l + w * 0.68, top = y0 + h * 0.32, bot = y0 + h * 0.88;
+        const x0 = l + w * 0.28, x1 = l + w * 0.72, top = y0 + h * 0.30, bot = y0 + h * 0.90;
         p.shape(poly([x0, bot], [x1, bot], [x1 - w * 0.045, top], [x0 + w * 0.045, top]), p.lin(0, top, 0, bot, "#f4fbff", "#8eacba"), null, CHROME, 1.3);
         for (let i = 0; i < 14; i++) {
           const t = i / 14, y = lerp(bot - 3, top + 5, t), inset = lerp(0, w * 0.04, t);
