@@ -1,76 +1,67 @@
-// Plays the whole game with a simulated player and tunes each level's `hard` value to hit its target minutes.
+// Plays the whole game with a simulated player and sets each place's rent so that it lasts about `min` minutes.
 // node tools/balance.js          tune and write levels.js
-// node tools/balance.js check    only print how long each level takes
+// node tools/balance.js check    only print how long each place takes
 const fs = require("fs"), path = require("path"), L = require("../logic.js");
 function rng(seed) { let a = seed; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-// An ordinary player: taps about once a second, serves most customers, takes photos, and buys what pays back soonest.
-// lazy: no tapping, few photos, no perks, one delivery in three.
-function playLevel(s, t0, seed, capMin, lazy) {
-  const rand = rng(seed), start = s.level, tour = s.tour;
-  let t = t0, step = 0, longest = 0, idle = 0;
-  while (L.awardList(s).some((w) => L.claimAward(s, w.a.id)));
-  if (!lazy) for (const id of ["fabric", "service", "fabric", "bargain", "start", "express", "fabric", "radar", "famous"]) for (let k = 0; k < 3; k++) L.buyPerk(s, id);
-  if (s.gift) L.takeBoost(s, (L.levelOf(s).boosts.find((b) => b.kind === "income") || L.levelOf(s).boosts[0]).id);
-  while (s.level === start && s.tour === tour && t - t0 < capMin * 60000) {
-    t += 1000; step++;
-    L.tick(s, 1, t);
-    const every = L.customerMs(s) / 1000;
-    if (!lazy || step % 8 === 0) L.serve(s, lazy || step % Math.ceil(every * 1.4) === 0, lazy ? 1 : 1.5);
-    if (t >= s.catAt + (lazy ? 120000 : 8000)) L.photo(s, t, lazy ? null : L.photoLooks(s, rand)[0]);
-    if (t >= s.visitAt + (lazy ? 120000 : 5000)) L.film(s, t);
-    if (!lazy && L.showReady(s, t - 20000)) L.show(s, L.DESIGNS.filter((d) => s.designs[d.id]).sort((a, b) => b.r - a.r).slice(0, 3).map((d) => d.id), t);
-    if (t >= s.thiefAt) L.thief(s, !lazy, t);
-    if (!lazy && step % 140 === 0) L.vip(s);
-    if (t >= s.rushAt) L.startRush(s, t);
-    if (t >= s.giftAt) { s.giftAt = t + L.CONFIG.giftEvery; L.catchGift(s, rand); }
-    if (s.picks && step % (lazy ? 240 : 10) === 0) L.takePick(s, L.rollPicks(s, rand).sort((a, b) => L.DESIGN[b].r - L.DESIGN[a].r)[0], t);
-    let bought = false;
-    for (let k = 0; k < 6; k++) {
-      const grown = L.goals(s)[1].done, low = L.levelOf(s);
-      if (grown) break;
-      const list = low.cats.filter((c) => L.isOpen(s, c)).map((c) => { const n = s.depts[c], cost = L.deptCost(s, c, n); return { c, cost, pay: cost / (L.deptIncome(s, c, n + 1) - L.deptIncome(s, c, n)) / (n < low.goal ? 1.5 : 1) }; }).sort((a, b) => a.pay - b.pay);
-      const pick = list.find((x) => x.cost <= s.money * 1.0) ;
-      if (!pick || (pick !== list[0] && list[0].cost < L.income(s) * 8)) break;
-      if (!L.buyDept(s, pick.c, "1")) break;
-      bought = true;
+// An ordinary player: rings up the front customer after about a second, refills racks at half, takes photos,
+// films influencers, and invests while the investment still pays back before moving day.
+// lazy: reacts every 6 seconds and uses photos, influencers and shows only once a minute or two.
+function playLevel(s, seed, capMin, lazy) {
+  const rand = rng(seed), from = s.level, tour = s.tour, dt = 0.25;
+  let t = 0, acted = 0, lost = 0;
+  if (s.gift) L.takeBoost(s, (L.levelOf(s).boosts.find((b) => b.kind !== "cash") || L.levelOf(s).boosts[0]).id);
+  while (s.level === from && s.tour === tour && t < capMin * 60) {
+    t += dt;
+    lost += L.step(s, dt, rand).filter((n) => n.type === "left" && n.why !== "closed").length;
+    if (t - acted < (lazy ? 6 : 0.9)) continue;
+    acted = t;
+    L.serve(s);
+    const open = L.openCats(s), low = open.filter((c) => s.racks[c].stock <= L.capacity(s, c) * (lazy ? 0.2 : 0.5)).sort((a, b) => s.racks[a].stock - s.racks[b].stock)[0];
+    if (low) L.restock(s, low);
+    if (!lazy || rand() < 0.07) {
+      if (s.photoIn <= 0) L.photo(s, open.sort((a, b) => s.racks[b].stock * L.price(s, b) - s.racks[a].stock * L.price(s, a))[0]);
+      if (s.filmIn <= 0 && L.inStock(s).length) L.film(s, L.inStock(s).sort((a, b) => L.price(s, b) - L.price(s, a))[0]);
+      if (L.showReady(s)) L.show(s, L.inStock(s).slice(0, 3));
+      if (s.thiefIn <= 0) { const c = L.thiefTarget(s); L.thief(s, c, rand() < 0.7); }
     }
-    for (const w of L.STAFF) if (L.staffOpen(s, w.id) && L.staffCost(s, w.id) < s.money * 0.15 + L.income(s) * 10) bought = L.hire(s, w.id) || bought;
-    if (L.goals(s)[2].id === "staff" && !L.goals(s)[2].done) { const c = L.STAFF.filter((w) => L.staffOpen(s, w.id)).sort((a, b) => L.staffCost(s, a.id) - L.staffCost(s, b.id))[0]; if (L.staffCost(s, c.id) < s.money * 0.5) L.hire(s, c.id); }
-    idle = bought ? 0 : idle + 1; longest = Math.max(longest, idle);
-    L.move(s, t);
+    const spare = s.money - open.reduce((n, c) => n + L.unitCost(s, c) * 2, 0), rest = L.rent(s);
+    const next = L.nextRack(s);
+    if (next) { if (spare > L.openCost(s, next)) L.openRack(s, next); continue; }
+    const wish = [];
+    L.STAFF.filter((w) => L.staffOpen(s, w.id) && L.staff(s, w.id) < 5).forEach((w) => wish.push([L.staffCost(s, w.id) * (L.staff(s, w.id) ? 1.5 : 0.8), () => L.hire(s, w.id), L.staffCost(s, w.id)]));
+    open.forEach((c) => { if (L.tier(s, c) < 3) wish.push([L.designCost(s, c), () => L.drawDesign(s, c), L.designCost(s, c)]); if (s.racks[c].size < 2) wish.push([L.shelfCost(s, c) * 1.3, () => L.growShelf(s, c), L.shelfCost(s, c)]); });
+    wish.sort((a, b) => a[0] - b[0]);
+    const g = L.goals(s)[1], need = (g.id === "design" || g.id === "staff") && !g.done;
+    if (wish[0] && spare > wish[0][2] && (need || wish[0][2] < rest * 0.35)) wish[0][1]();
+    L.move(s);
   }
-  return { min: (t - t0) / 60000, t, longest };
+  return { min: t / 60, lost };
 }
 module.exports = { playLevel, rng };
 if (require.main === module) {
-  const check = process.argv[2] === "check", s = L.fresh(0);
-  let now = 0, total = 0;
-  const copy = () => JSON.parse(JSON.stringify(s)), hard = [], brand = [];
+  const check = process.argv[2] === "check", s = L.fresh(0), copy = () => JSON.parse(JSON.stringify(s)), rents = [];
+  let total = 0;
   for (const level of L.LEVELS) {
     if (!check) {
-      level.brand = Number(L.strength(s).toPrecision(3)); s.tune = 1; brand.push(level.brand);
-      let lo = -2, hi = 16; // log10 of hard
-      for (let k = 0; k < 16; k++) {
+      let lo = 1, hi = 11;
+      for (let k = 0; k < 11; k++) {
         const mid = (lo + hi) / 2;
-        level.hard = Math.pow(10, mid);
-        if (playLevel(copy(), now, 7 + level.id, level.min * 2).min < level.min) lo = mid; else hi = mid;
+        level.rent = Math.pow(10, mid);
+        const mean = [1, 2, 3].reduce((n, i) => n + playLevel(copy(), 50 * i + level.id, level.min * 2).min, 0) / 3;
+        if (mean < level.min) lo = mid; else hi = mid;
       }
-      level.hard = Number(Math.pow(10, lo).toPrecision(3));
+      level.rent = L.neat(Math.pow(10, lo));
     }
-    hard.push(level.hard);
-    const r = playLevel(s, now, 7 + level.id, level.min * 6);
-    now = r.t; total += r.min;
-    console.log(String(level.id).padStart(2), level.name.padEnd(24), "target", String(level.min).padStart(2), "got", r.min.toFixed(1).padStart(5), "hard", String(level.hard).padEnd(8), "longest wait", r.longest + "s", "brand ×" + L.short(L.brandMult(s)), "stars", s.stars, "team", L.staffTotal(s));
-    if (s.level === level.id && s.tour === 0) { console.log("  stuck:", L.goals(s).filter((g) => !g.done).map((g) => g.text)); break; }
+    rents.push(level.rent);
+    const r = playLevel(s, 7 + level.id, 60);
+    total += r.min;
+    console.log(String(level.id).padStart(2), level.name.padEnd(22), "min", String(level.min).padStart(2), "got", r.min.toFixed(1).padStart(4), "rent", L.fmt(level.rent).padEnd(7), "lost", String(r.lost).padStart(3), "pop", Math.round(s.pop), "team", L.staffTotal(s), "designs", Object.values(s.designs).reduce((a, b) => a + b, 0), "cash", L.fmt(s.money));
+    if (s.level === level.id && !s.tour) { console.log("  stuck:", L.goals(s).filter((g) => !g.done).map((g) => g.text)); break; }
   }
   console.log("total", (total / 60).toFixed(1), "hours");
-  if (s.tour === 1) for (let i = 0; i < 20; i++) { const r = playLevel(s, now, 90 + i, 120); now = r.t; process.stdout.write((i ? " " : "tour 2 minutes: ") + r.min.toFixed(1)); }
-  const z = L.fresh(0); let zt = 0;
-  for (let i = 0; i < 20; i++) { const r = playLevel(z, zt, 50 + i, 600, true); zt = r.t; process.stdout.write((i ? " " : "\nlazy minutes: ") + r.min.toFixed(1)); if (z.level === i + 1) break; }
-  console.log();
-  if (!check && hard.length === 20) {
-    const f = path.join(__dirname, "../levels.js");
-    fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/\/\*HARD\*\/.*?\/\*END\*\//, "/*HARD*/" + hard.join(", ") + "/*END*/").replace(/\/\*BRAND\*\/.*?\/\*END2\*\//, "/*BRAND*/" + brand.join(", ") + "/*END2*/"));
-  }
+  const z = L.fresh(0), out = [];
+  for (let i = 0; i < 20 && z.level === i + 1; i++) out.push(playLevel(z, 50 + i, 300, true).min.toFixed(0));
+  console.log("lazy minutes:", out.join(" "));
+  if (!check && rents.length === 20) { const f = path.join(__dirname, "../levels.js"); fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/\/\*RENT\*\/.*?\/\*END\*\//, "/*RENT*/" + rents.join(", ") + "/*END*/")); }
 }

@@ -51,7 +51,7 @@
   const stock = (cat) => D.CATS[cat].designs.map((d) => d[1]);
 
   function rail(p, f, cat, tier) {
-    const all = stock(cat), hung = all.filter((a) => a.k && a.k !== "sock"), n = 3 + Math.min(3, tier), long = hung.some((a) => a.k === "gown" || a.k === "dress" || a.k === "coat" || a.k === "jeans"), top = -126;
+    const all = stock(cat), hung = all.filter((a) => a.k && a.k !== "sock"), n = tier < 0 ? 0 : 3 + Math.min(3, tier), long = hung.some((a) => a.k === "gown" || a.k === "dress" || a.k === "coat" || a.k === "jeans"), top = -126;
     seat(p, 104);
     if (f.lux) { p.shape("M-50 0L-50 -112C-50 -150 50 -150 50 -112L50 0Z", p.lin(0, -140, 0, 0, light(f.a, 0.14), f.b), () => { p.glow(0, -96, 74, f.glow, 0.6); p.stripes(-50, -150, 100, 150, 12, 1, alpha(f.metal, 0.3), true); }, dark(f.b, 0.55), 1.7); p.line("M-45 -4L-45 -110C-45 -144 45 -144 45 -110L45 -4", f.metal, 2.4); }
     pole(p, -45, top, -4, f.metal, 5); pole(p, 45, top, -4, f.metal, 5);
@@ -74,13 +74,13 @@
     p.shape(back, p.lin(0, -140, 0, top, light(f.a, 0.22), f.b), () => { if (f.glow) p.glow(0, -100, 70, f.glow, 0.7); p.shade(-50, -150, 100, 26, "t", "#2a0f1a", 0.25); }, dark(f.b, 0.55), 1.7);
     if (f.lux) p.line(`M-42 ${top}L-42 -111C-42 -140 42 -140 42 -111L42 ${top}`, f.metal, 2.2);
     p.box(-44, -88, 88, 5, 1.5, f.top, null, dark(f.b, 0.55), 1.3);
-    const up = 1 + Math.min(2, tier), low = 2 + Math.min(1, tier);
+    const up = tier < 0 ? 0 : 1 + Math.min(2, tier), low = tier < 0 ? 0 : 2 + Math.min(1, tier);
     for (let i = 0; i < up; i++) put(i + 1, (i - (up - 1) / 2) * 29, -87, 31);
     for (let i = 0; i < low; i++) put(i + (tier > 1 ? 0 : 2), (i - (low - 1) / 2) * 29, top + 2, 32);
     body(p, f, 100, h);
   }
   function basket(p, f, cat, tier) {
-    const all = stock(cat), r = rng(4), n = 5 + tier * 3;
+    const all = stock(cat), r = rng(4), n = tier < 0 ? 0 : 5 + tier * 3;
     seat(p, 96);
     for (let i = 0; i < n; i++) { const a = all[i % 4], row = i % 3; p.at(-32 + r() * 62, -62 - row * 9 + r() * 5 - tier * 3, 0.95, () => A.sock(p, a.c, a.a, a.p), (r() - 0.5) * 1.4); }
     p.shape("M-47 -46L47 -46L40 0L-40 0Z", p.lin(0, -46, 0, 0, light(f.a, 0.14), f.a, f.b), () => {
@@ -103,7 +103,7 @@
     body(p, f, 100, 40);
   }
   function dummies(p, f, cat, tier) {
-    const all = stock(cat).filter((a) => a.k), n = tier > 1 ? 3 : 2;
+    const all = stock(cat).filter((a) => a.k), n = tier < 0 ? 0 : tier > 1 ? 3 : 2;
     seat(p, 112);
     p.box(-54, -9, 108, 9, 4, p.lin(0, -9, 0, 0, f.top, f.a), null, dark(f.b, 0.55), 1.5);
     if (f.glow) p.glow(0, -80, 84, f.glow, 0.34);
@@ -125,9 +125,10 @@
     }, "#7d6070", 1.7);
     pic(p, "locked", 0, -34, 34);
   }
-  function furnish(p, f, cat, lvl) {
-    if (!lvl) return locked(p, f);
-    (KIND[cat] || display)(p, f, cat, lvl >= 50 ? 3 : lvl >= 25 ? 2 : lvl >= 10 ? 1 : 0);
+  // state: "shut", or how full the rack is: -1 empty, 0 nearly empty, 1 half, 2 full.
+  function furnish(p, f, cat, state) {
+    if (state === "shut") return locked(p, f);
+    (KIND[cat] || display)(p, f, cat, state);
   }
 
   // ---------------------------------------------------------------- backdrop parts
@@ -427,6 +428,7 @@
   function adapt(n) {
     const r = A.rooms[n];
     return Object.assign({}, r, {
+      static: true,
       layout(W, H) {
         const v = r.layout(W, H, { t: 40, b: 40, l: 0, r: 0 });
         Object.assign(v.store, EXTRA[n](v));
@@ -438,7 +440,11 @@
   }
   const OLD = { 5: 1, 8: 2, 11: 3 };
   window.LIUUScenes = {
-    get(level) { return S[level] ? make(level, S[level]) : adapt(OLD[level]); },
+    get(level) {
+      const room = S[level] ? make(level, S[level]) : adapt(OLD[level]);
+      // The 16-bit style is being tried out on the first place only.
+      return level === 1 && window.LIUU_PIXEL && window.LIUUPixel ? window.LIUUPixel.sample(room) : room;
+    },
     furnish, F,
   };
 })(window.LIUUArt);

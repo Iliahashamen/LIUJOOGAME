@@ -5,37 +5,41 @@ test.beforeEach(({ page }) => { errors = []; page.on("pageerror", (e) => errors.
 test.afterEach(() => expect(errors).toEqual([]));
 
 // Buttons that invite a tap keep moving, so the tests press them directly.
-const press = (page, sel, n = 0) => page.locator(/^[.]/.test(sel) ? ".modal:not(.leaving) " + sel : sel).nth(n).dispatchEvent("click");
+const press = (page, sel, n = 0) => page.locator(/^\.(sheet|pickcard|btn)/.test(sel) ? ".modal:not(.leaving) " + sel : sel).nth(n).dispatchEvent("click");
 async function begin(page) { await page.goto("/"); await press(page, "#playBtn"); await press(page, ".pickcard", 1); await expect(page.locator(".modal")).toHaveCount(0); }
-// Puts the running game on a level, with `n` levels in each open department.
-const jump = (page, level, n = 12, more = {}) => page.evaluate(async ([level, n, more]) => {
-  const L = LIUU.L, s = L.fresh(); s.level = level; L.enter(s); L.levelOf(s).cats.forEach((c) => { s.depts[c] = n; });
-  Object.assign(s, { gift: false, story: false, tip: 9, money: L.unit(s) * 1e4, visitAt: Date.now() + 1e6, thiefAt: Date.now() + 1e6 }, more);
+// Puts the running game on a level with every rack open.
+const jump = (page, level, more = {}) => page.evaluate(async ([level, more]) => {
+  const L = LIUU.L, s = L.fresh(); s.level = level; L.enter(s); L.levelOf(s).cats.forEach((c) => { s.racks[c] = { open: true, size: 1, stock: 10 }; });
+  Object.assign(s, { gift: false, story: false, tip: 9, money: 5000, filmIn: 100, thiefIn: 90 }, more);
   LIUUUi.closeAll(); await LIUU.act.load(L.encode(s));
-}, [level, n, more]);
+}, [level, more]);
+const done = { here: { sales: 999, photos: 99, films: 99, designs: 99, shows: 99 }, staff: { cashier: 5, stocker: 5, greeter: 5, stylist: 5 }, money: 1e12 };
 
-test("first minutes: gift, serving, buying, delivery, reload", async ({ page }) => {
+test("first minute: a customer comes, pays, and the rack is refilled", async ({ page }) => {
   await begin(page);
-  const money = () => page.evaluate(() => LIUU.state.money);
-  const before = await money();
   await press(page, "#serveBtn");
-  expect(await money()).toBeGreaterThan(before);
-  await press(page, "#list .btn");
-  expect(await page.evaluate(() => LIUU.state.depts.socks)).toBe(2);
-  await press(page, "#pickBtn");
-  await expect(page.locator(".pickcard")).toHaveCount(3);
-  await press(page, ".pickcard");
-  await expect(page.locator(".modal")).toHaveCount(0);
-  expect(await page.evaluate(() => LIUU.L.designCount(LIUU.state))).toBe(1);
+  expect(await page.evaluate(() => LIUU.state.money)).toBe(12);
+  await expect(page.locator("#serveNote")).toContainText("at the till", { timeout: 20000 });
+  await press(page, "#serveBtn");
+  const after = await page.evaluate(() => [LIUU.state.money, LIUU.state.racks.socks.stock]);
+  expect(after[0]).toBeGreaterThan(12); expect(after[1]).toBeLessThan(6);
+  await press(page, ".tag");
+  expect(await page.evaluate(() => LIUU.state.racks.socks.stock)).toBe(6);
   await page.reload();
   await press(page, "#continueBtn");
-  await expect(page.locator("#stageName")).toHaveText("Cardboard corner");
-  expect(await page.evaluate(() => [LIUU.state.depts.socks, LIUU.L.designCount(LIUU.state)])).toEqual([2, 1]);
+  expect(await page.evaluate(() => LIUU.state.stats.sales)).toBe(1);
+});
+
+test("rack buttons: new design, bigger rack, next rack", async ({ page }) => {
+  await begin(page);
+  await page.evaluate(() => { LIUU.state.money = 2000; LIUU.refresh(); });
+  await press(page, ".rack .deal.pink"); await press(page, ".rack .deal.sky"); await press(page, ".rack .deal.gold", 1);
+  expect(await page.evaluate(() => [LIUU.state.designs.socks, LIUU.state.racks.socks.size, LIUU.state.racks.shirts.open])).toEqual([1, 1, true]);
 });
 
 test("moving up keeps the brand and opens the next place", async ({ page }) => {
   await begin(page);
-  await jump(page, 4, 20, { here: { serves: 99, photos: 99, films: 99, picks: 99, shows: 99 }, staff: { clerk: 5 }, stars: 2, money: 1e15 });
+  await jump(page, 4, done);
   await expect(page.locator("#goalBtn")).toHaveClass(/done/);
   await press(page, "#moveBtn");
   await press(page, ".sheet .wide-btn");
@@ -44,12 +48,12 @@ test("moving up keeps the brand and opens the next place", async ({ page }) => {
   await expect(page.locator(".modal:not(.leaving) .ribbon")).toHaveText("Cozy attic");
   await press(page, ".pickcard");
   await expect(page.locator("#stageNum")).toHaveText("5");
-  expect(await page.evaluate(() => [LIUU.state.staff.clerk, LIUU.state.stars > 2, LIUU.moving])).toEqual([5, true, false]);
+  expect(await page.evaluate(() => [LIUU.state.staff.cashier, LIUU.moving])).toEqual([5, false]);
 });
 
 test("the last place leads to the ending and a world tour", async ({ page }) => {
   await begin(page);
-  await jump(page, 20, 120, { money: 1e60, here: { serves: 999, photos: 99, films: 99, picks: 99, shows: 99 }, staff: { clerk: 300 } });
+  await jump(page, 20, done);
   await page.evaluate(() => LIUU.act.move());
   await expect(page.locator(".modal:not(.leaving) .ribbon")).toHaveText("You made it!");
   await press(page, ".sheet .btn.green");
@@ -59,15 +63,16 @@ test("the last place leads to the ending and a world tour", async ({ page }) => 
 
 test("cat photo, influencer and fashion show", async ({ page }) => {
   await begin(page);
-  await jump(page, 6, 12, { designs: { socks0: 1, shirts1: 1, hats3: 2 }, catAt: 0, showAt: 0, visitAt: 0 });
-  await press(page, "#catHit");
+  await jump(page, 6, { photoIn: 0, filmIn: 0, showIn: 0 });
+  await press(page, "#photoBtn");
   await press(page, ".pickcard");
   await expect(page.locator(".modal")).toHaveCount(0, { timeout: 5000 });
-  expect(await page.evaluate(() => [LIUU.state.here.photos, LIUU.state.pop > 0, !!LIUU.state.outfit])).toEqual([1, true, true]);
+  await expect(page.locator(".buff")).toContainText("Everybody wants");
   await expect(page.locator("#infHit")).toBeVisible({ timeout: 10000 });
+  await page.waitForFunction(() => LIUU.crew.star && LIUU.crew.star.state === "wait", null, { timeout: 15000 });
   await press(page, "#infHit");
   await press(page, ".pickcard", 1);
-  await expect(page.locator(".buff").first()).toContainText("Viral", { timeout: 8000 });
+  await page.waitForFunction(() => LIUU.state.here.films === 1, null, { timeout: 8000 });
   await press(page, "#showBtn");
   for (let i = 0; i < 3; i++) await press(page, ".pickcard", i);
   await press(page, ".sheet .wide-btn");
@@ -77,7 +82,7 @@ test("cat photo, influencer and fashion show", async ({ page }) => {
 test("all 20 places: nothing sticks out and every tag can be tapped", async ({ page }) => {
   await begin(page);
   for (let level = 1; level <= 20; level++) {
-    await jump(page, level, 3);
+    await jump(page, level);
     const bad = await page.evaluate(() => {
       const out = [], st = document.querySelector("#stage").getBoundingClientRect(), tags = [...document.querySelectorAll(".tag")].map((t) => t.getBoundingClientRect());
       if (document.documentElement.scrollWidth > innerWidth) out.push("page scrolls sideways");
@@ -95,8 +100,8 @@ test("pop-ups fit, on a small phone and a phone on its side too", async ({ page 
   for (const size of [null, { width: 360, height: 640 }, { width: 740, height: 360 }]) {
     if (size) await page.setViewportSize(size);
     await page.waitForTimeout(200);
-    await jump(page, 6, 12, { designs: { socks0: 1, shirts1: 1, hats3: 2 }, picks: 2, showAt: 0, catAt: 0 });
-    for (const id of ["pickBtn", "showBtn", "moveBtn", "brandBtn", "awardsBtn", "settingsBtn", "popBtn", "catHit"]) {
+    await jump(page, 6, { photoIn: 0, showIn: 0 });
+    for (const id of ["photoBtn", "showBtn", "moveBtn", "brandBtn", "settingsBtn", "popBtn", "catHit"]) {
       await press(page, "#" + id);
       await expect(page.locator(".modal:not(.leaving) .sheet"), id).toHaveCount(1);
       await page.waitForTimeout(350);
@@ -108,13 +113,13 @@ test("pop-ups fit, on a small phone and a phone on its side too", async ({ page 
   }
 });
 
-test("a save from the old game becomes stars, and backups move between devices", async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem("liuuj-oo-save-v3")) localStorage.setItem("liuuj-oo-save-v1", JSON.stringify({ v: 2, stage: 3, money: 500, stars: 8, followers: 90 })); });
+test("a save from the old game starts over with extra cash, and backups move between devices", async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem("liuuj-oo-save-v4")) localStorage.setItem("liuuj-oo-save-v1", JSON.stringify({ v: 2, stage: 3, money: 500, stars: 8, followers: 90 })); });
   await page.goto("/");
   await page.locator("#continueBtn, #playBtn").locator("visible=true").first().dispatchEvent("click");
   await expect(page.locator(".modal:not(.leaving) .sheet")).toContainText("Welcome back");
   await press(page, ".pickcard");
-  expect(await page.evaluate(() => LIUU.state.stars)).toBe(8);
+  expect(await page.evaluate(() => LIUU.state.money)).toBeGreaterThanOrEqual(52);
   await jump(page, 9);
   await press(page, "#settingsBtn");
   const text = await page.locator(".modal:not(.leaving) #saveStr").inputValue();
@@ -128,8 +133,8 @@ test("a save from the old game becomes stars, and backups move between devices",
 
 test("time away is paid, and the game opens offline", async ({ page, context }) => {
   await begin(page);
-  await jump(page, 3);
-  await page.addInitScript(() => { const k = "liuuj-oo-save-v3", d = JSON.parse(localStorage.getItem(k) || "null"); if (d && !sessionStorage.aged) { sessionStorage.aged = 1; d.last -= 3600e3; d.clockAt = d.last; localStorage.setItem(k, JSON.stringify(d)); } });
+  await jump(page, 3, { staff: { cashier: 1 } });
+  await page.addInitScript(() => { const k = "liuuj-oo-save-v4", d = JSON.parse(localStorage.getItem(k) || "null"); if (d && !sessionStorage.aged) { sessionStorage.aged = 1; d.last -= 3600e3; localStorage.setItem(k, JSON.stringify(d)); } });
   await page.reload();
   await press(page, "#continueBtn");
   await expect(page.locator(".modal:not(.leaving) .ribbon")).toHaveText("Welcome back");
@@ -142,12 +147,13 @@ test("time away is paid, and the game opens offline", async ({ page, context }) 
   errors = errors.filter((e) => !/Failed to load resource|ERR_/.test(e));
 });
 
-test("keyboard: space serves, numbers buy, Escape closes", async ({ page }) => {
+test("keyboard: numbers refill, Escape closes", async ({ page }) => {
   await begin(page);
-  await jump(page, 2, 1);
+  await jump(page, 2);
+  await page.evaluate(() => { LIUU.state.racks.shirts.stock = 1; });
   await page.keyboard.press("2");
-  const cat = await page.evaluate(() => LIUU.state.depts.shirts);
-  expect(cat).toBe(2);
+  const cat = await page.evaluate(() => LIUU.state.racks.shirts.stock);
+  expect(cat).toBeGreaterThanOrEqual(9);
   await press(page, "#brandBtn");
   await expect(page.locator(".modal:not(.leaving) .sheet")).toHaveCount(1);
   await page.keyboard.press("Escape");

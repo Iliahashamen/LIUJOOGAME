@@ -193,13 +193,11 @@
           <svg class="ico coin-ico"><use href="#i-coin"/></svg>
           <div class="purse-txt" aria-live="off">
             <strong id="moneyVal" title="Cash">$0</strong>
-            <span class="rate" title="Income per second"><svg class="ico"><use href="#i-income"/></svg><b id="incomeVal">$0/s</b></span>
+            <span class="rate" title="Profit over the last minute"><svg class="ico"><use href="#i-income"/></svg><b id="incomeVal">$0</b></span>
           </div>
         </div>
-        <button type="button" class="stars" id="starsBtn" aria-label="Stars and perks"><svg class="ico"><use href="#i-star"/></svg><strong id="starsVal">0</strong></button>
         <button type="button" class="pop" id="popBtn" aria-label="Popularity"><svg class="ico"><use href="#i-heart"/></svg><span class="pop-bar"><i id="popBar"></i><b id="popVal">×1.0</b></span></button>
         <i class="grow"></i>
-        <button type="button" class="btn violet sq" id="awardsBtn" aria-label="Awards and daily gift"><svg class="ico"><use href="#i-trophy"/></svg><span class="wide">Awards</span><i class="dot" hidden></i></button>
         <button type="button" class="btn plum sq" id="settingsBtn" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
       </div>
       <div class="hud-sub">
@@ -219,9 +217,10 @@
     </main>
 
     <nav class="dock" id="dock" aria-label="Store actions">
-      <button type="button" class="btn sky act" id="serveBtn"><svg class="ico"><use href="#i-serve"/></svg><span class="lbl">Serve<small id="serveNote"></small></span><i class="combo" id="combo" hidden></i></button>
-      <button type="button" class="btn pink act" id="pickBtn"><svg class="ico"><use href="#i-gift"/></svg><span class="lbl">Delivery<small id="pickNote"></small></span><i class="count" id="pickCount" hidden></i></button>
-      <button type="button" class="btn violet act" id="showBtn"><svg class="ico"><use href="#i-cam"/></svg><span class="lbl">Show<small id="showNote"></small></span></button>
+      <button type="button" class="btn sky act" id="serveBtn"><svg class="ico"><use href="#i-serve"/></svg><span class="lbl">Serve<small id="serveNote"></small></span></button>
+      <button type="button" class="btn green act" id="fillBtn"><svg class="ico"><use href="#i-gift"/></svg><span class="lbl">Refill<small id="fillNote"></small></span></button>
+      <button type="button" class="btn pink act" id="photoBtn"><svg class="ico"><use href="#i-cam"/></svg><span class="lbl">Photo<small id="photoNote"></small></span></button>
+      <button type="button" class="btn violet act" id="showBtn" hidden><svg class="ico"><use href="#i-star"/></svg><span class="lbl">Show<small id="showNote"></small></span></button>
       <button type="button" class="btn gold act" id="moveBtn"><svg class="ico"><use href="#i-goal"/></svg><span class="lbl">Goals<small id="moveNote"></small></span></button>
     </nav>
 
@@ -244,6 +243,7 @@
   <script src="./people.js" defer></script>
   <script src="./scenes.js" defer></script>
   <script src="./audio.js" defer></script>
+  <script src="./pixel.js" defer></script>
   <script src="./fx.js" defer></script>
   <script src="./crew.js" defer></script>
   <script src="./ui.js" defer></script>

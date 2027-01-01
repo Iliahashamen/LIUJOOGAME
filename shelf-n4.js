@@ -56,15 +56,12 @@ export async function start(api, token, hash) {
     modal.hidden = false;
     grid.innerHTML = "";
     const acts = [
-      ["Add 1 min of income", () => { const s = api.getState(); api.L.earn(s, api.L.income(s) * 60); }],
-      ["Cash for next level", () => { const s = api.getState(); api.L.earn(s, api.L.deposit(s) * 1.2); }],
-      ["Finish all goals", () => { const s = api.getState(), l = api.L.levelOf(s); l.cats.forEach((c) => { s.depts[c] = Math.max(s.depts[c], l.goal); }); if (l.extra[0] === "staff") s.staff.clerk = Math.max(s.staff.clerk || 0, l.extra[1]); else s.here[{ serve: "serves", photo: "photos", film: "films", pick: "picks", show: "shows" }[l.extra[0]]] = l.extra[1]; s.gift = false; api.L.earn(s, api.L.deposit(s) * 1.2); }],
-      ["Add 10 stars", () => { api.getState().stars += 10; }],
-      ["Add 3 deliveries", () => { api.getState().picks += 3; }],
+      ["Add cash", () => { const s = api.getState(); s.money += api.L.rent(s) / 2; }],
+      ["Finish all goals", () => { const s = api.getState(), l = api.L.levelOf(s), n = l.extra[1]; l.cats.forEach((c) => { s.racks[c].open = true; }); if (l.extra[0] === "staff") ["cashier", "stocker", "photographer", "greeter"].forEach((id) => { s.staff[id] = Math.max(s.staff[id] || 0, Math.ceil(n / 4)); }); else s.here[{ serve: "sales", photo: "photos", film: "films", design: "designs", show: "shows" }[l.extra[0]]] = n; s.gift = false; s.money = api.L.rent(s) * 1.2; }],
+      ["Fill all racks", () => { const s = api.getState(); api.L.openCats(s).forEach((c) => { s.racks[c].stock = api.L.capacity(s, c); }); }],
       ["Send the sock thief", () => api.force.thief()],
-      ["Send a balloon", () => api.force.gift()],
       ["Speed ×3", () => { api.getState().speed = 3; }],
-      ["Speed ×10", () => { api.getState().speed = 10; }],
+      ["Speed ×1", () => { api.getState().speed = 1; }],
       ...registeredLevels().map((level) => ["Jump level " + level.id, () => api.jump(level.id)]),
       ["Spawn influencer", () => { api.visit(); }],
       ["Reset save", () => api.reset()],

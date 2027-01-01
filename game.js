@@ -3,33 +3,33 @@
   "use strict";
   const L = window.LIUULogic, A = window.LIUUArt;
   const { LIUUCrew: Crew, LIUUUi: Ui, LIUUAudio: Audio, LIUUFx: Fx, LIUUScenes: Scenes, LIUUPeople: People } = window;
-  const SAVE = "liuuj-oo-save-v3", OLD_SAVE = "liuuj-oo-save-v1", SETTINGS = "liuuj-oo-settings-v1";
+  const SAVE = "liuuj-oo-save-v4", OLD_SAVES = ["liuuj-oo-save-v3", "liuuj-oo-save-v1"], SETTINGS = "liuuj-oo-settings-v1";
   const GATE_STORE = "liuuj-oo-k2", GATE_HASH = "397c527b61e10df5ab2ae88bcc3df758bbe3fe94d07341f39c73d0185eda5a77";
   const $ = (id) => document.getElementById(id);
   const back = $("room"), scene = $("cat"), stage = $("stage");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   let settings = readSettings(), welcomeGift = false, state = null, hasSave = false;
-  let view = null, props = [], front = null, pen = null, room = null, tiers = "";
-  let last = Date.now(), unsaved = 0, clock = 0, drawn = -1, entered = false, moving = false, combo = 1, comboLeft = 0;
+  let view = null, props = [], front = null, pen = null, room = null, tiers = {};
+  let last = Date.now(), unsaved = 0, clock = 0, drawn = -1, entered = false, moving = false;
 
   // ---------------------------------------------------------------- storage
 
   function readSettings() {
-    const base = { music: 55, sfx: 80, bright: 100, buyMode: "1", chars: "original" };
+    const base = { music: 55, sfx: 80, bright: 100, chars: "original" };
     try { Object.assign(base, JSON.parse(localStorage.getItem(SETTINGS) || "{}")); } catch {}
     return clean(base);
   }
   function clean(s) {
     const n = (v, a, b, d) => (Number.isFinite(Number(v)) ? Math.max(a, Math.min(b, Number(v))) : d);
-    return { music: n(s.music, 0, 100, 55), sfx: n(s.sfx, 0, 100, 80), bright: n(s.bright, 70, 125, 100), buyMode: ["1", "10", "next", "max"].includes(s.buyMode) ? s.buyMode : "1", chars: s.chars === "drawn" ? "drawn" : "original" };
+    return { music: n(s.music, 0, 100, 55), sfx: n(s.sfx, 0, 100, 80), bright: n(s.bright, 70, 125, 100), chars: s.chars === "drawn" ? "drawn" : "original" };
   }
   function readSave() {
     try {
       const s = L.load(localStorage.getItem(SAVE));
       if (s) { hasSave = true; return s; }
       // A player of the first version starts the new story with a thank-you gift. The old save stays untouched.
-      const old = L.fromOld(localStorage.getItem(OLD_SAVE));
+      const old = OLD_SAVES.map((k) => L.fromOld(localStorage.getItem(k))).find(Boolean);
       if (old) { welcomeGift = true; return old; }
     } catch {}
     return L.fresh();
@@ -38,7 +38,7 @@
     if (!entered) return;
     state.last = Date.now();
     unsaved = 0;
-    try { localStorage.setItem(SAVE, JSON.stringify(state)); } catch {}
+    try { localStorage.setItem(SAVE, JSON.stringify(L.pack(state))); } catch {}
   }
   function applySettings() {
     document.documentElement.style.setProperty("--bri", String(settings.bright / 100));
@@ -62,46 +62,28 @@
 
   // ---------------------------------------------------------------- actions: the only code that changes the state
 
-  function hype() { combo = Math.min(L.CONFIG.comboMax, comboLeft > 0 ? combo + L.CONFIG.comboStep : 1); comboLeft = 1.5; return combo; }
   const act = {
     boost(id) { const ok = L.takeBoost(state, id); if (ok) commit("boost", { id }); return ok; },
     story() { state.story = false; save(); },
-    buy(cat) {
-      const was = state.depts[cat], before = L.income(state), n = moving ? 0 : L.buyDept(state, cat, settings.buyMode);
-      if (!n) return 0;
-      tierCheck();
-      commit("buy", { cat, n, opened: !was, doubled: L.reached(was + n) > L.reached(was), gain: L.income(state) - before });
-      return n;
+    restock(cat) { const n = moving ? 0 : L.restock(state, cat); if (n) { stockCheck(); commit("restock", { cat, n }); } return n; },
+    // Fills every rack, the emptiest first.
+    restockAll() {
+      const list = L.openCats(state).sort((a, b) => state.racks[a].stock / L.capacity(state, a) - state.racks[b].stock / L.capacity(state, b));
+      return list.reduce((n, c) => n + act.restock(c), 0);
     },
+    open(cat) { const ok = !moving && L.openRack(state, cat); if (ok) { stockCheck(); commit("open", { cat }); } return ok; },
+    shelf(cat) { const ok = !moving && L.growShelf(state, cat); if (ok) { stockCheck(); commit("shelf", { cat }); } return ok; },
+    design(cat) { const ok = !moving && L.drawDesign(state, cat); if (ok) commit("design", { cat }); return ok; },
     hire(id) { const ok = !moving && L.hire(state, id); if (ok) commit("hire", { id }); return ok; },
-    perk(id) { const ok = L.buyPerk(state, id); if (ok) commit("perk", { id }); return ok; },
     serve() {
-      if (moving || state.gift) return 0;
-      const q = Crew.front();
-      if (q) return act.serveCustomer(q);
-      const cash = L.serve(state, false, hype());
-      refresh(); emit("serve", { cash, combo });
-      return cash;
-    },
-    serveCustomer(q, byClerk) {
-      if (moving || state.gift || q.state !== "wait") return 0;
-      const cash = L.serve(state, true, byClerk ? 1 : hype()) + (q.vip ? L.vip(state) : 0);
-      Crew.done(q, true);
-      refresh(); emit("serve", { cash, combo: byClerk ? 1 : combo, q, byClerk });
-      return cash;
-    },
-    pick(id) { const ok = L.takePick(state, id); if (ok) commit("pick", { id }); return ok; },
-    photo(look) {
-      const r = moving ? null : L.photo(state, null, look);
-      if (r) { Crew.pose(); commit("photo", r); }
+      const r = moving ? null : L.serve(state);
+      if (r) { refresh(); emit("sale", r); }
       return r;
     },
-    film(cat, at) { const fans = L.film(state, null, cat); commit("film", { fans, cat: state.spot, at }); },
-    show(ids) { const r = moving ? null : L.show(state, ids); if (r) commit("show", r); return r; },
-    thief(caught, at) { const cash = L.thief(state, caught); commit("caught", { caught, cash, at }); },
-    gift() { const r = L.catchGift(state); commit("gift", r); },
-    award(id) { const stars = L.claimAward(state, id); if (stars) commit("award", { stars }); return stars; },
-    daily() { const r = L.claimDaily(state); if (r) commit("daily", r); return r; },
+    photo(cat) { const ok = !moving && L.photo(state, cat); if (ok) { Crew.pose(); commit("photo", { cat }); } return ok; },
+    film(cat, at) { const ok = L.film(state, cat); if (ok) { stockCheck(); commit("film", { cat, at }); } return ok; },
+    show(cats) { const r = moving ? null : L.show(state, cats); if (r) { stockCheck(); commit("show", r); } return r; },
+    thief(cat, caught, at) { const n = L.thief(state, cat, caught); stockCheck(); commit("caught", { caught, n, cat, at }); },
     collect() { const cash = L.collectAway(state); save(); refresh(); return cash; },
     tip(n) { if (n > state.tip) { state.tip = n; save(); refresh(); } },
     mute() { state.muted = !state.muted; applySettings(); save(); refresh(); },
@@ -148,12 +130,23 @@
     draw(new A.Pen(c, room.ink));
     return { img, left, top };
   }
-  const tierKey = () => L.levelOf(state).cats.map((c) => { const n = state.depts[c]; return !n ? 0 : n >= 50 ? 4 : n >= 25 ? 3 : n >= 10 ? 2 : 1; }).join("");
+  // How full each rack looks. Only the racks that changed are painted again.
+  function fullness(c) { const r = state.racks[c], k = r.stock / L.capacity(state, c); return !r.open ? "shut" : !r.stock ? -1 : k <= 0.34 ? 0 : k <= 0.7 ? 1 : 2; }
+  const looks = () => Object.fromEntries(L.levelOf(state).cats.map((c) => [c, fullness(c)]));
+  const bakeProp = (o) => Object.assign(bake({ x: o.x - 28, y: o.y - o.h - 28, w: o.w + 56, h: o.h + 56 }, o.draw), { y: o.y, cat: o.cat });
   function bakeProps() {
-    tiers = tierKey();
-    props = (room.props ? room.props(view, state.depts) : []).map((o) => Object.assign(bake({ x: o.x - 28, y: o.y - o.h - 28, w: o.w + 56, h: o.h + 56 }, o.draw), { y: o.y }));
+    tiers = looks();
+    props = (room.props ? room.props(view, tiers) : []).map(bakeProp);
   }
-  function tierCheck() { if (view && tierKey() !== tiers) { bakeProps(); drawn = -1; } }
+  function stockCheck() {
+    if (!view || view.n !== state.level) return;
+    const now = looks(), changed = Object.keys(now).filter((c) => now[c] !== tiers[c]);
+    if (!changed.length) return;
+    tiers = now;
+    if (room.static) return;
+    room.props(view, now).forEach((o, i) => { if (changed.includes(o.cat)) props[i] = bakeProp(o); });
+    drawn = -1;
+  }
   function paint() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h || !entered) return;
@@ -205,14 +198,13 @@
     if (!document.hidden && view && entered) {
       // A long gap means the device slept, so it is paid as time away.
       if (gap > 5) { away(); gap = 0; }
-      const dt = Math.min(0.25, gap), had = state.picks;
-      if (!moving) L.tick(state, gap, now);
-      if (state.picks > had) emit("pick-ready");
-      if (!state.gift && !moving && now >= state.rushAt && state.level > 1) { L.startRush(state, now); emit("rush"); }
+      const dt = Math.min(0.25, gap);
+      // The shop waits while a pop-up covers it.
+      if (!moving && !Ui.busy()) L.step(state, dt).forEach((n) => emit(n.type, n));
+      stockCheck();
       unsaved += gap;
       if (unsaved > 3) save();
-      comboLeft = Math.max(0, comboLeft - dt);
-      if (!moving) Crew.update(dt);
+      if (!moving && !Ui.busy()) Crew.update(dt);
       Ui.frame(dt);
       Fx.frame(dt);
       clock += dt;
@@ -257,7 +249,7 @@
   window.LIUU = {
     L, on, emit, save, refresh, act, set, fx: Fx, crew: Crew,
     get state() { return state; }, get view() { return view; }, get still() { return calm.matches; }, get settings() { return settings; },
-    get combo() { return comboLeft > 0 ? combo : 1; }, get moving() { return moving; }, get welcomeGift() { return welcomeGift; }, set welcomeGift(x) { welcomeGift = x; },
+    get moving() { return moving; }, get welcomeGift() { return welcomeGift; }, set welcomeGift(x) { welcomeGift = x; },
     els: { cat: $("catHit"), star: $("infHit") },
     toScreen(x, y) { const r = stage.getBoundingClientRect(); return { x: r.left + x * view.k, y: r.top + y * view.k }; },
     sfx: (name) => Audio.sfx(name),
@@ -285,6 +277,7 @@
     if ((await title()) === "new") state = L.fresh();
     entered = true;
     if (hasSave) L.applyAway(state);
+    else state.last = Date.now();
     $("boot").hidden = true;
     $("app").hidden = false;
     await showLevel();
