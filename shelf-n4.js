@@ -7,7 +7,7 @@ function ensureUi() {
   if (document.getElementById("kitModal")) return;
   const style = document.createElement("style");
   style.textContent = [
-    "#kitModal{z-index:24}",
+    "#kitModal{z-index:90}",
     "#kitModal[hidden]{display:none!important}",
     ".kit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}",
     ".kit-grid button{min-height:46px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px #f0ddd0;font-weight:700;border:0;cursor:pointer;font:inherit;color:inherit;touch-action:manipulation}",
@@ -56,9 +56,13 @@ export async function start(api, token, hash) {
     modal.hidden = false;
     grid.innerHTML = "";
     const acts = [
-      ["Add $100", () => { api.getState().money += 100; }],
-      ["Add $1,000", () => { api.getState().money += 1000; }],
-      ["Add $10,000", () => { api.getState().money += 10000; }],
+      ["Add 1 min of income", () => { const s = api.getState(); api.L.earn(s, api.L.income(s) * 60); }],
+      ["Cash for next level", () => { const s = api.getState(); api.L.earn(s, api.L.deposit(s) * 1.2); }],
+      ["Finish all goals", () => { const s = api.getState(), l = api.L.levelOf(s); l.cats.forEach((c) => { s.depts[c] = Math.max(s.depts[c], l.goal); }); if (l.extra[0] === "staff") s.staff.clerk = Math.max(s.staff.clerk || 0, l.extra[1]); else s.here[{ serve: "serves", photo: "photos", film: "films", pick: "picks", show: "shows" }[l.extra[0]]] = l.extra[1]; s.gift = false; api.L.earn(s, api.L.deposit(s) * 1.2); }],
+      ["Add 10 stars", () => { api.getState().stars += 10; }],
+      ["Add 3 deliveries", () => { api.getState().picks += 3; }],
+      ["Send the sock thief", () => api.force.thief()],
+      ["Send a balloon", () => api.force.gift()],
       ["Speed ×3", () => { api.getState().speed = 3; }],
       ["Speed ×10", () => { api.getState().speed = 10; }],
       ...registeredLevels().map((level) => ["Jump level " + level.id, () => api.jump(level.id)]),

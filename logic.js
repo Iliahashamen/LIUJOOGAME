@@ -1,989 +1,498 @@
+// Every rule of the game, with no drawing and no browser calls. Works on a plain state object.
 (function (root, factory) {
-  const levels = root.LIUULevels || (typeof require === "function" ? require("./levels.js") : null);
-  const api = factory(levels);
+  const data = root.LIUULevels || (typeof require === "function" ? require("./levels.js") : null);
+  const api = factory(data);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.LIUULogic = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (Levels) {
-  // Level rows come from levels.js. Lengthen timings on that list later.
-  const LEVELS = Levels.LEVELS;
+})(typeof globalThis !== "undefined" ? globalThis : this, function (D) {
+  const { LEVELS, CATS, RARITY, STAFF, PERKS, AWARDS, DAILY } = D;
+  const MAX_LEVEL = LEVELS.length;
   const CONFIG = {
-    schema: 2,
-    maxStage: LEVELS.length,
-    offlineCapSec: 4 * 3600,
-    offlineMinSec: 20,
-    catCdMs: 105000,
-    infWaitMs: LEVELS.map((level) => level.infWaitMs),
-    infPityMs: 90000,
-    // Missing pickCd follows 10s + 3s per level index, so a later level keeps the same step.
-    pickCdMs: LEVELS.map((level, i) => level.pickCd != null ? level.pickCd : 10000 + 3000 * i),
-    levelTargetMin: LEVELS.map((level) => level.targetMin),
-    socialAd: { infWait: 0.9, catCd: 0.92, floor: 0.5 },
-    momCash: 100,
-    resaleRate: 0.6,
-    // Next piece for a sold slot also costs this many times the sold piece.
-    // Two times the cost still let a resale finish a level sooner after the longer pick waits.
-    restockRate: 2.2,
+    schema: 3, unit: 25, scale: 12, growth: 1.11, tourScale: 60,
+    milestones: [10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500],
+    pickMs: 75000, pickStore: 3, catMs: 80000, visitMs: 100000, viralMs: 60000, rushMs: 25000, rushEvery: 210000, giftEvery: 130000,
+    customerMs: 4200, trendMs: 180000, popDrain: 0.14, showMs: 300000, showLevel: 4, thiefEvery: 95000,
+    tipSec: 3, tapSec: 0.35, comboStep: 0.05, comboMax: 3,
+    offlineCapSec: 4 * 3600, offlineMinSec: 30, offlineRate: 0.5, maxDept: 999,
   };
+  const DESIGNS = [];
+  Object.entries(CATS).forEach(([cat, c]) => c.designs.forEach(([name, art], r) => DESIGNS.push({ id: cat + r, cat, name, art, r })));
+  const DESIGN = Object.fromEntries(DESIGNS.map((d) => [d.id, d]));
+  const BOOSTS = Object.fromEntries(LEVELS.flatMap((l) => l.boosts.map((b) => [b.id, b])));
 
-  const CATS = {
-    socks: { name: "Socks", hue: 18, income: 0.05, cost: 9, value: 14, level: 1 },
-    shirts: { name: "Shirts", hue: 200, income: 0.08, cost: 12, value: 18, level: 1 },
-    jeans: { name: "Jeans", hue: 220, income: 0.1, cost: 16, value: 24, level: 2 },
-    underwear: { name: "Underwear", hue: 330, income: 0.09, cost: 14, value: 21, level: 2 },
-    earrings: { name: "Earrings", hue: 48, income: 0.12, cost: 18, value: 28, level: 3 },
-    jewelry: { name: "Jewelry", hue: 42, income: 0.15, cost: 24, value: 36, level: 3 },
-    bags: { name: "Bags", hue: 28, income: 0.14, cost: 22, value: 33, level: 3 },
-    shoes: { name: "Shoes", hue: 24, income: 0.16, cost: 28, value: 42, level: 4 },
-    jackets: { name: "Jackets", hue: 214, income: 0.17, cost: 32, value: 48, level: 4 },
-    watches: { name: "Watches", hue: 46, income: 0.2, cost: 40, value: 60, level: 5 },
-  };
+  const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
+  const pos = (v) => Math.max(0, num(v, 0));
+  const ts = (now) => (now == null ? Date.now() : now);
 
-  const STAGES = LEVELS.map((level) => ({
-    id: level.id, name: level.name, look: level.look,
-    cats: level.cats, slots: level.slots,
-    grant: level.grant, base: level.base, growth: level.growth, scale: level.scale,
-    pickCd: level.pickCd != null ? level.pickCd : 10000 + 3000 * LEVELS.indexOf(level),
-    readyValue: level.readyValue, readyFill: level.readyFill, targetMin: level.targetMin, social: level.social || 1,
-    catReward: level.catReward, infReward: level.infReward, infViralSec: level.infViralSec,
-    tap: level.tap != null ? level.tap : 0.35,
-    goal: level.goal || level.cats[0],
-  }));
+  // ---------------------------------------------------------------- numbers
 
-  const UPGRADES = [
-    { id: "lights", name: "Window lights", desc: "Adds a little income every second.", base: 16, growth: 1.16, kind: "flat", val: 0.035 },
-    { id: "hangers", name: "Better hangers", desc: "Every customer pays a bit more.", base: 22, growth: 1.17, kind: "mult", val: 0.03 },
-    { id: "clerk", name: "Shop helper", desc: "Serving a customer earns more cash.", base: 18, growth: 1.155, kind: "tap", val: 0.06 },
-    { id: "social", name: "Social Media Ad", desc: "Pays for ads so influencers visit more and the cat rests less.", base: 48, growth: 1.18, kind: "social" },
-  ];
-  const defaultUps = () => ({ lights: 0, hangers: 0, clerk: 0, social: 0 });
-
-  const STAGE_BOOSTS = Object.fromEntries(LEVELS.map((level) => [level.id, level.boosts]));
-
-  const NAMES = {
-    socks: ["Striped socks", "Wool socks", "Sport socks", "Glow socks", "Sock set", "Lace socks", "Cozy socks"],
-    shirts: ["House tee", "Stripe shirt", "Cotton shirt", "Logo tee", "Linen shirt", "Evening shirt", "Soft tee"],
-    jeans: ["Straight jeans", "Light jeans", "Wide jeans", "Dark jeans", "Washed jeans", "Crop jeans"],
-    underwear: ["Cotton set", "Lace set", "Daily set", "Silk set", "Soft set"],
-    earrings: ["Hoop earrings", "Pearl earrings", "Star earrings", "Drop earrings"],
-    jewelry: ["Fine chain", "Gold bracelet", "Soft ring", "Jewelry set"],
-    bags: ["Cloth bag", "Side bag", "Evening bag", "Leather bag"],
-    shoes: ["City sneakers", "Block heels", "Soft loafers", "Ankle boots", "Court shoes"],
-    jackets: ["Denim jacket", "Wool coat", "Crop jacket", "Trench coat", "Puffer jacket"],
-    watches: ["Gold watch", "Slim watch", "Sport watch", "Dress watch"],
-  };
-
-  const OFFLINE_CAP_SEC = CONFIG.offlineCapSec;
-  const INF_PITY_MS = CONFIG.infPityMs;
-  const MAX_STAGE = CONFIG.maxStage;
-
-  function nowMs(now) { return now == null ? Date.now() : now; }
-
-  function finiteMoney(n) {
-    const v = Number(n);
-    return Number.isFinite(v) && v > 0 ? v : 0;
+  const UNITS = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+  function short(n) {
+    const a = Math.abs(num(n, 0)), sign = n < 0 ? "-" : "";
+    if (a < 1000) return sign + (a >= 100 || Number.isInteger(a) ? String(Math.floor(a)) : a >= 10 ? a.toFixed(1) : a.toFixed(2));
+    let u = Math.floor(Math.log10(a) / 3 + 1e-9), x = a / Math.pow(1000, u);
+    if (x >= 999.5) { u += 1; x = 1; }
+    const text = x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2);
+    // Past the named units: aa, ab, ac ...
+    const k = u - UNITS.length;
+    return sign + text + (k < 0 ? UNITS[u] : String.fromCharCode(97 + Math.floor(k / 26) % 26, 97 + (k % 26)));
   }
-
-  function finiteCount(n) {
-    const v = Number(n);
-    return Number.isFinite(v) && v > 0 ? v : 0;
-  }
-
-  function safeElapsedSec(last, now) {
-    const ts = nowMs(now);
-    const prev = last == null ? ts : last;
-    if (ts < prev) return 0;
-    return (ts - prev) / 1000;
-  }
-
-  function fmt(n) {
-    const sign = n < 0 ? "-" : "";
-    let a = Math.abs(Number(n) || 0);
-    const units = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]];
-    if (a >= 999.5) {
-      if (a < 1000) return sign + "$1.00K";
-      for (let i = 0; i < units.length; i++) {
-        if (a + 1e-9 < units[i][0]) continue;
-        const x = a / units[i][0];
-        const d = x >= 100 ? 0 : x >= 10 ? 1 : 2;
-        const rounded = Number(x.toFixed(d));
-        if (rounded >= 1000 && i > 0) {
-          a = units[i - 1][0];
-          i = -1;
-          continue;
-        }
-        return sign + "$" + rounded.toFixed(d) + units[i][1];
-      }
-    }
-    if (a >= 100) return sign + "$" + a.toFixed(0);
-    return sign + "$" + a.toFixed(2);
-  }
-
-  // Exact whole-dollar price. fmt() shortens from $1,000 up, which is too vague for a sale.
-  function fmtPrice(n) {
-    return "$" + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+$)/g, ",");
-  }
-
+  const fmt = (n) => (n < 0 ? "-$" : "$") + short(Math.abs(num(n, 0)));
   function fmtWait(ms) {
-    const s = Math.max(0, Math.ceil(ms / 1000));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return m + ":" + String(r).padStart(2, "0");
+    const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600);
+    return (h ? h + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(s % 60).padStart(2, "0");
   }
 
-  function defaultBoost() {
-    return { incomeMult: 1, discount: 0, customers: 1, price: 1, flat: 0, catCd: 1, catReward: 1 };
-  }
-
-  function defaultSettings() {
-    return { music: 55, sfx: 80, bright: 100, buyMode: "1" };
-  }
-
-  function clampSettings(input) {
-    const base = defaultSettings();
-    const s = Object.assign({}, base, input || {});
-    s.music = Math.max(0, Math.min(100, Number(s.music) || 0));
-    s.sfx = Math.max(0, Math.min(100, Number(s.sfx) || 0));
-    s.bright = Math.max(70, Math.min(125, Number(s.bright) || 100));
-    if (s.buyMode !== "10" && s.buyMode !== "max") s.buyMode = "1";
-    return s;
-  }
+  // ---------------------------------------------------------------- state
 
   function fresh(now) {
-    const ts = nowMs(now);
-    return {
-      v: CONFIG.schema, muted: false, money: 8, stage: 1, stars: 0,
-      owned: [], runEarn: 0, lifeEarn: 0, last: ts, speed: 1, prestigeCount: 0,
-      pendingBoost: true, stageBoost: defaultBoost(),
-      catBonus: 0, catCdLeft: 0, catReadyAt: 0, catShoots: 0,
-      followers: 0, infBonus: 0, infMet: 0, infAllBonus: 0,
-      viralLeft: 0, infPlayMs: 0, infWaitMs: 0, infPityMs: 0, infDueAt: 0,
-      ups: defaultUps(), tut: 0, pendingOffline: 0, pendingOfflineSec: 0,
-      pickCdLeft: 0, pickReadyAt: 0, swaps: 0, soldValue: 0, clearedBoutique: false,
-      freed: null, fullMoment: 0,
-      clockAt: ts,
+    const t = ts(now);
+    const s = {
+      v: 3, tour: 0, level: 1, money: 0, levelEarn: 0, lifeEarn: 0, depts: {}, boosts: [], gift: true, story: true,
+      stars: 0, perks: {}, staff: {}, designs: {}, fans: 0, muted: false, speed: 1,
+      stats: { serves: 0, photos: 0, films: 0, picks: 0, gifts: 0, buys: 0, moves: 0, combo: 0, tours: 0, shows: 0, thieves: 0, vips: 0 }, here: {}, awards: {},
+      picks: 1, pickAt: t + CONFIG.pickMs, catAt: t + 20000, visitAt: t + 60000, rushAt: t + CONFIG.rushEvery, giftAt: t + CONFIG.giftEvery,
+      viralLeft: 0, rushLeft: 0, pop: 0, spot: null, outfit: null, showAt: t, thiefAt: t + CONFIG.thiefEvery, daily: { day: "", n: 0 }, tip: 0, away: 0, awaySec: 0, last: t, clockAt: t,
     };
+    enter(s);
+    return s;
+  }
+  const levelOf = (s) => LEVELS[s.level - 1];
+  const unit = (s) => CONFIG.unit * Math.pow(CONFIG.scale, s.level - 1) * Math.pow(CONFIG.tourScale, s.tour);
+
+  // Opens the current level: empty rooms, the first department running, a little cash.
+  function enter(s) {
+    const l = levelOf(s);
+    s.depts = {};
+    l.cats.forEach((c) => { s.depts[c] = 0; });
+    s.depts[l.cats[0]] = 1 + perk(s, "start") * 3;
+    s.money = 5 * unit(s);
+    s.levelEarn = 0;
+    s.levelSec = 0;
+    s.here = {};
+    s.gift = true;
+    s.story = true;
+    s.viralLeft = s.rushLeft = 0;
+    s.spot = null;
+    s.pop *= 0.5;
+    s.tune = tuning(s);
+  }
+  // Each level expects a certain brand strength. Somebody who arrives weaker earns a bit more here, so nobody
+  // gets stuck, and a second world tour stays a challenge.
+  const strength = (s) => brandMult(s) * Math.exp(levelOf(s).cats.reduce((n, c) => n + Math.log(designMult(s, c)), 0) / levelOf(s).cats.length);
+  function tuning(s) {
+    const r = strength(s) / levelOf(s).brand;
+    return r < 1 ? Math.pow(r, -0.95) : s.tour ? Math.pow(r, -0.85) : 1;
   }
 
-  function looksLikeSave(s) {
-    return !!(s && typeof s === "object" && (s.money != null || s.stage != null || Array.isArray(s.owned)));
+  const perk = (s, id) => s.perks[id] || 0;
+  const staff = (s, id) => s.staff[id] || 0;
+  const boostSum = (s, kind) => s.boosts.reduce((n, id) => n + (BOOSTS[id] && BOOSTS[id].kind === kind ? BOOSTS[id].n : 0), 0);
+  const boostMult = (s, kind) => s.boosts.reduce((n, id) => n * (BOOSTS[id] && BOOSTS[id].kind === kind ? 1 + BOOSTS[id].n : 1), 1);
+
+  // ---------------------------------------------------------------- income
+
+  const reached = (n) => CONFIG.milestones.filter((m) => n >= m).length;
+  const nextMilestone = (n) => CONFIG.milestones.find((m) => m > n) || null;
+  const lastMilestone = (n) => CONFIG.milestones.filter((m) => m <= n).pop() || 0;
+
+  function designMult(s, cat) {
+    let bonus = 0, owned = 0;
+    for (let r = 0; r < 4; r++) { const n = s.designs[cat + r] || 0; bonus += n * RARITY[r].bonus; if (n) owned++; }
+    return (1 + bonus) * (owned === 4 ? 1.5 : 1);
   }
-
-  function itemIncome(it) {
-    if (it && it.income != null) return it.income;
-    if (it && it.val != null && it.boost === "flat") return it.val;
-    if (it && it.val != null) return Math.max(0.04, Number(it.val) * 0.08);
-    return 0.06;
+  const fansMult = (s) => 1 + Math.log10(1 + s.fans / 200) * 0.3;
+  // Everything that carries over between levels, as one number.
+  function brandMult(s) {
+    return boostMult(s, "income") * (1 + perk(s, "fabric") * 0.25) * (1 + staff(s, "stylist") * 0.15) * (1 + staff(s, "manager") * 0.2)
+      * fansMult(s) * Math.pow(3, s.tour);
   }
-
-  function itemValue(it) {
-    if (it && it.value != null) return it.value;
-    if (it && it.cost) return Math.max(8, Math.round(it.cost * 1.25));
-    return 16;
+  function deptBase(s, i) { return (unit(s) / levelOf(s).hard) * (s.tune || 1) * 0.6 * Math.pow(5.5, i); }
+  function deptIncome(s, cat, lvl) {
+    const i = levelOf(s).cats.indexOf(cat), n = lvl == null ? s.depts[cat] || 0 : lvl;
+    if (i < 0 || n <= 0) return 0;
+    return deptBase(s, i) * n * Math.pow(2, reached(n)) * designMult(s, cat) * brandMult(s) * regulars(s);
   }
-
-  function normalizeItem(it) {
-    const cat = CATS[it.cat] ? it.cat : "socks";
-    // Gifts and very old items carry no price, so they take the catalog one.
-    const cost = it.cost > 0 ? it.cost : CATS[cat].cost;
-    return {
-      id: it.id || cat + "-mig-" + Math.random().toString(36).slice(2, 8),
-      cat,
-      name: it.name || (NAMES[cat] && NAMES[cat][0]) || CATS[cat].name,
-      cost,
-      value: itemValue(it),
-      income: +itemIncome(it).toFixed(3),
-      rarity: it.rarity || 0,
-      hue: it.hue != null ? it.hue : CATS[cat].hue,
-    };
-  }
-
-  function checksum(text) {
-    let h = 2166136261;
-    const s = String(text);
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0).toString(16).padStart(8, "0");
-  }
-
-  function migrateSave(input, now) {
-    let s = input;
-    if (typeof input === "string") {
-      if (!input) return null;
-      try { s = JSON.parse(input); } catch { return null; }
-    }
-    if (!looksLikeSave(s)) return null;
-    const ver = s.v == null ? 1 : Number(s.v);
-    if (ver !== 1 && ver !== 2) return null;
-    const out = Object.assign(fresh(now), s, { v: CONFIG.schema });
-    if (s.pendingBoost == null) out.pendingBoost = !(s.owned && s.owned.length);
-    if (!out.stageBoost) out.stageBoost = defaultBoost();
-    if (out.catBonus == null) out.catBonus = 0;
-    if (out.catCdLeft == null) out.catCdLeft = 0;
-    if (out.catReadyAt == null) out.catReadyAt = 0;
-    if (out.catShoots == null) out.catShoots = 0;
-    if (out.followers == null) out.followers = 0;
-    if (out.infBonus == null) out.infBonus = 0;
-    if (out.infMet == null) out.infMet = 0;
-    if (out.infAllBonus == null) out.infAllBonus = 0;
-    if (out.viralLeft == null) out.viralLeft = 0;
-    if (out.infPlayMs == null) out.infPlayMs = 0;
-    if (out.infWaitMs == null) out.infWaitMs = 0;
-    if (out.infPityMs == null) out.infPityMs = 0;
-    if (out.infDueAt == null) out.infDueAt = 0;
-    out.ups = Object.assign(defaultUps(), out.ups || {});
-    if (s.tut == null) out.tut = out.owned && out.owned.length ? 4 : 0;
-    if (out.pendingOffline == null) out.pendingOffline = 0;
-    if (out.pendingOfflineSec == null) out.pendingOfflineSec = 0;
-    if (out.pickCdLeft == null) out.pickCdLeft = 0;
-    if (out.pickReadyAt == null) out.pickReadyAt = 0;
-    if (out.swaps == null) out.swaps = 0;
-    if (out.soldValue == null) out.soldValue = 0;
-    if (out.clearedBoutique == null) out.clearedBoutique = false;
-    if (out.clockAt == null) out.clockAt = nowMs(now);
-    if (!Array.isArray(out.owned)) out.owned = [];
-    out.money = finiteMoney(out.money);
-    out.runEarn = finiteMoney(out.runEarn);
-    out.lifeEarn = finiteMoney(out.lifeEarn);
-    out.stars = Math.max(0, Math.floor(finiteCount(out.stars)));
-    out.catBonus = finiteCount(out.catBonus);
-    out.infBonus = finiteCount(out.infBonus);
-    out.infAllBonus = finiteCount(out.infAllBonus);
-    out.followers = Math.floor(finiteCount(out.followers));
-    out.pendingOffline = finiteMoney(out.pendingOffline);
-    out.viralLeft = finiteCount(out.viralLeft);
-    out.speed = Number.isFinite(Number(out.speed)) && out.speed > 0 ? Math.min(10, Number(out.speed)) : 1;
-    if (out.stage > 12) out.stage = MAX_STAGE;
-    if (out.stage > MAX_STAGE) out.stage = MAX_STAGE;
-    if (out.stage < 1) out.stage = 1;
-    const st = STAGES[out.stage - 1];
-    const items = [];
-    out.owned.forEach((raw) => {
-      if (!raw || !st.cats.includes(raw.cat)) return;
-      let src = raw;
-      // Items saved before store values existed were priced for a 12-level economy.
-      if (raw.value == null && raw.cost > 0) {
-        src = Object.assign({}, raw, { cost: Math.min(raw.cost, itemCost(raw.cat, st.slots[raw.cat], st.id, 0)) });
-      }
-      const it = normalizeItem(src);
-      it.id = uniqueId(items, it.id);
-      items.push(it);
-    });
-    // Each category keeps its best pieces. Any that no longer fit are sold at the usual price.
-    const extra = new Set();
-    st.cats.forEach((cat) => {
-      catItems(items, cat).sort((a, b) => itemValue(b) - itemValue(a)).slice(st.slots[cat]).forEach((it) => extra.add(it));
-    });
-    out.owned = items.filter((it) => !extra.has(it));
-    extra.forEach((it) => { out.money += resalePrice(out, it); });
-    out.money = finiteMoney(out.money);
-    syncFullMoment(out);
-    syncCooldownLeft(out, now);
-    return out;
-  }
-
-  function encodeSave(state) {
-    const payload = JSON.stringify(state);
-    const pack = JSON.stringify({ v: CONFIG.schema, c: checksum(payload), s: state });
-    return "LIUUJOO2." + btoa(unescape(encodeURIComponent(pack)));
-  }
-
-  function decodeSave(raw, now) {
-    const text = String(raw || "").trim();
-    if (!text) return null;
-    try {
-      if (text.indexOf("LIUUJOO2.") === 0) {
-        const pack = JSON.parse(decodeURIComponent(escape(atob(text.slice(9)))));
-        if (!pack || pack.v !== CONFIG.schema || !pack.s) return null;
-        const payload = JSON.stringify(pack.s);
-        if (pack.c !== checksum(payload)) return null;
-        return migrateSave(pack.s, now);
-      }
-      if (text.indexOf("LIUUJOO1.") === 0) {
-        const json = decodeURIComponent(escape(atob(text.slice(9))));
-        return migrateSave(json, now);
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }
-
-  function prestigeMult(stars) { return 1 + (stars || 0) * 0.16; }
-
-  function offlineRate(state) {
-    return Math.min(0.75, 0.4 + (state.stars || 0) * 0.02);
-  }
-
-  function upLevel(state, id) { return (state.ups && state.ups[id]) || 0; }
-
-  function upgradeCost(state, up, level) {
-    const raw = up.base * Math.pow(up.growth, level) * (1 + (state.stage - 1) * 0.45);
-    return Math.max(4, Math.round(raw));
-  }
-
-  function upgradeBundle(state, up, mode) {
-    const level = upLevel(state, up.id);
-    let n = mode === "10" ? 10 : mode === "max" ? 0 : 1;
-    let cost = 0;
-    if (mode === "max") {
-      while (n < 200) {
-        const next = upgradeCost(state, up, level + n);
-        if (state.money < cost + next) break;
-        cost += next;
-        n += 1;
-      }
-      if (!n) { n = 1; cost = upgradeCost(state, up, level); }
-    } else {
-      for (let i = 0; i < n; i++) cost += upgradeCost(state, up, level + i);
-    }
-    return { n, cost, next: upgradeCost(state, up, level) };
-  }
-
-  function upgradeBonus(state) {
-    const lights = upLevel(state, "lights") * 0.035 * (1 + (state.stage - 1) * 0.18);
-    const hangers = 1 + upLevel(state, "hangers") * 0.03;
-    return { flat: lights, mult: hangers };
-  }
-
-  function slotCap(state, cat) {
-    const st = STAGES[(state.stage || 1) - 1];
-    return (st && st.slots[cat]) || 0;
-  }
-
-  function catItems(owned, cat) {
-    return (owned || []).filter((it) => it.cat === cat);
-  }
-
-  function slotCount(state, cat) {
-    return catItems(state.owned, cat).length;
-  }
-
-  function slotsFilled(state) {
-    const st = STAGES[state.stage - 1];
-    return st.cats.reduce((n, cat) => n + slotCount(state, cat), 0);
-  }
-
-  function slotsTotal(state) {
-    const st = STAGES[state.stage - 1];
-    return st.cats.reduce((n, cat) => n + (st.slots[cat] || 0), 0);
-  }
-
-  function isCatFull(state, cat) {
-    return slotCount(state, cat) >= slotCap(state, cat);
-  }
-
-  function isStoreFull(state) {
-    return STAGES[state.stage - 1].cats.every((cat) => isCatFull(state, cat));
-  }
-
-  // fullMoment: 0 = room left, 1 = full and not celebrated yet, 2 = celebrated.
-  function syncFullMoment(state) {
-    if (!isStoreFull(state)) state.fullMoment = 0;
-    else if (!state.fullMoment) state.fullMoment = 1;
-    return state.fullMoment;
-  }
-
-  function markFullSeen(state) {
-    if (state.fullMoment === 1) state.fullMoment = 2;
-  }
-
-  function uniqueId(owned, id) {
-    let out = id;
-    for (let n = 2; owned.some((it) => it.id === out); n++) out = id + "." + n;
-    return out;
-  }
-
-  // Slots opened by manual sales on this level: { n, owed } per category.
-  // The next piece for such a slot keeps the price level of the old one and also costs
-  // restockRate times what the sold piece cost. A cheaper restock let selling and
-  // rebuying beat ordinary play, because the replacement could be the better piece.
-  function freedIn(state, cat) {
-    const f = state.freed;
-    return (f && f.stage === state.stage && f[cat]) || { n: 0, owed: 0 };
-  }
-
-  function setFreed(state, cat, n, owed) {
-    if (!state.freed || state.freed.stage !== state.stage) state.freed = { stage: state.stage };
-    state.freed[cat] = { n: Math.max(0, n), owed: Math.max(0, owed) };
-  }
-
-  function restockCost(state, cat) {
-    const f = freedIn(state, cat);
-    return Math.ceil(f.owed / Math.max(1, f.n));
-  }
-
-  function pieceCost(it) { return it.cost > 0 ? it.cost : CATS[it.cat].cost; }
-
-  function resalePrice(state, it) {
-    return it ? Math.max(1, Math.round(pieceCost(it) * CONFIG.resaleRate)) : 0;
-  }
-
-  function itemSalePrice(it) { return resalePrice(null, it); }
-
-  // Returns { item, cash }, or null when the item is not in the store.
-  function sellItem(state, id) {
-    if (state.pendingBoost) return null;
-    const i = (state.owned || []).findIndex((it) => it.id === id);
-    if (i < 0) return null;
-    const it = state.owned[i];
-    const cash = resalePrice(state, it);
-    state.owned.splice(i, 1);
-    state.money = finiteMoney(state.money) + cash;
-    const f = freedIn(state, it.cat);
-    setFreed(state, it.cat, f.n + 1, f.owed + pieceCost(it) * CONFIG.restockRate);
-    syncFullMoment(state);
-    return { item: it, cash };
-  }
-
-  function lowestInCat(state, cat) {
-    const items = catItems(state.owned, cat).slice().sort((a, b) => itemValue(a) - itemValue(b) || (a.cost || 0) - (b.cost || 0));
-    return items[0] || null;
-  }
-
-  function storeValue(state) {
-    let v = 0;
-    for (const it of state.owned || []) v += itemValue(it);
+  // Popularity runs from 0 to 100, fills from photos, posts, shows and good service, and slowly fades.
+  const popMult = (s) => 1 + Math.min(100, s.pop) / 100;
+  // Regulars: staying longer than a level is meant to last slowly raises its income, so a relaxed player always gets through.
+  const regulars = (s) => 1 + Math.min(300, Math.max(0, s.levelSec / 60 - levelOf(s).min * 1.3)) * 0.04;
+  const addPop = (s, n) => { s.pop = Math.max(0, Math.min(100, s.pop + n)); };
+  // The department everybody wants right now. It changes every three minutes and earns half as much again.
+  function trend(s) { const c = levelOf(s).cats, k = Math.floor(s.clockAt / CONFIG.trendMs); return c[(k * 7 + (k >> 2) + s.level) % c.length]; }
+  const trendLeft = (s) => CONFIG.trendMs - (s.clockAt % CONFIG.trendMs);
+  const hotMult = (s, cat) => (s.viralLeft > 0 && s.spot === cat ? 3 : 1) * (trend(s) === cat ? 1.5 : 1);
+  function baseIncome(s) { return levelOf(s).cats.reduce((n, c) => n + deptIncome(s, c), 0); }
+  function income(s) { return levelOf(s).cats.reduce((n, c) => n + deptIncome(s, c) * hotMult(s, c), 0) * popMult(s) * (s.viralLeft > 0 ? 1.5 : 1) * (s.rushLeft > 0 ? 2 : 1); }
+  function earn(s, n) {
+    const v = pos(n);
+    s.money = pos(s.money) + v; s.levelEarn = pos(s.levelEarn) + v; s.lifeEarn = pos(s.lifeEarn) + v;
     return v;
   }
 
-  function incomeOf(owned, stg, stars) {
-    const st = STAGES[Math.max(1, Math.min(MAX_STAGE, stg)) - 1];
-    let n = st.base;
-    for (const it of owned || []) n += itemIncome(it);
-    return n * prestigeMult(stars);
-  }
+  // ---------------------------------------------------------------- departments
 
-  function incomeNow(state, owned) {
-    const b = state.stageBoost || defaultBoost();
-    const u = upgradeBonus(state);
-    return (incomeOf(owned, state.stage, state.stars) + (b.flat || 0) + (state.catBonus || 0) + (state.infBonus || 0) + (state.infAllBonus || 0) + u.flat) * (b.incomeMult || 1) * (b.customers || 1) * (b.price || 1) * u.mult;
+  const costMult = (s) => (1 - perk(s, "bargain") * 0.03) * (1 - Math.min(0.5, boostSum(s, "cost")));
+  function deptCost(s, cat, lvl) {
+    const i = levelOf(s).cats.indexOf(cat);
+    return Math.max(1, unit(s) * 4 * Math.pow(7.5, i) * Math.pow(CONFIG.growth, lvl)) * costMult(s);
   }
-
-  function income(state) {
-    const n = incomeNow(state, state.owned);
-    const rate = state.viralLeft > 0 ? n * 2 : n;
-    return Number.isFinite(rate) && rate > 0 ? rate : 0;
-  }
-
-  function itemCost(cat, ownedN, stg, discount) {
-    const st = STAGES[stg - 1];
-    const info = CATS[cat];
-    const base = (info.cost + stg * 1.4) * st.scale;
-    const raw = Math.round(base * Math.pow(st.growth, ownedN));
-    const disc = discount || 0;
-    return Math.max(3, Math.round(raw * (1 - disc)));
-  }
-
-  function makeItem(cat, idx, stg, ownedN, discount) {
-    const names = NAMES[cat];
-    const rarity = idx % 3;
-    const cost = itemCost(cat, ownedN, stg, discount);
-    const bump = 1 + rarity * 0.18 + (idx % 5) * 0.04;
-    const incomeVal = +(CATS[cat].income * (1 + (stg - 1) * 0.22) * bump).toFixed(3);
-    const value = Math.max(cost + 2, Math.round(Math.max(CATS[cat].value, cost) * (1.12 + rarity * 0.16)));
-    return {
-      id: cat + "-" + stg + "-" + idx + "-" + ownedN + "-" + rarity,
-      cat, name: names[idx % names.length], rarity,
-      cost, value, income: incomeVal,
-      hue: CATS[cat].hue + idx * 17,
-      level: CATS[cat].level,
-    };
-  }
-
-  function giftShirt(name, hue, n) {
-    return {
-      id: "dad-shirt-" + n, cat: "shirts", name, rarity: 1,
-      cost: CATS.shirts.cost, value: 28, income: 0.32, hue, level: 1,
-    };
-  }
-
-  function boostEffect(b) {
-    if (b.kind === "cash") return "Instant +" + fmt(b.cash);
-    if (b.kind === "shirts") return "Adds 2 shirts, about +" + fmt(0.64) + "/s";
-    if (b.kind === "discount") return "Items cost " + Math.round(b.discount * 100) + "% less this stage";
-    if (b.kind === "customers") return "More customers ×" + b.customers;
-    if (b.kind === "flat") return "+" + fmt(b.flat).slice(1) + "/s this stage";
-    if (b.kind === "incomeMult") return "Income ×" + b.incomeMult + " this stage";
-    if (b.kind === "price") return "Higher prices ×" + b.price;
-    return "";
-  }
-
-  function applyStageBoost(state, b) {
-    if (b.kind === "cash") {
-      const cash = finiteMoney(b.cash);
-      state.money = finiteMoney(state.money) + cash;
-      state.runEarn = finiteMoney(state.runEarn) + cash;
-      state.lifeEarn = finiteMoney(state.lifeEarn) + cash;
-    } else if (b.kind === "shirts") {
-      const cap = slotCap(state, "shirts");
-      if (slotCount(state, "shirts") < cap) state.owned.push(giftShirt("Dad's striped shirt", 200, 1));
-      if (slotCount(state, "shirts") < cap) state.owned.push(giftShirt("Dad's cozy shirt", 18, 2));
-    } else {
-      const next = defaultBoost();
-      if (b.discount) next.discount = b.discount;
-      if (b.customers) next.customers = b.customers;
-      if (b.flat) next.flat = b.flat;
-      if (b.incomeMult) next.incomeMult = b.incomeMult;
-      if (b.price) next.price = b.price;
-      if (b.catCd) next.catCd = b.catCd;
-      if (b.catReward) next.catReward = b.catReward;
-      state.stageBoost = next;
+  // mode: "1", "10", "next" (up to the next doubling) or "max". Returns the count and the price.
+  function deptBuy(s, cat, mode) {
+    const have = s.depts[cat] || 0, room = CONFIG.maxDept - have;
+    let want = have === 0 ? 1 : mode === "10" ? 10 : mode === "next" ? (nextMilestone(have) || have + 10) - have : mode === "max" ? room : 1;
+    want = Math.min(want, room);
+    let n = 0, cost = 0;
+    while (n < want) {
+      const c = deptCost(s, cat, have + n);
+      if (mode === "max" && have > 0 && n > 0 && cost + c > s.money) break;
+      cost += c; n++;
     }
-    state.pendingBoost = false;
-    state.freed = null;
-    syncFullMoment(state);
-    if (state.tut === 0) state.tut = 1;
-    return state;
+    return { n, cost, ok: n > 0 && s.money >= cost };
+  }
+  function isOpen(s, cat) {
+    const cats = levelOf(s).cats, i = cats.indexOf(cat);
+    return i === 0 || (i > 0 && (s.depts[cats[i - 1]] || 0) > 0);
+  }
+  function buyDept(s, cat, mode) {
+    if (s.gift || !isOpen(s, cat)) return 0;
+    const b = deptBuy(s, cat, mode);
+    if (!b.ok) return 0;
+    s.money -= b.cost;
+    s.depts[cat] += b.n;
+    s.stats.buys += b.n;
+    return b.n;
   }
 
-  function tapGain(state) {
-    const st = STAGES[Math.max(0, Math.min(MAX_STAGE - 1, (state.stage || 1) - 1))];
-    const tap = (st && st.tap) || 0.35;
-    return Math.max(0.12, income(state) * (tap + upLevel(state, "clerk") * 0.06));
+  // ---------------------------------------------------------------- team and perks
+
+  const staffCost = (s, id) => 60 * CONFIG.unit * Math.pow(7, staff(s, id)) * (1 + STAFF.findIndex((x) => x.id === id) * 0.8) * Math.pow(CONFIG.tourScale, s.tour);
+  const staffOpen = (s, id) => s.level >= STAFF.find((x) => x.id === id).from;
+  function hire(s, id) {
+    const cost = staffCost(s, id);
+    if (!staffOpen(s, id) || s.money < cost) return false;
+    s.money -= cost;
+    s.staff[id] = staff(s, id) + 1;
+    return true;
+  }
+  const staffTotal = (s) => Object.values(s.staff).reduce((a, b) => a + b, 0);
+  const perkCost = (s, id) => 1 + Math.floor(perk(s, id) * 0.75);
+  function buyPerk(s, id) {
+    const p = PERKS.find((x) => x.id === id), cost = perkCost(s, id);
+    if (!p || perk(s, id) >= p.max || s.stars < cost) return false;
+    s.stars -= cost;
+    s.perks[id] = perk(s, id) + 1;
+    return true;
   }
 
-  function applyTap(state) {
-    const gain = tapGain(state);
-    if (!Number.isFinite(gain) || gain <= 0) return 0;
-    if (state.tut === 2) state.tut = 3;
-    state.money = finiteMoney(state.money) + gain;
-    state.runEarn = finiteMoney(state.runEarn) + gain;
-    state.lifeEarn = finiteMoney(state.lifeEarn) + gain;
-    return gain;
+  // ---------------------------------------------------------------- serving
+
+  const serviceMult = (s) => (1 + perk(s, "service") * 0.3) * boostMult(s, "tap");
+  const tipMult = (s) => (1 + perk(s, "service") * 0.3) * (1 + staff(s, "host") * 0.2) * boostMult(s, "tips");
+  const floorCash = (s) => unit(s) * 0.3; // serving always pays something worth a tap, even in an empty new place
+  const tapCash = (s, combo) => Math.max(floorCash(s) * 0.12, income(s) * CONFIG.tapSec) * serviceMult(s) * (combo || 1);
+  const tipCash = (s) => Math.max(floorCash(s), income(s) * CONFIG.tipSec) * tipMult(s);
+  const clerkMs = (s) => (staff(s, "clerk") ? 9000 * Math.pow(0.88, staff(s, "clerk")) + 1200 : Infinity);
+  const customerMs = (s) => CONFIG.customerMs / (s.rushLeft > 0 ? 4 : s.viralLeft > 0 ? 2 : 1) / popMult(s);
+  function count(s, key, n) { s.stats[key] = (s.stats[key] || 0) + (n || 1); s.here[key] = (s.here[key] || 0) + (n || 1); }
+  function serve(s, waiting, combo) {
+    if (combo > (s.stats.combo || 0)) s.stats.combo = Math.floor(combo * 100) / 100;
+    if (waiting) { count(s, "serves"); addPop(s, 0.5); }
+    return earn(s, tapCash(s, combo) + (waiting ? tipCash(s) : 0));
   }
 
-  function pickCooldownMs(state) {
-    const st = STAGES[state.stage - 1];
-    if (st && st.pickCd) return st.pickCd;
-    const i = Math.max(0, (state.stage || 1) - 1);
-    return 10000 + 3000 * i;
-  }
+  // ---------------------------------------------------------------- deliveries and the lookbook
 
-  function socialScale(state) {
-    const st = STAGES[(state.stage || 1) - 1];
-    return (st && st.social) || 1;
+  const pickWait = (s) => CONFIG.pickMs * (1 - Math.min(0.7, 1 - Math.pow(0.94, perk(s, "express")) * Math.pow(0.95, staff(s, "buyer")) * (1 - Math.min(0.5, boostSum(s, "speed")))));
+  function rarityRoll(s, rand) {
+    const luck = 1 + perk(s, "radar") * 0.15 + boostSum(s, "luck"), w = [62, 27 * luck, 9 * luck * luck, 2 * luck * luck];
+    let x = rand() * w.reduce((a, b) => a + b, 0), r = 0;
+    while (r < 3 && x >= w[r]) { x -= w[r]; r++; }
+    return r;
   }
-  function socialMult(state, key) {
-    const n = upLevel(state, "social");
-    if (!n) return 1;
-    const step = CONFIG.socialAd[key] || 1;
-    return Math.max(CONFIG.socialAd.floor, Math.pow(step, n * socialScale(state)));
-  }
-
-  function syncCooldownLeft(state, now) {
-    const ts = nowMs(now);
-    // Older saves kept only the remaining wait. Rebuild the timestamp so a reload cannot skip it.
-    if (!(state.pickReadyAt > 0) && state.pickCdLeft > 0) state.pickReadyAt = (state.clockAt || ts) + state.pickCdLeft;
-    if (!(state.catReadyAt > 0) && state.catCdLeft > 0) state.catReadyAt = (state.clockAt || ts) + state.catCdLeft;
-    if (state.clockAt && ts < state.clockAt) {
-      const pickLeft = Math.max(0, (state.pickReadyAt || 0) - state.clockAt);
-      const catLeft = Math.max(0, (state.catReadyAt || 0) - state.clockAt);
-      const infLeft = Math.max(0, (state.infDueAt || 0) - state.clockAt);
-      if (state.pickReadyAt) state.pickReadyAt = ts + pickLeft;
-      if (state.catReadyAt) state.catReadyAt = ts + catLeft;
-      if (state.infDueAt) state.infDueAt = ts + infLeft;
+  function rollPicks(s, rand) {
+    const rnd = rand || Math.random, cats = levelOf(s).cats, out = [];
+    for (let guard = 0; out.length < 3 && guard < 200; guard++) {
+      const id = cats[Math.floor(rnd() * cats.length)] + rarityRoll(s, rnd);
+      if (!out.includes(id)) out.push(id);
     }
-    state.clockAt = ts;
-    state.pickCdLeft = Math.max(0, (state.pickReadyAt || 0) - ts);
-    state.catCdLeft = Math.max(0, (state.catReadyAt || 0) - ts);
-    if (state.pickCdLeft < 1) state.pickCdLeft = 0;
-    if (state.catCdLeft < 1) state.catCdLeft = 0;
+    return out;
   }
-
-  function tickPickCd(state, sec, now) {
-    if (now != null || state.pickReadyAt) {
-      syncCooldownLeft(state, now);
-      return;
-    }
-    if (!(state.pickCdLeft > 0)) { state.pickCdLeft = 0; return; }
-    state.pickCdLeft = Math.max(0, state.pickCdLeft - sec * 1000 * (state.speed || 1));
-    if (state.pickCdLeft < 1) state.pickCdLeft = 0;
+  function takePick(s, id, now) {
+    if (s.picks < 1 || !DESIGN[id]) return false;
+    if (s.picks >= CONFIG.pickStore) s.pickAt = ts(now) + pickWait(s);
+    s.picks -= 1;
+    s.designs[id] = (s.designs[id] || 0) + 1;
+    count(s, "picks");
+    return true;
   }
+  const designCount = (s) => DESIGNS.filter((d) => s.designs[d.id]).length;
 
-  function pickReady(state, now) {
-    syncCooldownLeft(state, now);
-    return !(state.pickCdLeft >= 1);
+  // ---------------------------------------------------------------- cat, influencers, rush hour, balloons
+
+  const photoMult = (s) => (1 + staff(s, "photographer") * 0.2);
+  const catCash = (s) => Math.max(floorCash(s) * 5, income(s) * 25) * photoMult(s) * (1 + perk(s, "famous") * 0.4) * boostMult(s, "cat");
+  // The cat can wear any design you own. On trend: double pay and a big popularity jump. Rarer looks pay more.
+  function photoLooks(s, rand) {
+    const rnd = rand || Math.random, hot = trend(s), own = DESIGNS.filter((d) => s.designs[d.id]);
+    const pool = own.map((d) => [d, rnd()]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+    const on = pool.find((d) => d.cat === hot), rest = pool.filter((d) => d !== on).slice(0, on ? 2 : 3);
+    return rest.concat(on ? [on] : []).sort(() => rnd() - 0.5).map((d) => d.id);
   }
-
-  function startPickCd(state, now) {
-    const ts = nowMs(now);
-    const wait = pickCooldownMs(state) / (state.speed || 1);
-    state.pickReadyAt = ts + wait;
-    state.pickCdLeft = wait;
-    state.clockAt = ts;
+  function photo(s, now, look) {
+    if (ts(now) < s.catAt) return null;
+    const d = look && s.designs[look] ? DESIGN[look] : null, hit = !!d && d.cat === trend(s);
+    s.catAt = ts(now) + CONFIG.catMs / (s.speed || 1);
+    s.fans += 5 + s.level * 2;
+    if (d) s.outfit = d.id;
+    addPop(s, hit ? 30 : d ? 14 + d.r * 3 : 10);
+    count(s, "photos");
+    return { hit, cash: earn(s, catCash(s) * (d ? 1 + d.r * 0.25 : 1) * (hit ? 2 : 1)) };
   }
-
-  function canPlace(state, it) {
-    if (!it || !CATS[it.cat]) return false;
-    if (!isCatFull(state, it.cat)) return true;
-    const low = lowestInCat(state, it.cat);
-    return !!(low && itemValue(it) > itemValue(low));
+  // An influencer post: everything earns more for a while, and the chosen department earns three times as much.
+  function film(s, now, cat) {
+    const fans = Math.round((40 + s.level * 30) * (1 + boostSum(s, "fans")) * photoMult(s));
+    s.fans += fans;
+    s.spot = levelOf(s).cats.includes(cat) ? cat : trend(s);
+    addPop(s, 25);
+    s.viralLeft = Math.min(5 * 60000, s.viralLeft + CONFIG.viralMs * photoMult(s));
+    s.visitAt = ts(now) + CONFIG.visitMs / (s.speed || 1);
+    count(s, "films");
+    return fans;
   }
-
-  function place(state, it) {
-    const piece = normalizeItem(it);
-    piece.id = uniqueId(state.owned, piece.id);
-    state.owned.push(piece);
-    syncFullMoment(state);
+  // Fashion show: three owned designs, judged on rarity, trend, variety and how often you have sewn them.
+  const showReady = (s, now) => s.level >= CONFIG.showLevel && ts(now) >= s.showAt && designCount(s) >= 3;
+  function showScore(s, ids) {
+    const set = [...new Set(ids)].map((id) => DESIGN[id]).filter((d) => d && s.designs[d.id]);
+    if (set.length !== 3) return 0;
+    const pts = set.reduce((n, d) => n + 10 + d.r * 6 + Math.min(6, s.designs[d.id]) + (d.cat === trend(s) ? 14 : 0), 0) + (new Set(set.map((d) => d.cat)).size === 3 ? 12 : 0);
+    return Math.max(1, Math.min(10, Math.round(pts / 11)));
   }
-
-  function buyItem(state, it, now) {
-    if (!it || state.pendingBoost || !pickReady(state, now)) return false;
-    if (!Number.isFinite(it.cost) || it.cost <= 0) return false;
-    state.money = finiteMoney(state.money);
-    // A listing rolled before a sale does not include the restock yet. Charge it anyway.
-    const extra = it.restock ? 0 : restockCost(state, it.cat);
-    const price = it.cost + extra;
-    if (!Number.isFinite(price) || price <= 0 || state.money < price) return false;
-    const freed = freedIn(state, it.cat);
-    const owed = freed.owed - (it.restock || extra);
-    if (!isCatFull(state, it.cat)) {
-      state.money -= price;
-      if (freed.n && slotCount(state, it.cat) + freed.n >= slotCap(state, it.cat)) state.swaps = (state.swaps || 0) + 1;
-      setFreed(state, it.cat, freed.n - 1, owed);
-      place(state, it);
-      if (state.tut < 2) state.tut = 2;
-      startPickCd(state, now);
-      return "buy";
-    }
-    const low = lowestInCat(state, it.cat);
-    if (!low || itemValue(it) <= itemValue(low)) return false;
-    state.money -= price;
-    state.owned.splice(state.owned.indexOf(low), 1);
-    setFreed(state, it.cat, 0, owed);
-    place(state, it);
-    state.swaps = (state.swaps || 0) + 1;
-    if (state.tut < 2) state.tut = 2;
-    startPickCd(state, now);
-    return "swap";
+  function show(s, ids, now) {
+    const score = showReady(s, now) ? showScore(s, ids) : 0;
+    if (!score) return null;
+    s.showAt = ts(now) + CONFIG.showMs / (s.speed || 1);
+    const fans = Math.round(score * (20 + s.level * 12));
+    s.fans += fans;
+    addPop(s, score * 5);
+    count(s, "shows");
+    const stars = score >= 9 ? 2 : score >= 7 ? 1 : 0;
+    s.stars += stars;
+    return { score, fans, stars, cash: earn(s, Math.max(floorCash(s) * 10, baseIncome(s) * 10 * score)) };
   }
-
-  function canSell(state) {
-    return !state.pendingBoost && (state.owned || []).length > 0;
+  // A mouse runs off with a sock. Catch it for a reward; if it gets away you only lose a little popularity.
+  function thief(s, caught, now) {
+    s.thiefAt = ts(now) + CONFIG.thiefEvery * 1.6;
+    if (!caught) { addPop(s, -4); return 0; }
+    count(s, "thieves");
+    addPop(s, 4);
+    return earn(s, Math.max(floorCash(s) * 4, baseIncome(s) * 15));
   }
-
-  function sellProceeds(state) {
-    const value = storeValue(state);
-    const filled = slotsFilled(state);
-    const bonus = 1 + filled * 0.02;
-    return Math.round(value * bonus);
+  function vip(s) { count(s, "vips"); addPop(s, 6); return earn(s, tipCash(s) * 12); }
+  function catchGift(s, rand) {
+    const x = (rand || Math.random)();
+    count(s, "gifts");
+    if (x < 0.15) { s.stars += 1; return { stars: 1 }; }
+    if (x < 0.4) { s.picks += 1; return { picks: 1 }; }
+    return { cash: earn(s, Math.max(floorCash(s) * 8, baseIncome(s) * 45)) };
   }
+  function startRush(s, now) { s.rushLeft = CONFIG.rushMs; s.rushAt = ts(now) + CONFIG.rushEvery; }
 
-  function prestigeGain(state) {
-    const sold = sellProceeds(state);
-    return 1 + Math.floor(state.stage * 0.5) + Math.floor(Math.sqrt(Math.max(0, sold) / 20));
-  }
+  // ---------------------------------------------------------------- goals and moving up
 
-  // What selling the whole store gives: the sale price sets the stars and the cash
-  // the next store opens with. Cash in hand stays behind.
-  function salePreview(state) {
-    const proceeds = sellProceeds(state);
-    const stars = prestigeGain(state);
-    const ending = state.stage >= MAX_STAGE;
-    const next = STAGES[ending ? 0 : state.stage];
-    return {
-      proceeds, stars, ending, next: next.name,
-      cash: next.grant + (state.stars + stars) * 10 + Math.round(proceeds * 0.08),
-    };
-  }
-
-  function applyPrestige(state) {
-    if (!canSell(state)) return 0;
-    state.money = finiteMoney(state.money);
-    const sale = salePreview(state);
-    const sold = sale.proceeds;
-    const gained = sale.stars;
-    if (state.tut < 4) state.tut = 4;
-    state.stars += gained;
-    state.prestigeCount += 1;
-    state.soldValue = sold;
-    if (state.stage >= MAX_STAGE) {
-      state.clearedBoutique = true;
-      state.stage = 1;
-    } else {
-      state.stage += 1;
-    }
-    state.owned = [];
-    state.runEarn = 0;
-    state.swaps = 0;
-    state.freed = null;
-    state.fullMoment = 0;
-    state.pickCdLeft = 0;
-    state.pickReadyAt = 0;
-    state.money = sale.cash;
-    state.ups = defaultUps();
-    state.pendingBoost = true;
-    state.stageBoost = defaultBoost();
-    state.viralLeft = 0;
-    return gained;
-  }
-
-  function tickCatCd(state, sec, now) {
-    if (now != null || state.catReadyAt) {
-      syncCooldownLeft(state, now);
-      return;
-    }
-    if (!(state.catCdLeft > 0)) { state.catCdLeft = 0; return; }
-    state.catCdLeft = Math.max(0, state.catCdLeft - sec * 1000 * (state.speed || 1));
-    if (state.catCdLeft < 1) state.catCdLeft = 0;
-  }
-
-  function catCooldownMs(state) {
-    const b = state.stageBoost || defaultBoost();
-    return CONFIG.catCdMs * (b.catCd || 1) * socialMult(state, "catCd");
-  }
-
-  function catShootReward(state) {
-    const st = STAGES[Math.max(0, Math.min(MAX_STAGE - 1, (state.stage || 1) - 1))];
-    const b = state.stageBoost || defaultBoost();
-    const fill = 1 + Math.min(0.28, (state.owned || []).length * 0.006);
-    const stars = 1 + Math.min(0.2, (state.stars || 0) * 0.01);
-    const raw = (st.catReward || 0.22) * fill * stars * (b.catReward || 1);
-    return +Math.max(0, raw).toFixed(2);
-  }
-
-  function influencerReward(state, together) {
-    const st = STAGES[Math.max(0, Math.min(MAX_STAGE - 1, (state.stage || 1) - 1))];
-    const bonus = (st.infReward || 0.08) + (together ? (st.infReward || 0.08) * 0.35 : 0);
-    return {
-      fans: Math.round(18 + state.stage * 14 + state.stars * 2),
-      bonus: +bonus.toFixed(2),
-      viralMs: Math.round((st.infViralSec || 180) * 1000),
-      catBonus: together ? +((st.catReward || 0.22) * 0.12).toFixed(2) : 0,
-    };
-  }
-
-  function applyInfluencerPost(state, together) {
-    const reward = influencerReward(state, together);
-    state.followers = Math.floor(finiteCount(state.followers)) + reward.fans;
-    state.infBonus = +(finiteCount(state.infBonus) + reward.bonus).toFixed(2);
-    state.viralLeft = reward.viralMs;
-    state.infMet |= 1 << (state.stage - 1);
-    if (!state.infAllBonus && (state.infMet & ((1 << MAX_STAGE) - 1)) === ((1 << MAX_STAGE) - 1)) {
-      state.infAllBonus = +(0.35 + state.stage * 0.08).toFixed(2);
-    }
-    if (reward.catBonus) state.catBonus = +((state.catBonus || 0) + reward.catBonus).toFixed(2);
-    return reward;
-  }
-
-  function catReadyNow(state, now) {
-    syncCooldownLeft(state, now);
-    return !(state.catCdLeft > 0);
-  }
-
-  function applyCatShoot(state, now) {
-    if (!catReadyNow(state, now)) return 0;
-    const ts = nowMs(now);
-    const gain = catShootReward(state);
-    if (!Number.isFinite(gain) || gain <= 0) return 0;
-    state.catBonus = +(finiteCount(state.catBonus) + gain).toFixed(2);
-    state.catShoots = (state.catShoots || 0) + 1;
-    const wait = catCooldownMs(state) / (state.speed || 1);
-    state.catReadyAt = ts + wait;
-    state.catCdLeft = wait;
-    state.clockAt = ts;
-    return gain;
-  }
-
-  function nextVisitWait(rand, stage, state) {
-    const r = typeof rand === "function" ? rand() : Math.random();
-    const base = CONFIG.infWaitMs[Math.max(0, Math.min(MAX_STAGE - 1, (stage || 1) - 1))];
-    const social = state ? socialMult(state, "infWait") : 1;
-    return Math.round(base * social * (0.85 + r * 0.3));
-  }
-
-  function influencerDue(state, now) {
-    const ts = nowMs(now);
-    if (!state.infDueAt) return false;
-    return ts >= state.infDueAt;
-  }
-
-  function scheduleVisit(state, now, rand) {
-    const ts = nowMs(now);
-    const wait = Math.min(CONFIG.infPityMs, nextVisitWait(rand, state.stage, state));
-    state.infWaitMs = wait;
-    state.infDueAt = ts + wait;
-    state.infPlayMs = 0;
-    state.infPityMs = 0;
-    state.clockAt = ts;
-    return wait;
-  }
-
-  function offlinePreview(state, now) {
-    const ts = nowMs(now);
-    const elapsed = safeElapsedSec(state.last, ts);
-    if (elapsed < CONFIG.offlineMinSec) return { elapsed, capped: 0, gain: 0 };
-    const capped = Math.min(elapsed, OFFLINE_CAP_SEC);
-    const gain = income(state) * capped * offlineRate(state);
-    return { elapsed, capped, gain: gain < 0.05 ? 0 : gain };
-  }
-
-  function applyOffline(state, now) {
-    const ts = nowMs(now);
-    if (state.last != null && ts < state.last) {
-      state.last = ts;
-      syncCooldownLeft(state, ts);
-      return { elapsed: 0, capped: 0, gain: 0 };
-    }
-    syncCooldownLeft(state, ts);
-    const preview = offlinePreview(state, ts);
-    if (preview.gain) {
-      state.pendingOffline = finiteMoney(state.pendingOffline) + preview.gain;
-      state.pendingOfflineSec = Math.max(state.pendingOfflineSec || 0, preview.elapsed);
-    }
-    // Stamp the absence now so a second apply cannot pay the same hours again.
-    state.last = ts;
-    return preview;
-  }
-
-  function collectOffline(state) {
-    const gain = finiteMoney(state.pendingOffline);
-    if (gain >= 0.05) {
-      state.money = finiteMoney(state.money) + gain;
-      state.runEarn = finiteMoney(state.runEarn) + gain;
-      state.lifeEarn = finiteMoney(state.lifeEarn) + gain;
-    }
-    state.pendingOffline = 0;
-    state.pendingOfflineSec = 0;
-    return gain;
-  }
-
-  function offerPriceN(state, cat) {
-    const n = slotCount(state, cat) + freedIn(state, cat).n;
-    return n + (n >= slotCap(state, cat) ? (state.swaps || 0) : 0);
-  }
-
-  function stageOffers(state) {
-    const st = STAGES[state.stage - 1];
-    const disc = (state.stageBoost && state.stageBoost.discount) || 0;
-    const pool = [];
-    st.cats.forEach((cat, ci) => {
-      if (CATS[cat].level > state.stage) return;
-      const n = offerPriceN(state, cat);
-      const restock = restockCost(state, cat);
-      for (let i = 0; i < 4; i++) {
-        const it = makeItem(cat, n + i + ci + (state.swaps || 0), st.id, n, disc);
-        if (restock) { it.cost += restock; it.restock = restock; }
-        if (canPlace(state, it) || !isCatFull(state, cat)) pool.push(it);
-      }
-    });
-    return pool;
-  }
-
-  function nextGoal(state) {
-    if (state.pendingBoost) return "Pick a starting boost";
-    if (!pickReady(state)) return "Wait for the next marketplace pick";
-    const st = STAGES[state.stage - 1];
-    if (typicalReady(state)) return "Sell the store when you are ready";
-    const open = (!isCatFull(state, st.goal) && st.goal) || st.cats.find((cat) => !isCatFull(state, cat));
-    if (open) return "Fill " + CATS[open].name + " slots";
-    if (storeValue(state) < st.readyValue) return "Swap in better pieces";
-    return "Sell the store when you are ready";
-  }
-
-  function typicalReady(state) {
-    const st = STAGES[state.stage - 1];
-    if (storeValue(state) < st.readyValue) return false;
-    // Early shops still finish by filling every slot. Later shops keep the larger
-    // slot counts, and the sell threshold is what ends a typical run.
-    if (state.stage <= 3) return slotsFilled(state) >= slotsTotal(state);
-    const need = st.readyFill || 1;
-    return slotsFilled(state) >= need;
-  }
-
-  function simulateStage(opts) {
-    const options = opts || {};
-    const boostId = options.boostId || "mom";
-    const stars = options.stars || 0;
-    const stage = options.stage || 1;
-    const dt = options.dt || 0.25;
-    const tapEvery = options.tapEvery == null ? 6 : options.tapEvery;
-    const maxSec = options.maxSec || 60 * 20;
-    // options.state continues a run, options.turn(state, clock) plays extra moves such as sales.
-    const state = options.state || fresh(0);
-    if (!options.state) {
-      state.stage = stage;
-      state.stars = stars;
-      state.money = STAGES[stage - 1].grant + stars * 10;
-    }
-    const boosts = STAGE_BOOSTS[stage] || STAGE_BOOSTS[1];
-    if (boostId === "none") {
-      state.pendingBoost = false;
-      state.stageBoost = defaultBoost();
-    } else {
-      const boost = boosts.find((b) => b.id === boostId) || boosts[0];
-      applyStageBoost(state, boost);
-    }
-    let t = 0;
-    let lastTap = -tapEvery;
-    let buys = 0;
-    let swaps = 0;
-    let clock = 0;
-    while (!typicalReady(state) && t < maxSec) {
-      clock += dt * 1000;
-      const inc = income(state);
-      state.money += inc * dt;
-      state.runEarn += inc * dt;
-      state.lifeEarn += inc * dt;
-      tickPickCd(state, dt, clock);
-      if (t - lastTap >= tapEvery) {
-        applyTap(state);
-        lastTap = t;
-      }
-      if (options.turn) options.turn(state, clock);
-      if (pickReady(state, clock)) {
-        const pool = stageOffers(state).filter((it) => canPlace(state, it) && state.money >= it.cost);
-        pool.sort((a, b) => {
-          const aFull = isCatFull(state, a.cat) ? 1 : 0;
-          const bFull = isCatFull(state, b.cat) ? 1 : 0;
-          if (aFull !== bFull) return aFull - bFull;
-          return a.cost - b.cost || a.id.localeCompare(b.id);
-        });
-        const pick = pool[0];
-        if (pick) {
-          const kind = buyItem(state, pick, clock);
-          if (kind === "buy") buys += 1;
-          if (kind === "swap") swaps += 1;
-        }
-      }
-      t += dt;
-    }
-    return {
-      boostId, stars, stage, sec: t, min: t / 60,
-      owned: state.owned.length, money: state.money, income: income(state),
-      buys, swaps, filled: slotsFilled(state) >= slotsTotal(state),
-      value: storeValue(state), proceeds: sellProceeds(state),
-      ready: typicalReady(state), runEarn: state.runEarn,
-    };
-  }
-
-  function simulateRun(opts) {
-    const options = opts || {};
-    const boosts = options.boosts || LEVELS.map((level) => level.boosts[0].id);
-    const levels = LEVELS.map((level, i) => simulateStage({ stage: level.id, boostId: boosts[i], stars: options.stars || 0, turn: options.turn }));
-    const totalMin = levels.reduce((n, lv) => n + lv.min, 0);
-    return { levels, totalMin, ready: levels.every((lv) => lv.ready) };
-  }
-
-  function simulateStageFill(opts) {
-    return simulateStage(opts);
-  }
-
-  return {
-    CONFIG, CATS, STAGES, UPGRADES, STAGE_BOOSTS, NAMES, OFFLINE_CAP_SEC, INF_PITY_MS, MAX_STAGE,
-    fmt, fmtPrice, fmtWait, defaultBoost, defaultSettings, clampSettings, fresh, migrateSave, encodeSave, decodeSave, checksum,
-    prestigeMult, offlineRate, upLevel, upgradeCost, upgradeBundle, upgradeBonus,
-    slotCap, catItems, slotCount, slotsFilled, slotsTotal, isCatFull, isStoreFull, lowestInCat,
-    resalePrice, itemSalePrice, sellItem, salePreview, markFullSeen, syncFullMoment, restockCost,
-    storeValue, sellProceeds, itemIncome, itemValue, normalizeItem,
-    incomeOf, incomeNow, income, itemCost, makeItem, giftShirt,
-    boostEffect, applyStageBoost, tapGain, applyTap, buyItem, canPlace, canSell,
-    prestigeGain, applyPrestige, pickCooldownMs, tickPickCd, pickReady, startPickCd, syncCooldownLeft,
-    tickCatCd, catCooldownMs, catShootReward, catReadyNow, applyCatShoot,
-    influencerReward, applyInfluencerPost,
-    nextVisitWait, influencerDue, scheduleVisit, offlinePreview, applyOffline, collectOffline,
-    stageOffers, typicalReady, nextGoal, simulateStage, simulateRun, simulateStageFill, safeElapsedSec,
+  const EXTRA = {
+    serve: (s) => s.here.serves, photo: (s) => s.here.photos, film: (s) => s.here.films, pick: (s) => s.here.picks, staff: (s) => staffTotal(s),
   };
+  function deposit(s) {
+    const cats = levelOf(s).cats;
+    return deptCost(s, cats[cats.length - 1], levelOf(s).goal) / costMult(s) * 3;
+  }
+  function goals(s) {
+    const l = levelOf(s), [kind, n] = l.extra, ok = l.cats.filter((c) => (s.depts[c] || 0) >= l.goal).length;
+    const text = { serve: `Serve ${n} customers`, photo: `Take ${n} cat photo${n > 1 ? "s" : ""}`, film: `Film ${n} influencer${n > 1 ? "s" : ""}`, pick: `Open ${n} deliveries`, staff: `Reach ${n} team levels` }[kind];
+    return [
+      { id: "open", text: "Open all departments", have: l.cats.filter((c) => s.depts[c] > 0).length, need: l.cats.length },
+      { id: "grow", text: `Every department to level ${l.goal}`, have: ok, need: l.cats.length },
+      { id: kind, text, have: Math.min(n, EXTRA[kind](s) || 0), need: n },
+      { id: "save", text: s.level < MAX_LEVEL ? `Save ${fmt(deposit(s))} for the next place` : `Save ${fmt(deposit(s))} for the world tour`, have: Math.min(s.money, deposit(s)), need: deposit(s), cash: true },
+    ].map((g) => Object.assign(g, { done: g.have >= g.need, p: Math.min(1, g.have / g.need) }));
+  }
+  const canMove = (s) => !s.gift && goals(s).every((g) => g.done);
+  const moveStars = (s) => 3 + Math.floor(s.level / 2) + s.tour * 2;
+  function move(s, now) {
+    if (!canMove(s)) return null;
+    const out = { stars: moveStars(s), ending: s.level === MAX_LEVEL, from: s.level };
+    s.stars += out.stars;
+    s.money -= Math.min(s.money, deposit(s));
+    count(s, "moves");
+    if (out.ending) {
+      s.stars += 10;
+      out.stars += 10;
+      s.stats.tours += 1;
+      s.tour += 1;
+      s.level = 1;
+      s.boosts = [];
+      s.staff = {};
+    } else s.level += 1;
+    const left = s.money;
+    enter(s);
+    // What is left after the deposit comes along, up to a fair head start.
+    out.carry = out.ending ? 0 : Math.min(Math.max(0, left), unit(s) * 30);
+    s.money += out.carry;
+    s.visitAt = Math.max(s.visitAt, ts(now) + 40000);
+    return out;
+  }
+  function takeBoost(s, id) {
+    const b = levelOf(s).boosts.find((x) => x.id === id);
+    if (!s.gift || !b) return false;
+    s.gift = false;
+    if (b.kind === "cash") earn(s, boostCash(s, b));
+    s.boosts.push(id);
+    return true;
+  }
+  const boostCash = (s, b) => unit(s) * 10 * b.n * Math.sqrt(s.level);
+  function boostText(s, b) {
+    const pct = "+" + Math.round(b.n * 100) + "%";
+    return { cash: fmt(boostCash(s, b)) + " right now", income: pct + " income, for good", tap: pct + " from serving, for good", tips: pct + " tips, for good", cat: pct + " cat photo cash, for good",
+      cost: Math.round(b.n * 100) + "% off every department, for good", speed: "Deliveries " + Math.round(b.n * 100) + "% sooner, for good", luck: pct + " luck on designs, for good", fans: pct + " new followers, for good" }[b.kind];
+  }
+
+  // ---------------------------------------------------------------- awards and the daily gift
+
+  const statOf = (s, a) => (a.stat === "designs" ? designCount(s) : s.stats[a.stat] || 0);
+  function awardList(s) {
+    return AWARDS.map((a) => {
+      const got = s.awards[a.id] || 0, have = statOf(s, a), done = got >= a.steps.length, need = a.steps[Math.min(got, a.steps.length - 1)];
+      return { a, got, have: Math.min(have, need), need, done, ready: !done && have >= need, stars: 1 + got, text: need === 1 ? a.text.replace("#", "a").replace(/ies$/, "y").replace("a times", "once").replace(/s$/, "") : a.text.replace("#", String(need)) };
+    });
+  }
+  function claimAward(s, id) {
+    const w = awardList(s).find((x) => x.a.id === id);
+    if (!w || !w.ready) return 0;
+    s.awards[id] = w.got + 1;
+    s.stars += w.stars;
+    return w.stars;
+  }
+  function dayKey(now) { const d = new Date(ts(now)); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  const dailyReady = (s, now) => s.daily.day !== dayKey(now);
+  function claimDaily(s, now) {
+    if (!dailyReady(s, now)) return null;
+    const streak = s.daily.day === dayKey(ts(now) - 86400000), n = streak ? s.daily.n % 7 : 0, d = DAILY[n], out = { d, n };
+    if (d.cash) out.cash = earn(s, Math.max(floorCash(s) * 20, baseIncome(s) * 60 * d.cash));
+    if (d.stars) s.stars += d.stars;
+    if (d.picks) s.picks += d.picks;
+    s.daily = { day: dayKey(now), n: n + 1 };
+    return out;
+  }
+
+  // ---------------------------------------------------------------- time
+
+  // A clock moved backwards must not freeze the timers, so they keep the time they had left.
+  function syncClock(s, now) {
+    const t = ts(now);
+    if (t < s.clockAt) ["pickAt", "catAt", "visitAt", "rushAt", "giftAt", "showAt", "thiefAt"].forEach((k) => { s[k] = t + Math.max(0, s[k] - s.clockAt); });
+    s.clockAt = t;
+  }
+  function tick(s, sec, now) {
+    const t = ts(now), dt = Math.max(0, sec) * (s.speed || 1);
+    syncClock(s, t);
+    if (!s.gift) earn(s, income(s) * dt);
+    s.levelSec += dt;
+    s.pop = Math.max(0, s.pop - dt * CONFIG.popDrain);
+    s.viralLeft = Math.max(0, s.viralLeft - dt * 1000);
+    s.rushLeft = Math.max(0, s.rushLeft - dt * 1000);
+    refill(s, t);
+  }
+  function refill(s, t) {
+    let news = false;
+    while (s.picks < CONFIG.pickStore && t >= s.pickAt) { s.picks += 1; s.pickAt += pickWait(s) / (s.speed || 1); news = true; }
+    if (s.picks >= CONFIG.pickStore && s.pickAt < t) s.pickAt = t;
+    return news;
+  }
+  const offlineCap = (s) => CONFIG.offlineCapSec + perk(s, "night") * 3600;
+  function applyAway(s, now) {
+    const t = ts(now), sec = Math.max(0, (t - s.last) / 1000);
+    syncClock(s, t);
+    s.last = t;
+    if (sec < CONFIG.offlineMinSec) { if (!s.gift) earn(s, baseIncome(s) * sec); return 0; }
+    s.viralLeft = Math.max(0, s.viralLeft - sec * 1000);
+    s.rushLeft = 0;
+    s.levelSec += Math.min(sec, offlineCap(s));
+    s.pop = Math.max(0, s.pop - sec * CONFIG.popDrain);
+    refill(s, t);
+    if (s.gift) return 0;
+    const cash = baseIncome(s) * Math.min(sec, offlineCap(s)) * Math.min(1, CONFIG.offlineRate + perk(s, "night") * 0.05);
+    s.away = pos(s.away) + cash;
+    s.awaySec = pos(s.awaySec) + sec;
+    return cash;
+  }
+  function collectAway(s) { const n = earn(s, s.away); s.away = s.awaySec = 0; return n; }
+
+  // ---------------------------------------------------------------- saving
+
+  // Any saved object in, a safe state out. Returns null when it is not a save of this game.
+  function load(input, now) {
+    let s = input;
+    if (typeof s === "string") { try { s = JSON.parse(s); } catch { return null; } }
+    if (!s || typeof s !== "object" || s.v !== 3) return null;
+    const out = fresh(now), t = ts(now);
+    out.tune = Math.min(1e6, Math.max(1e-6, num(s.tune, 1)));
+    out.level = Math.min(MAX_LEVEL, Math.max(1, Math.floor(num(s.level, 1))));
+    out.tour = Math.min(40, Math.floor(pos(s.tour)));
+    const cats = LEVELS[out.level - 1].cats, d = s.depts || {};
+    out.depts = {};
+    cats.forEach((c, i) => { out.depts[c] = Math.min(CONFIG.maxDept, Math.max(i ? 0 : 1, Math.floor(pos(d[c])))); });
+    ["money", "levelSec", "levelEarn", "lifeEarn", "fans", "viralLeft", "rushLeft", "away", "awaySec"].forEach((k) => { out[k] = pos(s[k]); });
+    ["stars", "picks", "tip"].forEach((k) => { out[k] = Math.floor(pos(s[k])); });
+    out.picks = Math.min(99, out.picks);
+    out.gift = !!s.gift; out.story = !!s.story; out.muted = !!s.muted;
+    out.speed = 1; // the owner's test speed never survives a reload
+    out.boosts = Array.isArray(s.boosts) ? [...new Set(s.boosts.filter((id) => BOOSTS[id]))] : [];
+    out.pop = Math.min(100, pos(s.pop));
+    out.spot = cats.includes(s.spot) ? s.spot : null;
+    out.outfit = DESIGN[s.outfit] ? s.outfit : null;
+    const ints = (src, keys, cap) => Object.fromEntries(keys.map((k) => [k, Math.min(cap(k), Math.floor(pos((src || {})[k])))]).filter((x) => x[1] > 0));
+    out.perks = ints(s.perks, PERKS.map((p) => p.id), (k) => PERKS.find((p) => p.id === k).max);
+    out.staff = ints(s.staff, STAFF.map((p) => p.id), () => 99);
+    out.designs = ints(s.designs, DESIGNS.map((p) => p.id), () => 999);
+    out.awards = ints(s.awards, AWARDS.map((p) => p.id), (k) => AWARDS.find((a) => a.id === k).steps.length);
+    Object.keys(out.stats).forEach((k) => { out.stats[k] = pos((s.stats || {})[k]); });
+    ["serves", "photos", "films", "picks", "gifts"].forEach((k) => { if (s.here && s.here[k]) out.here[k] = Math.floor(pos(s.here[k])); });
+    if (s.daily && typeof s.daily.day === "string") out.daily = { day: s.daily.day, n: Math.floor(pos(s.daily.n)) };
+    out.clockAt = Math.max(1, num(s.clockAt, t));
+    out.last = Math.min(t, num(s.last, t));
+    const far = { pickAt: CONFIG.pickMs, catAt: CONFIG.catMs, visitAt: CONFIG.visitMs, rushAt: CONFIG.rushEvery, giftAt: CONFIG.giftEvery, showAt: CONFIG.showMs, thiefAt: CONFIG.thiefEvery * 2 };
+    Object.keys(far).forEach((k) => { out[k] = Math.min(Math.max(out.clockAt, t) + far[k], num(s[k], t)); });
+    syncClock(out, t);
+    return out;
+  }
+  // The first version of the game had 5 levels and another economy. Its stars become a welcome gift.
+  function fromOld(input, now) {
+    let s = input;
+    if (typeof s === "string") { try { s = JSON.parse(s); } catch { return null; } }
+    if (!s || typeof s !== "object" || s.v === 3 || (s.stage == null && s.money == null)) return null;
+    const out = fresh(now);
+    out.stars = Math.min(15, 3 + Math.floor(pos(s.stars) / 4) + Math.floor(pos(s.stage)));
+    out.fans = Math.min(2000, Math.floor(pos(s.followers)));
+    return out;
+  }
+  function checksum(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16).padStart(8, "0");
+  }
+  function encode(s) { const body = JSON.stringify(s); return "LIUUJOO3." + checksum(body) + "." + btoa(unescape(encodeURIComponent(body))); }
+  function decode(raw, now) {
+    const m = /^LIUUJOO3\.([0-9a-f]{8})\.([A-Za-z0-9+/=]+)$/.exec(String(raw || "").trim());
+    if (!m) return null;
+    try { const body = decodeURIComponent(escape(atob(m[2]))); return checksum(body) === m[1] ? load(body, now) : null; } catch { return null; }
+  }
+
+  return Object.assign({}, D, {
+    CONFIG, MAX_LEVEL, DESIGNS, DESIGN, BOOSTS, short, fmt, fmtWait, fresh, levelOf, unit, perk, staff, reached, nextMilestone, lastMilestone,
+    designMult, fansMult, brandMult, strength, deptIncome, baseIncome, income, earn, deptCost, deptBuy, isOpen, buyDept, staffCost, staffOpen, staffTotal, hire, perkCost, buyPerk,
+    tapCash, tipCash, clerkMs, customerMs, serve, pickWait, rollPicks, takePick, designCount, catCash, photo, photoLooks, film, popMult, regulars, trend, trendLeft, hotMult, showReady, showScore, show, thief, vip, catchGift, startRush,
+    deposit, goals, canMove, moveStars, move, takeBoost, boostText, awardList, claimAward, dailyReady, claimDaily, tick, offlineCap, applyAway, collectAway,
+    load, fromOld, encode, decode, enter,
+  });
 });

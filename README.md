@@ -2,19 +2,29 @@
 
 Play: https://iliahashamen.github.io/LIUJOOGAME/
 
-A cozy browser clothing-store tycoon. Start in a small bedroom and grow a LIUU JOO shop.
+A cozy fashion tycoon for the browser. Start with a cardboard sign and a box of odd socks, and climb through 20 places to the House of LIUU JOO. Works on computers, iPhones, iPads and Android phones, upright or sideways.
 
 ## How to play
 
-- Look around a flat 2D room. Each level is a bigger, nicer place.
-- At the start of each level, pick one of two boosts.
-- Open the marketplace, then Buy a listing. Each category has slots, such as Socks 0/5.
-- When a category is full, Swap in a better, more expensive piece so the store is worth more.
-- Picks have a short cooldown. When the next pick is ready, the button rings and shakes.
-- Store upgrades can be bought ×1, ×10, or Max.
-- Tap the mascot cat or a visiting influencer when they are ready.
-- Sell the store whenever you are ready. Confirm the sale. The price follows what is in the shop, then you move up.
-- After the flagship store is sold, the run ends with a replay from the bedroom and your stars stay.
-- Progress autosaves. The gear opens music, sound, brightness, and save export or import.
+- **Serve** customers for cash, and keep tapping for a combo. Put the cash into your departments. Every department doubles at levels 10, 25, 50 and so on.
+- Each place has **four goals**. Finish them to move up. Your team, perks, lookbook, gifts and stars come along, and you choose a new gift in every place.
+- **Deliveries** bring three designs. Keep one for your lookbook, and it lifts its department forever.
+- **The cat is your model.** When it shows a camera, tap it and pick an outfit. A trending look pays double and makes the shop popular.
+- **Influencers** drop by. Choose what they film: everything sells better, and that department earns three times as much.
+- **Popularity** raises all income and brings customers faster. It fades, so keep people talking.
+- From level 4, put on **fashion shows**. Watch for rush hours, VIPs, gift balloons and the sock thief.
+- Spend stars on **perks**, and cash on your **team**. Both last.
+- After level 20 a **world tour** starts, and everything earns more.
+- The game saves itself and earns a little while you are away. Settings has sound, brightness and a save backup.
+
+On a computer, the space bar serves and the number keys buy.
+
+## For developers
+
+Plain HTML, CSS and JavaScript with no build step. Open the folder with any static server.
+
+- `levels.js` holds the content, `logic.js` the rules, `game.js` the engine, `crew.js` the characters, `ui.js` the interface, and `scenes.js` the places.
+- `npm test` checks the rules and `npm run test:e2e` plays the game in a browser.
+- `node tools/balance.js` plays all 20 levels with a simulated player and tunes how long each one lasts. `node tools/build-pack.js` rebuilds the picture pack.
 
 Credits and licenses: see `LICENSES`.
