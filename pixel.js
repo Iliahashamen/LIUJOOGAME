@@ -161,7 +161,7 @@
   const till = (hired) => once("till" + hired, () => { const k = kit(34, 30); k.box(1, 12, 32, 18, S.a, S.top, S.lo).r(2, 20, 30, 1, S.lo).r(8, 23, 1, 4, S.lo).r(20, 15, 8, 3, S.hi).box(0, 9, 34, 5, S.top, "#ffdba5", S.a).box(16, 1, 13, 9, "#566a89", "#8babbf", "#37446e").r(18, 3, 9, 3, "#c9ec85").r(18, 7, 2, 1, "#ffffff").r(21, 7, 2, 1, "#ffffff").r(24, 7, 2, 1, "#ffffff").r(5, 6, 6, 4, BLACK).r(6, 6, 4, 3, "#f4b03c").r(6, 6, 4, 1, "#ffda45"); return k.el; });
 
   const sample = (base) => Object.assign({}, base, {
-    layout(W, H) { const v = base.layout(W, H); v.pixel = true; return v; },
+    layout(W, H) { const v = base.layout(W, H); v.pixel = true; WALKERS.forEach(([dir]) => SWAPS.forEach((_, i) => { sheet(dir, "Walk", i); sheet(dir, "Idle", i); })); return v; },
     paint(p, v) { p.c.imageSmoothingEnabled = false; const img = street(v); p.c.drawImage(img, 0, 0, img.width * U, img.height * U); },
     props: (v, looks) => v.slots.map((q) => ({ cat: q.cat, x: q.x - 65, y: q.y, w: 130, h: 158, draw: (p) => { shadow(p.c, q.x, q.y, 120); blit(p.c, rack(q.cat, looks[q.cat]), q.x, q.y); } })),
     live: null, over: null,
