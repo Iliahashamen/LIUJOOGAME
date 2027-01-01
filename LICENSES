@@ -10,14 +10,14 @@ License: original work of this project. Not CC-BY. Not a stock or “royalty-fre
 
 Art
 ---
-The store, clothing, and UI are drawn with Canvas, CSS, and inline SVG.
+The store, clothing, and UI are pixel art drawn with Canvas and CSS, or made from the sources in tools/art by tools/bake.js.
 License: original work of this project.
 
 Fonts
 -----
-Fredoka (fonts/fredoka-latin.woff2), Copyright 2016 The Fredoka Project Authors
-(https://github.com/hafontia/Fredoka-One).
-Bold weight only, cut down to Latin characters.
+Jersey 10 (fonts/jersey-10-latin.woff2), Copyright 2023 The Soft Type Project Authors
+(https://github.com/scfried/soft-type-jersey).
+Latin characters only.
 License: SIL Open Font License, Version 1.1. Full text: fonts/OFL.txt
 
 Third-party assets
@@ -27,8 +27,8 @@ Cat sprite: CraftPix.net freebie, used under the CraftPix freebie license
 Influencer sprites: CraftPix.net freebie, used under the CraftPix freebie license.
 The sprite sheets ship inside the game and are not offered as a standalone download.
 
-Pictures of props and icons (pack.webp): Fluent Emoji, Copyright (c) Microsoft Corporation
-(https://github.com/microsoft/fluentui-emoji), with an outline added to match the game.
+Pictures of props and icons (tools/art/pack.webp, and the pixel versions in pack.png and pix.png): Fluent Emoji, Copyright (c) Microsoft Corporation
+(https://github.com/microsoft/fluentui-emoji), redrawn as small pixel art with an outline.
 License: MIT.
 
   Permission is hereby granted, free of charge, to any person obtaining a copy

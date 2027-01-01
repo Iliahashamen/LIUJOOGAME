@@ -2,8 +2,7 @@
 // logic.js decides who comes, what they take and when they leave. This file only turns that into places on the floor.
 (() => {
   "use strict";
-  const Q = window.LIUUPeople, A = window.LIUUArt, L = window.LIUULogic;
-  const SIZE = 1.1;
+  const X = window.LIUUPixel, L = window.LIUULogic;
   let G = null, v = null, t = 0, star = null, thief = null, till = { x: 0, y: 0 };
   const places = new Map();
   const cat = { x: 0, y: 0, tx: 0, ty: 0, mode: "idle", flip: false, rest: 2, pose: 0 };
@@ -14,6 +13,7 @@
     v = view;
     till = v.till || { x: clamp(v.W / 2 + 66, v.lane.x0 + 110, v.lane.x1 - 20), y: v.lane.y1 - 6 };
     places.clear();
+    X.warm();
     if (fresh) { star = thief = null; cat.x = v.home.x - 40; cat.y = lerp(v.lane.y0, v.lane.y1, 0.35); }
     cat.x = clamp(cat.x, v.lane.x0, v.lane.x1); cat.y = clamp(cat.y, v.lane.y0, v.lane.y1);
     rest();
@@ -37,7 +37,7 @@
   // Each walk starts where the person stands and ends on time, because the rules know how long it takes.
   function follow(q, line, dt) {
     let m = places.get(q.id);
-    if (!m) { const d = door(q); m = { x: d.x, y: d.y, k: Q.look(q.id % 60 + 1, q.vip), phase: "", walk: 0 }; places.set(q.id, m); }
+    if (!m) { const d = door(q); m = { x: d.x, y: d.y, phase: "", walk: 0 }; places.set(q.id, m); }
     if (m.phase !== q.phase) { m.phase = q.phase; m.x0 = m.x; m.y0 = m.y; }
     const i = line.indexOf(q);
     let to = null, k = 1;
@@ -88,65 +88,38 @@
     put(G.els.star, star && (star.state === "wait" || star.state === "in") ? star : null, 64, 122);
   }
 
-  function bubble(p, x, y, tone, art, o) {
-    if (v.pixel) return window.LIUUPixel.bubble(p.c, x, y, tone, art, o);
-    const r = 15, q = o || {}, c = { star: ["#ffe3f0", "#e0357a"], vip: ["#fff3c0", "#e09a1c"], cat: ["#fff0d0", "#e58a12"], sad: ["#ffe2dc", "#c93a3a"], pay: ["#e9fbd8", "#3a9a3a"] }[tone] || ["#ffffff", "#8a5673"];
-    p.at(x, y, 1, () => {
-      p.at(0, 2.5, 1, () => p.fill("M-15 0A15 15 0 1 1 15 0C15 9 6 12 0 21C-6 12 -15 9 -15 0Z", "rgba(50,10,40,.28)"));
-      p.shape("M-15 0A15 15 0 1 1 15 0C15 9 6 12 0 21C-6 12 -15 9 -15 0Z", c[0], null, c[1], 2.4);
-      if (q.ring != null) { p.c.beginPath(); p.c.arc(0, 0, r - 2.6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q.ring); p.c.strokeStyle = q.ring > 0.4 ? "#5fcb3f" : "#f4524f"; p.c.lineWidth = 2.6; p.c.stroke(); }
-      Q.pic(p, art, 0, 9.5, 20);
-      if (q.cross) p.line("M-9 -9L9 9M9 -9L-9 9", "#d62f3a", 3.4);
-    });
-  }
-  function counter(p) {
-    const s = G.state, X = window.LIUUPixel;
-    if (v.pixel) { X.shadow(p.c, till.x, till.y, 84); return X.blit(p.c, X.till(), till.x, till.y); }
-    p.ground(till.x, till.y, 38, 8, 0.45);
-    const w = s.level < 4 ? "#b8824e" : s.level < 11 ? "#9a5a3a" : "#6a2340";
-    p.box(till.x - 32, till.y - 34, 64, 34, 3, p.lin(0, till.y - 34, 0, till.y, A.light(w, 0.15), A.dark(w, 0.2)), () => [0.33, 0.66].forEach((k) => p.rect(till.x - 32, till.y - 34 + 34 * k, 64, 1.5, A.dark(w, 0.35))), A.dark(w, 0.6), 1.7);
-    p.box(till.x - 36, till.y - 41, 72, 8, 3, A.light(w, 0.45), null, A.dark(w, 0.6), 1.5);
-    p.box(till.x - 4, till.y - 57, 30, 17, 3, "#e9e2d4", null, "#4a3340", 1.5);
-    p.box(till.x + 1, till.y - 67, 20, 11, 2, "#7fd6a2", null, "#4a3340", 1.5);
-    Q.pic(p, "coin", till.x - 20, till.y - 39, 17);
-  }
-  function items() {
+  // Everything that moves or stands on the floor, sorted by y in game.js. k is the pixel kit of the scene canvas.
+  function items(room) {
     if (!v) return [];
-    const X = window.LIUUPixel, s = G.state, out = [], scale = v.k * v.d, drawn = G.settings.chars === "drawn", hired = L.staff(s, "cashier");
-    const line = L.queue(s);
-    s.people.forEach((q) => { const m = places.get(q.id); if (m) out.push({ y: m.y, draw(c, p) {
-      const leaving = q.phase === "out", happy = q.mood === "happy", i = line.indexOf(q), want = L.CATS[q.want].i;
-      if (v.pixel) { X.shadow(c, m.x, m.y, 36); X.person(c, q.id, m.x, m.y, m.moving ? m.walk % 1 : null, m.flip, t); }
-      else { p.ground(m.x, m.y, 17, 4, 0.4); Q.drawPerson(c, m.k, m.x, m.y, SIZE, m.moving ? m.walk % 1 : null, m.flip, scale, { bag: leaving && happy, happy, cheer: leaving && happy && q.t < 0.3, blink: !m.moving && (t + q.id) % 3 < 0.14 }); }
-      // What they carry to the till.
-      if (q.got && !leaving) for (let k = 0; k < Math.min(3, q.got); k++) if (v.pixel) X.blit(c, X.garment(q.want + L.tier(s, q.want), 15), m.x + (m.flip ? -16 : 16) + k * 5, m.y - 24 - k * 5); else Q.pic(p, want, m.x + (m.flip ? -15 : 15) + k * 4, m.y - 34 - k * 5, 24);
-      const y = m.y - 122;
-      if (q.phase === "in") bubble(p, m.x, y, q.vip ? "vip" : "", want);
-      else if (q.mood === "sad" && q.phase !== "in") bubble(p, m.x, y, "sad", want, { cross: true });
-      else if (q.mood === "angry") bubble(p, m.x, y, "sad", "alarm-clock");
-      else if (i === 0) bubble(p, m.x, y + Math.sin(t * 5) * 2, q.vip ? "vip" : "pay", "money-bag", { ring: 1 - q.t / L.patience(s) });
-      else if (i > 0) { const left = 1 - q.t / L.patience(s); if (left < 0.45) bubble(p, m.x, y, "", "alarm-clock", { ring: left }); }
+    const s = G.state, out = [], line = L.queue(s);
+    const hold = (k, name, x, y) => { const i = X.sprite(name); k.put(i, X.px(x) - 7, X.px(y) - i.height); };
+    s.people.forEach((q) => { const m = places.get(q.id); if (m) out.push({ y: m.y, draw(k) {
+      const leaving = q.phase === "out", i = line.indexOf(q), want = L.CATS[q.want].i, side = m.flip ? -1 : 1, y = m.y - 122;
+      X.person(k, q.id, m.x, m.y, m.moving ? m.walk % 1 : null, m.flip, t);
+      // What they carry: clothes to the till, a shopping bag home.
+      if (q.got && !leaving) for (let n = 0; n < Math.min(3, q.got); n++) hold(k, q.want + L.tier(s, q.want) + "@14", m.x + side * 16 + n * 5, m.y - 22 - n * 5);
+      if (leaving && q.mood === "happy") { const i = X.sprite("shopping-bags"); k.put(i, X.px(m.x + side * 18) - 10, X.px(m.y - 4) - 18); }
+      if (q.phase === "in") X.bubble(k, m.x, y, q.vip ? "vip" : "", want);
+      else if (q.mood === "sad") X.bubble(k, m.x, y, "sad", want, { cross: true });
+      else if (q.mood === "angry") X.bubble(k, m.x, y, "sad", "alarm-clock");
+      else if (i === 0) X.bubble(k, m.x, y + (Math.floor(t * 3) % 2) * X.U, q.vip ? "vip" : "pay", "money-bag", { ring: 1 - q.t / L.patience(s) });
+      else if (i > 0) { const left = 1 - q.t / L.patience(s); if (left < 0.45) X.bubble(k, m.x, y, "", "alarm-clock", { ring: left }); }
     } }); });
-    out.push({ y: till.y, draw: (c, p) => counter(p) });
-    if (hired) out.push({ y: till.y - 8, draw: (c, p) => v.pixel ? X.person(c, 3, till.x + 6, till.y - 8, null, true, t) : Q.drawPerson(c, Q.look(77), till.x + 4, till.y - 6, SIZE, null, true, scale, { happy: true, blink: t % 3.1 < 0.14 }) });
-    const ready = s.photoIn <= 0 && !s.gift;
-    out.push({ y: cat.y, draw(c, p) {
+    out.push({ y: till.y, draw(k) { const i = room.till(); X.shadow(k, till.x, till.y, 88); k.put(i, X.px(till.x) - 18, X.px(till.y) - i.height); } });
+    if (L.staff(s, "cashier")) out.push({ y: till.y - 8, draw: (k) => X.person(k, 3, till.x + 6, till.y - 8, null, true, t) });
+    out.push({ y: cat.y, draw(k) {
       const walk = cat.mode === "walk" && cat.pose <= 0;
-      p.ground(cat.x, cat.y, 20, 4.5, 0.42);
-      if (drawn) p.at(cat.x, cat.y, [cat.flip ? -1 : 1, 1], () => Q.cat(p, t, walk ? "walk" : "sit", s.outfit, { happy: cat.pose > 0 }));
-      else Q.spriteCat(p, t, cat.pose > 0 ? "pose" : walk ? "walk" : "idle", s.outfit, cat.x, cat.y, cat.flip);
-      if (ready && cat.pose <= 0) bubble(p, cat.x + (cat.flip ? -12 : 12), cat.y - 74, "cat", "camera");
+      X.shadow(k, cat.x, cat.y, 44);
+      X.cat(k, t, cat.pose > 0 ? "pose" : walk ? "walk" : "idle", s.outfit, cat.x, cat.y, cat.flip);
+      if (s.photoIn <= 0 && !s.gift && cat.pose <= 0) X.bubble(k, cat.x + (cat.flip ? -14 : 14), cat.y - 92, "cat", "camera");
     } });
-    if (star) out.push({ y: star.y, draw(c, p) {
+    if (star) out.push({ y: star.y, draw(k) {
       const walk = star.state === "in" || star.state === "out";
-      p.ground(star.x, star.y, 18, 4.5, 0.42);
-      p.glow(star.x, star.y - 44, 76, "#ff9fd0", 0.32);
-      if (drawn) Q.drawPerson(c, Q.look(200 + star.i, true), star.x, star.y, SIZE, walk ? (star.t * 1.5) % 1 : null, star.flip, scale, { cheer: star.state === "film", happy: true });
-      else Q.spriteStar(p, star.i, t, walk ? "walk" : star.state === "film" ? "film" : "idle", star.x, star.y, star.flip);
-      if (star.state === "in" || star.state === "wait") bubble(p, star.x, star.y - 122, "star", "movie-camera", { ring: star.state === "wait" ? 1 - star.t / 40 : 1 });
-      if (star.state === "film") { Q.pic(p, L.CATS[star.pick].i, star.x + 24, star.y - 40, 28); Q.pic(p, "camera-with-flash", star.x + 50, star.y - 34, 30); if (star.flash > 0) p.glow(star.x + 50, star.y - 50, 120, "#ffffff", star.flash * 0.9); }
+      X.star(k, star.i, t, walk ? "walk" : star.state === "film" ? "film" : "idle", star.x, star.y, star.flip);
+      if (star.state === "in" || star.state === "wait") X.bubble(k, star.x, star.y - 126, "star", "movie-camera", { ring: star.state === "wait" ? 1 - star.t / 40 : 1 });
+      if (star.state === "film") { hold(k, star.pick + L.tier(s, star.pick) + "@14", star.x + 22, star.y - 36); hold(k, "camera@14", star.x + 52, star.y - 34); if (star.flash > 0) k.glow(X.px(star.x + 50), X.px(star.y - 50), 30 * star.flash + 8, "#ffffff", star.flash); }
     } });
-    if (thief) out.push({ y: thief.y, draw(c, p) { const hop = Math.abs(Math.sin(t * 13)) * 4; p.ground(thief.x, thief.y, 16, 4, 0.4); p.at(thief.x, thief.y - hop, [thief.flip ? 1 : -1, 1], () => { Q.pic(p, "rat", 0, 2, 40); if (thief.loot) Q.pic(p, L.CATS[thief.cat].i, 20, -8, 24); }); } });
+    if (thief) out.push({ y: thief.y, draw(k) { const hop = Math.floor(t * 9) % 2, i = X.sprite("rat@big"); X.shadow(k, thief.x, thief.y, 34); k.put(i, X.px(thief.x) - 8, X.px(thief.y) - 16 - hop, !thief.flip); if (thief.loot) hold(k, thief.cat + "0@14", thief.x + (thief.flip ? 14 : -14), thief.y - 20); } });
     return out;
   }
   // Tap on the scene, in room units. Returns true when something was there.

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const Fx = window.LIUUFx, People = window.LIUUPeople, { put, make, replay, middle } = Fx;
+  const Fx = window.LIUUFx, X = window.LIUUPixel, { put, make, replay, middle } = Fx;
   const SVG = (id) => { const s = make("i"); s.innerHTML = '<svg class="ico"><use href="#' + id + '"/></svg>'; return s.firstChild; };
   const TABS = [["store", "Shop", "shopping-bags"], ["team", "Team", "busts-in-silhouette"], ["looks", "Designs", "dress"]];
   const TIPS = [
@@ -17,13 +17,13 @@
   const money = (n) => L.fmt(n);
   const el = (tag, cls, ...kids) => { const e = make(tag, cls); kids.forEach((k) => k != null && e.append(k)); return e; };
   const btn = (cls, text, fn) => { const b = make("button", "btn " + cls, text); b.addEventListener("click", fn); return b; };
-  const art = (id) => { const i = make("img", "art"); i.alt = ""; i.draggable = false; i.src = People.thumb(id); return i; };
+  const art = (id) => { const i = make("img", "art"); i.alt = ""; i.draggable = false; i.src = X.thumb(id); return i; };
   const steps = (text, p) => { const s = el("div", "steps", make("i"), make("span", "", text)); s.style.setProperty("--p", p); return s; };
 
   // ---------------------------------------------------------------- pop-ups: one at a time, the rest wait in line
 
   function sheet(o) {
-    const modal = make("div", "modal"), box = el("div", "sheet panel t-" + (o.theme || "pink") + " " + (o.cls || "")), head = el("h2", "ribbon", make("span", "", o.title));
+    const modal = make("div", "modal"), box = el("div", "sheet panel t-" + (o.theme || "pink") + " " + (o.cls || "")), head = el("h2", "ribbon" + (o.title.length > 16 ? " long" : ""), make("span", "", o.title));
     box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", o.title); box.tabIndex = -1;
     box.append(head);
     if (!o.must) { const x = btn("red close", null, () => { G.sfx("click"); close(); }); x.setAttribute("aria-label", "Close"); x.append(SVG("i-x")); box.append(x); }
@@ -56,29 +56,35 @@
     const s = G.state, l = L.levelOf(s), cards = el("div", "cards2");
     G.act.story();
     l.boosts.forEach((b) => {
-      const c = el("button", "pickcard", People.icon(b.i), make("strong", "", b.title), make("small", "", b.flavor), make("span", "good", L.boostText(s, b)));
+      const c = el("button", "pickcard", X.icon(b.i), make("strong", "", b.title), make("small", "", b.flavor), make("span", "good", L.boostText(s, b)));
       c.type = "button"; c.style.setProperty("--c", "#35a037");
       c.addEventListener("click", () => { if (G.act.boost(b.id)) { G.sfx("buy"); const p = middle(c); Fx.burst(p.x, p.y, "star", 26); close(); } });
       cards.append(c);
     });
     const gift = G.welcomeGift;
     G.welcomeGift = false;
-    sheet({ title: l.name, theme: "teal", must: true, body: [el("div", "storypic hero", make("i", "rays"), People.icon(l.icon)), make("p", "lead", l.story), gift ? make("p", "lead", "Welcome back! The shop works in a new way now, so the story starts again, with $40 extra in your pocket.") : null, make("h3", "cap", "Choose a gift. You keep it on the whole journey:"), el("div", "scroll", cards)] });
+    sheet({ title: l.name, theme: "teal", must: true, body: [el("div", "storypic hero", make("i", "rays"), X.icon(l.icon)), make("p", "lead", l.story), gift ? make("p", "lead", "Welcome back! The shop works in a new way now, so the story starts again, with $40 extra in your pocket.") : null, make("h3", "cap", "Choose a gift. You keep it on the whole journey:"), el("div", "scroll", cards)] });
   }
 
   // ---------------------------------------------------------------- the cat is the model
 
-  function catScene(c, outfit, pose) {
-    const p = new window.LIUUArt.Pen(c.getContext("2d")), draw = (t) => {
-      p.c.setTransform(4, 0, 0, 4, 0, 0); p.c.clearRect(0, 0, 120, 75);
-      p.ground(60, 70, 30, 5, 0.3);
-      if (G.settings.chars === "drawn") p.at(56, 70, 1.15, () => People.cat(p, t, "sit", outfit, { happy: pose }));
-      else People.spriteCat(p, t, pose ? "pose" : "idle", outfit, 54, 70, false);
-    };
-    const t0 = performance.now(), loop = (now) => { if (!c.isConnected) return; draw((now - t0) / 1000); if (!G.still) setTimeout(() => requestAnimationFrame(loop), 60); };
+  // A little stage for the cat. Its canvas is 120 x 75 pixels, enlarged by the browser.
+  function film(c, draw) {
+    const k = X.kit(0, 0, c.getContext("2d")), t0 = performance.now();
+    const loop = (now) => { if (!c.isConnected) return; k.c.clearRect(0, 0, c.width, c.height); draw(k, (now - t0) / 1000); setTimeout(() => requestAnimationFrame(loop), G.still ? 500 : 50); };
     requestAnimationFrame(loop);
   }
-  function studio(outfit, pose) { const c = make("canvas"); c.width = 480; c.height = 300; catScene(c, outfit, pose); return el("div", "studio", c); }
+  function studio(outfit, pose) {
+    const c = make("canvas"); c.width = 120; c.height = 75;
+    film(c, (k, t) => {
+      k.fade(0, 0, 120, 58, "#ff8fb0", "#ffc4d2", "#ffdba5").r(0, 58, 120, 17, "#e6336a").r(0, 58, 120, 1, "#800c53").r(0, 60, 120, 1, "#ff8fb0");
+      [14, 106].forEach((x) => { k.trap(12, 64, x - 3, x + 3, 60 - 26, 60 + 26, "#ffffff", 0.14).r(x, 12, 1, 50, "#000000").r(x - 4, 60, 9, 2, "#000000").box(x - 7, 5, 15, 9, "#37446e", "#8babbf").r(x - 5, 12, 11, 3, "#fff4b0"); });
+      k.oval(60, 65, 27, 6, "#000000").oval(60, 64, 26, 5, "#ffda45").oval(60, 63, 24, 4, "#fff4b0");
+      X.cat(k, t, pose ? "pose" : "idle", outfit, 60 * X.U, 64 * X.U, false);
+      if (pose && t % 0.9 < 0.12) k.see(0.8, () => k.r(0, 0, 120, 75, "#ffffff"));
+    });
+    return el("div", "studio", c);
+  }
   const stockLine = (c) => G.state.racks[c].stock + " on the rack";
   function choices(cats, each, fn) {
     const cards = el("div", "cards3");
@@ -138,19 +144,16 @@
     });
     sheet({ title: "Fashion show", theme: "violet", cls: "big", body: [make("p", "lead", "Tonight's theme: " + theme.name + ". Send three pieces down the runway. Judges like a matching style and your newest designs. The pieces are sold to the front row."), el("div", "scroll", cards), go] });
   }
-  function gain(icon, big, small) { return el("span", "gain", typeof icon === "string" && icon.startsWith("i-") ? SVG(icon) : People.icon(icon), make("b", "", big), make("small", "", small)); }
+  function gain(icon, big, small) { return el("span", "gain", typeof icon === "string" && icon.startsWith("i-") ? SVG(icon) : X.icon(icon), make("b", "", big), make("small", "", small)); }
   function resultSheet(r, ids) {
     const c = make("canvas"), say = r.score >= 9 ? "A standing ovation! Even the cat is crying." : r.score >= 7 ? "The front row is on its feet!" : r.score >= 5 ? "Lovely show. People are talking." : "Polite clapping. One judge fell asleep.";
-    c.width = 480; c.height = 300;
-    const p = new window.LIUUArt.Pen(c.getContext("2d")), t0 = performance.now();
-    const loop = (now) => {
-      if (!c.isConnected) return;
-      const t = (now - t0) / 1000;
-      p.c.setTransform(3, 0, 0, 3, 0, 0); p.c.clearRect(0, 0, 160, 100);
-      ids.forEach((id, i) => { const q = Math.max(0, Math.min(1, t * 0.55 - i * 0.25)), x = 80 + (i - 1) * 46 * q, k = People.look(31 + i * 7, i === 1); p.at(x, 66 + q * 30, 0.45 + q * 0.4, () => { People.person(p, k, q < 1 ? (t * 1.4) % 1 : null, { happy: true }); p.at(0, -42, 1, () => People.art(p, L.DESIGN[id].art, 40)); }); });
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
+    c.width = 120; c.height = 75;
+    film(c, (k, t) => {
+      k.fade(0, 0, 120, 40, "#1b1638", "#663b93", "#e6336a").r(0, 40, 120, 35, "#1b1638").trap(40, 75, 44, 76, 14, 106, "#f0e0ff").trap(40, 75, 43, 44, 12, 14, "#ff8fb0").trap(40, 75, 76, 77, 106, 108, "#ff8fb0");
+      for (let i = 0; i < 12; i++) { const x = i * 11; if (x > 34 && x < 82) continue; k.oval(x, 42, 4, 4, "#0c0818").r(x - 5, 46, 11, 12, "#0c0818"); if ((Math.floor(t * 8) + i * 5) % 17 === 0) k.r(x, 41, 5, 3, "#ffffff"); }
+      [["#ff8fb0", 20], ["#5becf1", 60], ["#ffda45", 100]].forEach(([c, x], i) => k.see(0.22, () => k.trap(0, 70, x - 2, x + 2, x + Math.sin(t + i) * 20 - 14, x + Math.sin(t + i) * 20 + 14, c)));
+      ids.forEach((id, i) => { const q = Math.max(0, Math.min(1, t * 0.5 - i * 0.25)), x = 60 + (i - 1) * 31 * q, y = 46 + q * 24; if (t * 0.5 < i * 0.25) return; X.person(k, 4 + i * 11, x * X.U, y * X.U, q < 1 ? (t * 1.2) % 1 : null, false, t); k.put(X.sprite(id + "@20"), x + 3, y - 26); });
+    });
     G.sfx("level"); Fx.confetti();
     sheet({ title: "Score " + r.score + "/10", theme: "gold", cls: "cele", body: [el("div", "studio runway", c), make("p", "lead", say), el("div", "gains", gain("i-coin", L.fmt(r.cash), "from the front row"), gain("i-heart", "Crowd", "wants " + L.CATS[r.best].name.toLowerCase())), btn("green lg", "Bravo!", () => { G.sfx("click"); close(); })] });
   }
@@ -182,14 +185,14 @@
   }
   function journeySheet() {
     const s = G.state, map = el("div", "map scroll");
-    L.LEVELS.forEach((l) => { const past = l.id < s.level, now = l.id === s.level, seen = past || now || l.id === s.level + 1; map.append(el("div", "card stop " + (past ? "past" : now ? "now" : "next"), make("b", "", past ? "✓" : String(l.id)), People.icon(seen ? l.icon : "locked"), make("span", "", seen ? l.name : "???"), make("small", "", now ? "You are here" : ""))); });
+    L.LEVELS.forEach((l) => { const past = l.id < s.level, now = l.id === s.level, seen = past || now || l.id === s.level + 1; map.append(el("div", "card stop " + (past ? "past" : now ? "now" : "next"), make("b", "", past ? "✓" : String(l.id)), X.icon(seen ? l.icon : "locked"), make("span", "", seen ? l.name : "???"), make("small", "", now ? "You are here" : ""))); });
     sheet({ title: s.tour ? "World tour " + (s.tour + 1) : "Your journey", theme: "teal", body: [map] });
     const here = map.querySelector(".now"); if (here) map.scrollTop = here.offsetTop - 140;
   }
   function popSheet() {
     const s = G.state;
     G.sfx("pop");
-    const line = (i, t) => { const r = el("div", "goalrow", People.icon(i), make("span", "", t)); Object.assign(r.firstChild.style, { width: "30px", height: "30px" }); return r; };
+    const line = (i, t) => { const r = el("div", "goalrow", X.icon(i), make("span", "", t)); Object.assign(r.firstChild.style, { width: "30px", height: "30px" }); return r; };
     sheet({ title: "Popularity", theme: "pink", body: [make("p", "lead", `You are ${Math.round(s.pop)}% popular, so about ${Math.round(L.visitors(s))} people walk in every minute.`),
       make("h3", "cap", "It goes up when"), el("div", "goals", line("red-heart", "customers pay and leave happy, most of all when served fast"), line("camera", "the cat poses for a photo"), line("movie-camera", "an influencer posts about you")),
       make("h3", "cap", "It goes down when"), el("div", "goals", line("package", "a rack is empty"), line("alarm-clock", "people wait too long at the till"))] });
@@ -204,13 +207,11 @@
     G.save();
     const slider = (key, icon, name, min, max) => { const i = make("input"), o = make("output"), show = () => { i.style.setProperty("--v", ((i.value - min) / (max - min)) * 100 + "%"); put(o, i.value); }; i.type = "range"; i.min = min; i.max = max; i.value = G.settings[key]; i.id = key + "Vol"; show(); i.addEventListener("input", () => { G.set({ [key]: +i.value }); show(); }); return el("label", "slider-row", SVG(icon), make("span", "", name), i, o); };
     const mute = btn("sky wide-btn", G.state.muted ? "Turn sound on" : "Mute all sound", () => { G.act.mute(); put(mute, G.state.muted ? "Turn sound on" : "Mute all sound"); });
-    const seg = el("div", "seg"), look = [["original", "Original"], ["drawn", "New"]].map(([k, t]) => { const b = make("button", "mode-btn" + (G.settings.chars === k ? " on" : ""), t); b.style.padding = "0 12px"; b.addEventListener("click", () => { G.sfx("click"); G.set({ chars: k }); [...seg.children].forEach((x) => x.classList.toggle("on", x === b)); lastTip = -1; refreshTip(); }); return b; });
-    seg.append(...look);
     const text = make("textarea"); text.id = "saveStr"; text.rows = 2; text.spellcheck = false; text.setAttribute("aria-label", "Save string"); text.value = L.encode(G.state);
     const box = el("div", "card save-box", make("h3", "", "Back up your brand"), make("p", "", "The game saves itself in this browser. Copy the text to move it to another phone or computer."), text, el("div", "two",
       btn("green sm", "Copy save", () => { G.sfx("click"); text.value = L.encode(G.state); text.select(); if (navigator.clipboard) navigator.clipboard.writeText(text.value).catch(() => {}); Fx.toast("Save copied"); }),
       btn("violet sm", "Load save", async () => { const ok = await G.act.load(text.value); G.sfx(ok ? "buy" : "deny"); if (ok) close(); Fx.toast(ok ? "Save loaded" : "That save text did not work"); })));
-    sheet({ title: "Settings", theme: "violet", body: [el("div", "scroll", slider("music", "i-music", "Music", 0, 100), slider("sfx", "i-sound", "SFX", 0, 100), slider("bright", "i-sun", "Bright", 70, 125), mute, el("div", "toggle", make("span", "", "Cat and influencer style"), seg), box,
+    sheet({ title: "Settings", theme: "violet", body: [el("div", "scroll", slider("music", "i-music", "Music", 0, 100), slider("sfx", "i-sound", "SFX", 0, 100), slider("bright", "i-sun", "Bright", 70, 125), mute, box,
       btn("pink wide-btn", "New Game", () => { close(); setTimeout(async () => { if (await confirmNew()) { closeAll(); await G.act.newGame(); } }, 200); }))] });
   }
   function awaySheet() {
@@ -244,7 +245,7 @@
     }));
     else if (tab === "team") list.replaceChildren(...L.STAFF.map((w) => {
       const b = deal("green", "", () => { if (!L.staffOpen(G.state, w.id)) return deny("Wants to work in a nicer place. Come back in level " + w.from); if (L.staff(G.state, w.id) >= L.CONFIG.staffMax) return deny("Fully trained"); if (!G.act.hire(w.id)) deny(need(L.staffCost(G.state, w.id))); });
-      const r = el("div", "card row", el("span", "box", People.icon(w.i)), el("div", "nm", make("span", "", w.name)), b, make("div", "sub"));
+      const r = el("div", "card row", el("span", "box", X.icon(w.i)), el("div", "nm", make("span", "", w.name)), b, make("div", "sub"));
       r.staff = w; r.btn = b; r.sub = r.lastChild; r.chip = make("span", "chip lv"); r.children[1].append(r.chip);
       return r;
     }));
@@ -286,7 +287,7 @@
     tags = {};
     $("tags").replaceChildren(...L.levelOf(G.state).cats.map((c) => {
       const b = make("button", "tag"), text = make("span");
-      b.append(People.icon(L.CATS[c].i), text);
+      b.append(X.icon(L.CATS[c].i), text);
       b.addEventListener("click", () => tapRack(c));
       tags[c] = { b, text, s: v.store[c] };
       return b;
@@ -325,7 +326,7 @@
   function paintBuffs() {
     const s = G.state, box = $("buffs"), on = s.buzz > 0 && s.spot;
     if (!on) { if (box.dataset.key) { box.dataset.key = ""; box.replaceChildren(); } return; }
-    if (box.dataset.key !== s.spot) { box.dataset.key = s.spot; const b = el("div", "buff", People.icon(L.CATS[s.spot].i), make("span")); b.style.setProperty("--c", "#ee2f5b"); box.replaceChildren(b); }
+    if (box.dataset.key !== s.spot) { box.dataset.key = s.spot; const b = el("div", "buff", X.icon(L.CATS[s.spot].i), make("span")); b.style.setProperty("--c", "#ee2f5b"); box.replaceChildren(b); }
     put(box.firstChild.lastChild, "Everybody wants " + L.CATS[s.spot].name.toLowerCase() + " " + L.fmtWait(s.buzz * 1000));
   }
   function refreshTip() {
@@ -342,7 +343,7 @@
     if (!tip) { lastTip = -1; return; }
     const at = tip[1] === "row2" ? ($("list").children[1] || {}).open : tip[1] && $(tip[1]);
     if (at) at.classList.add("point");
-    if (lastTip !== n) { lastTip = n; put($("tipText"), tip[0]); const p = new window.LIUUArt.Pen($("tipCat").getContext("2d")); p.c.setTransform(2.1, 0, 0, 2.1, 0, 0); p.c.clearRect(0, 0, 80, 70); if (G.settings.chars === "drawn") p.at(33, 60, 1, () => People.cat(p, 1, "sit", s.outfit, { happy: true })); else People.spriteCat(p, 0, "idle", s.outfit, 34, 60, false); }
+    if (lastTip !== n) { lastTip = n; put($("tipText"), tip[0]); const c = $("tipCat"), k = X.kit(0, 0, c.getContext("2d")); k.c.clearRect(0, 0, 40, 34); X.cat(k, 0, "idle", s.outfit, 18 * X.U, 33 * X.U, false); }
   }
   function refresh() {
     const s = G.state;
@@ -383,7 +384,7 @@
   function init(g) {
     G = g; L = g.L;
     const click = (id, fn) => $(id).addEventListener("click", fn);
-    TABS.forEach(([id, name, pic]) => { const t = el("button", "tab", People.icon(pic), make("span", "", name), make("i", "dot")); t.type = "button"; t.dataset.tab = id; t.setAttribute("role", "tab"); t.addEventListener("click", () => { G.sfx("click"); setTab(id); }); $("tabs").append(t); });
+    TABS.forEach(([id, name, pic]) => { const t = el("button", "tab", X.icon(pic), make("span", "", name), make("i", "dot")); t.type = "button"; t.dataset.tab = id; t.setAttribute("role", "tab"); t.addEventListener("click", () => { G.sfx("click"); setTab(id); }); $("tabs").append(t); });
     click("serveBtn", serveTap); click("fillBtn", () => { if (!G.act.restockAll()) deny(L.openCats(G.state).every((c) => !L.restockDeal(G.state, c).room) ? "All racks are full" : "Not enough cash for a new box"); });
     click("photoBtn", photoSheet); click("showBtn", showSheet); click("moveBtn", goalSheet); click("goalBtn", goalSheet);
     click("brandBtn", () => { G.sfx("pop"); journeySheet(); }); click("settingsBtn", () => { G.sfx("pop"); settingsSheet(); }); click("popBtn", popSheet);

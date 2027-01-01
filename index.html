@@ -7,30 +7,30 @@
   <meta name="description" content="LIUU JOO, a cozy fashion tycoon. Grow a clothing brand from a cardboard corner to a palace.">
   <title>LIUU JOO</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect fill='%235b2048' rx='16' width='64' height='64'/><rect fill='%23ff6fa5' rx='12' x='5' y='4' width='54' height='52'/><text x='32' y='42' text-anchor='middle' font-size='30' font-weight='900' font-family='sans-serif' fill='%23fff'>LJ</text></svg>">
-  <link rel="preload" href="./fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="preload" href="./fonts/jersey-10-latin.woff2" as="font" type="font/woff2" crossorigin>
   <style>
-    @font-face{font-family:Fredoka;src:url(./fonts/fredoka-latin.woff2) format("woff2");font-weight:400 900;font-display:swap}
-    html,body{margin:0;height:100%;background:#5b2048;color:#4b1b3d;font-family:Fredoka,ui-rounded,"Trebuchet MS",system-ui,sans-serif;font-weight:700}
+    @font-face{font-family:"Jersey 10";src:url(./fonts/jersey-10-latin.woff2) format("woff2");font-weight:400 900;size-adjust:118%;font-display:swap}
+    html,body{margin:0;height:100%;background:#1b1638;color:#4b1b3d;font-family:"Jersey 10",ui-monospace,Menlo,monospace;font-weight:600}
     [hidden]{display:none!important}
-    #boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;overflow:hidden;color:#fff;background:radial-gradient(circle at 50% 42%,rgba(255,236,196,.95),rgba(255,190,150,.35) 34%,transparent 60%),repeating-conic-gradient(from 0deg at 50% 42%,#ff8fb6 0 10deg,#ff7aa8 10deg 20deg)}
-    #boot .awn{position:absolute;top:0;left:0;right:0;height:78px;background:radial-gradient(circle at 24px 46px,#f4506a 24px,#7a1540 24.5px 28px,transparent 28.5px) 0 0/96px 78px,radial-gradient(circle at 24px 46px,#fff3e0 24px,#7a1540 24.5px 28px,transparent 28.5px) 48px 0/96px 78px;filter:drop-shadow(0 6px 0 rgba(122,21,64,.25))}
-    #boot .awn::before{content:"";position:absolute;inset:0 0 32px;background:linear-gradient(rgba(255,255,255,.35),transparent 60%),repeating-linear-gradient(90deg,#f4506a 0 48px,#fff3e0 48px 96px)}
-    #boot b{display:flex;font-size:clamp(54px,17vw,104px);line-height:1;letter-spacing:.01em}
-    #boot b i{font-style:normal;color:#fff;text-shadow:-3px -3px 0 #7a1540,3px -3px 0 #7a1540,-3px 3px 0 #7a1540,3px 3px 0 #7a1540,0 -4px 0 #7a1540,0 4px 0 #7a1540,-4px 0 0 #7a1540,4px 0 0 #7a1540,0 9px 0 #7a1540,0 15px 14px rgba(90,10,50,.35);animation:bootHop 1.2s ease-in-out infinite}
-    #boot b i:nth-child(2n){color:#ffe07a;animation-delay:.12s}#boot b i:nth-child(3n){animation-delay:.24s}#boot b i:nth-child(5){margin-left:.24em}
-    #boot .bar{width:min(240px,62vw);height:22px;border-radius:99px;background:#5b1238;box-shadow:0 0 0 4px #7a1540,0 5px 0 4px #5b1030,inset 0 3px 5px rgba(0,0,0,.4);padding:3px;box-sizing:border-box}
-    #boot .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(rgba(255,255,255,.65),transparent 55%),repeating-linear-gradient(115deg,#ffd040 0 12px,#ffb52b 12px 24px);animation:bootFill 1.6s cubic-bezier(.2,.7,.3,1) both}
-    #boot span{color:#7a1540;font-size:17px}
-    #boot .wait{display:flex;flex-direction:column;align-items:center;gap:26px}
-    #titleActions{display:flex;flex-direction:column;gap:14px;width:min(280px,78vw)}
+    #boot{position:fixed;inset:0;z-index:100;overflow:hidden;color:#fff;background:#1b1638}
+    #titleArt{position:absolute;left:0;top:0;image-rendering:pixelated}
+    #boot .wait,#titleActions{position:absolute;left:50%;bottom:max(9vh,24px);width:min(280px,78vw);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+    #boot .bar{width:100%;height:22px;padding:4px;box-sizing:border-box;background:#24103c;box-shadow:0 -4px 0 #000,0 4px 0 #000,-4px 0 0 #000,4px 0 0 #000}
+    #boot .bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,#ffda45 0 10px,#f4b03c 10px 14px);animation:bootFill 1.4s steps(9) both}
+    #boot span{font-size:18px}
+    #titleActions{gap:14px}
     #titleActions .btn{width:100%}
-    @keyframes bootHop{50%{transform:translateY(-8px)}}@keyframes bootFill{from{width:16%}to{width:94%}}
-    @media(prefers-reduced-motion:reduce){#boot *{animation:none!important}#boot .bar i{width:60%}}
+    #titleActions p{margin:0 -40px 2px;font-size:18px;text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000}
+    @keyframes bootFill{from{width:8%}to{width:94%}}
+    @media(max-height:480px){#boot .wait,#titleActions{bottom:14px;gap:9px}#titleActions p{display:none}#titleActions:has(.btn:nth-of-type(2):not([hidden])){width:min(480px,90vw)}}
+    @media(prefers-reduced-motion:reduce){#boot .bar i{animation:none;width:60%}}
   </style>
   <link rel="stylesheet" href="./game.css">
   <link rel="stylesheet" href="./play.css">
-  <link rel="preload" as="image" href="./pack.webp">
+  <link rel="stylesheet" href="./pixel.css">
+  <link rel="preload" as="image" href="./pix.png">
+  <link rel="preload" as="image" href="./pack.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -38,154 +38,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-  <div id="boot" role="status"><div class="awn"></div><b aria-label="LIUU JOO"><i>L</i><i>I</i><i>U</i><i>U</i><i>J</i><i>O</i><i>O</i></b><div class="wait" id="bootWait"><div class="bar"><i></i></div><span>Opening the store…</span></div><div id="titleActions" hidden><div class="climb" id="climb" aria-hidden="true"></div><p>From cardboard box to crown</p><button type="button" class="btn green lg" id="continueBtn">Continue</button><button type="button" class="btn pink lg" id="newGameBtn">New Game</button><button type="button" class="btn green lg" id="playBtn">Play</button></div></div>
-<svg id="icons" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-<defs>
-<linearGradient id="gGold" x2="0" y2="1"><stop stop-color="#fff2a6"/><stop offset=".5" stop-color="#ffd040"/><stop offset="1" stop-color="#f6991c"/></linearGradient>
-<linearGradient id="gPink" x2="0" y2="1"><stop stop-color="#ffbdd6"/><stop offset=".5" stop-color="#ff6fa5"/><stop offset="1" stop-color="#e2387a"/></linearGradient>
-<linearGradient id="gTeal" x2="0" y2="1"><stop stop-color="#c2f7ee"/><stop offset=".5" stop-color="#4fd3c6"/><stop offset="1" stop-color="#1a9aa0"/></linearGradient>
-<linearGradient id="gGreen" x2="0" y2="1"><stop stop-color="#dcfa9f"/><stop offset=".5" stop-color="#83dd4a"/><stop offset="1" stop-color="#34a83b"/></linearGradient>
-<linearGradient id="gViolet" x2="0" y2="1"><stop stop-color="#e6d9ff"/><stop offset=".5" stop-color="#ae8cf8"/><stop offset="1" stop-color="#7450d8"/></linearGradient>
-<linearGradient id="gCream" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#fff0dc"/><stop offset="1" stop-color="#f3cba4"/></linearGradient>
-<linearGradient id="gWood" x2="0" y2="1"><stop stop-color="#f7c88d"/><stop offset=".5" stop-color="#d48848"/><stop offset="1" stop-color="#a1562a"/></linearGradient>
-<linearGradient id="gSky" x2="0" y2="1"><stop stop-color="#d3f4ff"/><stop offset=".5" stop-color="#67c3f7"/><stop offset="1" stop-color="#2b85db"/></linearGradient>
-<linearGradient id="gRed" x2="0" y2="1"><stop stop-color="#ffb09c"/><stop offset=".5" stop-color="#f8564b"/><stop offset="1" stop-color="#c42631"/></linearGradient>
-<linearGradient id="gInk" x2="0" y2="1"><stop stop-color="#8a4a72"/><stop offset="1" stop-color="#47183b"/></linearGradient>
-</defs>
-<symbol id="i-coin" viewBox="0 0 64 64">
-<path d="M5 32a27 27 0 0 0 54 0v4a27 25 0 0 1-54 0z" fill="#c4680f" stroke="#86420b" stroke-width="4" stroke-linejoin="round"/>
-<circle cx="32" cy="30" r="27" fill="url(#gGold)" stroke="#86420b" stroke-width="4"/>
-<circle cx="32" cy="30" r="19.5" fill="#ffc42e" stroke="#e58d16" stroke-width="3"/>
-<path d="M14 24a19.5 19.5 0 0 1 24-12.5" fill="none" stroke="#fff8d2" stroke-width="3.6" stroke-linecap="round"/>
-<path d="M50 36a19.5 19.5 0 0 1-10 11.4" fill="none" stroke="#fff1b0" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>
-<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M39.5 24.2c-1.5-3-4.3-4-7.5-4-4.3 0-7.3 2-7.3 5.2 0 7.2 15 3.6 15 10.6 0 3.3-3.2 5.3-7.7 5.3-3.7 0-6.6-1.3-8-4.3M32 16v4.2M32 41.3v4.2" stroke="#fff3b3" stroke-width="5" transform="translate(0 1.6)"/><path d="M39.5 24.2c-1.5-3-4.3-4-7.5-4-4.3 0-7.3 2-7.3 5.2 0 7.2 15 3.6 15 10.6 0 3.3-3.2 5.3-7.7 5.3-3.7 0-6.6-1.3-8-4.3M32 16v4.2M32 41.3v4.2" stroke="#b65a0c" stroke-width="5"/></g>
-</symbol>
-<symbol id="i-star" viewBox="0 0 64 64">
-<path d="M32 5.5c1.7 0 3 .9 3.8 2.6l6.3 13 14.3 2c4 .6 5.4 5 2.6 7.8L48.6 41l2.5 14.2c.7 4-3.3 6.7-6.7 4.9L32 53.4l-12.4 6.7c-3.4 1.8-7.4-.9-6.7-4.9L15.4 41 5 30.9c-2.8-2.8-1.4-7.2 2.6-7.8l14.3-2 6.3-13C29 6.4 30.3 5.5 32 5.5z" fill="url(#gGold)" stroke="#9a4c08" stroke-width="4.2" stroke-linejoin="round"/>
-<path d="M32 10v39l13 7.2c1 .4 2-.2 1.8-1.4L44 39.5 55.5 28c.7-.8.3-1.6-.6-1.8L39.5 24z" fill="#f08a12" opacity=".42"/>
-<path d="M27 14.5l-4.2 9.2-9.3 1.7" fill="none" stroke="#fffbe0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="15.5" cy="32" r="2.2" fill="#fffbe0"/>
-</symbol>
-<symbol id="i-income" viewBox="0 0 64 64">
-<g stroke="#86420b" stroke-width="3.6" stroke-linejoin="round"><path d="M4 46v7c0 4 8 7 17 7s17-3 17-7v-7z" fill="#d97f16"/><ellipse cx="21" cy="46" rx="17" ry="7" fill="url(#gGold)"/><path d="M4 35v8c0 4 8 7 17 7s17-3 17-7v-8z" fill="#ef9a1d"/><ellipse cx="21" cy="35" rx="17" ry="7" fill="url(#gGold)"/></g>
-<path d="M11 34c2-2.2 7-3 12-2.6" fill="none" stroke="#fffbe0" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M44 4.5c1.2 0 2.2.5 3 1.5l13 15.5c1.9 2.3.5 5.5-2.5 5.5H53v21c0 2.3-1.7 4-4 4h-9c-2.3 0-4-1.7-4-4V27h-5.5c-3 0-4.4-3.2-2.5-5.5L41 6c.8-1 1.8-1.5 3-1.5z" fill="url(#gGreen)" stroke="#17602a" stroke-width="4" stroke-linejoin="round"/>
-<path d="M42.5 10.5L32.8 22M41 28v17" fill="none" stroke="#f6ffd9" stroke-width="3.4" stroke-linecap="round"/>
-</symbol>
-<symbol id="i-gear" viewBox="0 0 64 64">
-<g transform="translate(32 33.5) scale(.93) translate(-32 -34)"><path d="M27.3 5h9.4c1.3 0 2.3.9 2.5 2.1l1 5.3c1.4.5 2.8 1.1 4.1 1.8l4.5-3c1-.7 2.4-.6 3.3.3l5.4 5.4c.9.9 1 2.2.3 3.3l-3 4.5c.7 1.3 1.3 2.7 1.8 4.1l5.3 1c1.2.2 2.1 1.2 2.1 2.5v5.4c0 1.3-.9 2.3-2.1 2.5l-5.3 1c-.5 1.4-1.1 2.8-1.8 4.1l3 4.5c.7 1 .6 2.4-.3 3.3l-5.4 5.4c-.9.9-2.2 1-3.3.3l-4.5-3c-1.3.7-2.7 1.3-4.1 1.8l-1 3.3c-.2 1.2-1.2 2.1-2.5 2.1h-9.4c-1.3 0-2.3-.9-2.5-2.1l-1-3.3c-1.4-.5-2.8-1.1-4.1-1.8l-4.5 3c-1 .7-2.4.6-3.3-.3l-5.4-5.4c-.9-.9-1-2.2-.3-3.3l3-4.5c-.7-1.3-1.3-2.7-1.8-4.1l-5.3-1C2.9 40 2 39 2 37.7v-5.4c0-1.3.9-2.3 2.1-2.5l5.3-1c.5-1.4 1.1-2.8 1.8-4.1l-3-4.5c-.7-1-.6-2.4.3-3.3l5.4-5.4c.9-.9 2.2-1 3.3-.3l4.5 3c1.3-.7 2.7-1.3 4.1-1.8l1-5.3C25 5.9 26 5 27.3 5z" fill="url(#gCream)" stroke="#5b2550" stroke-width="4" stroke-linejoin="round"/>
-<circle cx="32" cy="34" r="13" fill="#c98fae" stroke="#5b2550" stroke-width="4"/>
-<circle cx="32" cy="35.5" r="8" fill="#7a3a68"/>
-<path d="M17 24c2.5-4 6-6.7 10.5-8" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></g>
-</symbol>
-<symbol id="i-market" viewBox="0 0 64 64">
-<path d="M22 24V17c0-6 4-10.5 10-10.5S42 11 42 17v7" fill="none" stroke="#7a3208" stroke-width="8.5" stroke-linecap="round"/>
-<path d="M22 24V17c0-6 4-10.5 10-10.5S42 11 42 17v7" fill="none" stroke="#fff2c9" stroke-width="3.6" stroke-linecap="round"/>
-<path d="M12.5 20h39c2 0 3.6 1.5 3.8 3.5l3 32c.2 2.8-1.7 4.5-4.3 4.5H10c-2.6 0-4.5-1.7-4.3-4.5l3-32c.2-2 1.8-3.5 3.8-3.5z" fill="url(#gGold)" stroke="#7a3208" stroke-width="4" stroke-linejoin="round"/>
-<path d="M44 22h7.5c1 0 1.8.7 1.9 1.7l3 31.8c.1 1.5-.8 2.5-2.4 2.5H41c3.5-10 4.5-23 3-36z" fill="#ee8a17" opacity=".5"/>
-<path d="M13.5 25l-1.6 17" stroke="#fffbe0" stroke-width="3.8" stroke-linecap="round" fill="none"/>
-<path d="M32 51.5c-8-5-11.5-9-11.5-13.3 0-3.4 2.5-5.9 5.6-5.9 2.4 0 4.6 1.3 5.9 3.7 1.3-2.4 3.5-3.7 5.9-3.7 3.1 0 5.6 2.5 5.6 5.9 0 4.3-3.5 8.3-11.5 13.3z" fill="url(#gPink)" stroke="#a01d52" stroke-width="3" stroke-linejoin="round"/>
-<path d="M25 37.5c.3-1.1 1-1.7 2-1.9" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-<circle cx="22" cy="24.5" r="2.3" fill="#7a3208"/><circle cx="42" cy="24.5" r="2.3" fill="#7a3208"/>
-</symbol>
-<symbol id="i-serve" viewBox="0 0 64 64">
-<path d="M9 7l5 5M55 7l-5 5M32 2.5V8" stroke="#fff6cf" stroke-width="4" stroke-linecap="round"/>
-<circle cx="32" cy="16.5" r="5" fill="url(#gGold)" stroke="#86420b" stroke-width="3.6"/>
-<path d="M8 46c0-14.5 10-25.5 24-25.5S56 31.5 56 46z" fill="url(#gGold)" stroke="#86420b" stroke-width="4" stroke-linejoin="round"/>
-<path d="M40 23.5C46.5 29 49 36 49 44h5c-.5-11-5.5-18-14-20.5z" fill="#e07c10" opacity=".55"/>
-<path d="M16 40c.7-6.5 4.3-11 10-13" stroke="#fffce6" stroke-width="4.4" stroke-linecap="round" fill="none"/>
-<path d="M7.5 46h49c2.5 0 4.5 2 4.5 4.5v5c0 2.5-2 4.5-4.5 4.5h-49C5 60 3 58 3 55.5v-5C3 48 5 46 7.5 46z" fill="url(#gInk)" stroke="#3a1030" stroke-width="4"/>
-<path d="M8.5 50.5h30" stroke="#d79cc0" stroke-width="2.8" stroke-linecap="round" opacity=".8"/>
-</symbol>
-<symbol id="i-sell" viewBox="0 0 64 64">
-<path d="M34.5 7.5L50 6.8c3.3-.1 6 2.5 6.1 5.7l.6 15.5c.1 1.6-.5 3.1-1.7 4.2L31.5 56.7c-2.3 2.3-6 2.3-8.3 0L6.8 40.3c-2.3-2.3-2.3-6 0-8.3L30.3 9.2c1.2-1.1 2.6-1.7 4.2-1.7z" fill="url(#gPink)" stroke="#7d1543" stroke-width="4" stroke-linejoin="round"/>
-<path d="M56 20l.6 8.5c.1 1.5-.4 2.8-1.5 3.8L31.5 55.5c-2 2-5.3 2-7.3 0L18 49.3C32 46.5 47 35.5 56 20z" fill="#b91d5e" opacity=".45"/>
-<path d="M11 35.5L33 13.8" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
-<circle cx="46.5" cy="16.7" r="4.6" fill="#6b1239" stroke="#ffd0e2" stroke-width="2.6"/><path d="M46.5 16.7c1-7 6-12 12.5-11" fill="none" stroke="#7a3208" stroke-width="5.5" stroke-linecap="round"/><path d="M46.5 16.7c1-7 6-12 12.5-11" fill="none" stroke="#ffe39a" stroke-width="2.4" stroke-linecap="round"/>
-<g transform="rotate(45 30 34)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M35.8 28.7c-1.2-2.3-3.3-3.2-5.8-3.2-3.3 0-5.7 1.5-5.7 4 0 5.6 11.7 2.8 11.7 8.3 0 2.6-2.5 4.2-6 4.2-2.9 0-5.2-1-6.3-3.4M30 22v3.5M30 42v3.5" stroke="#fff" stroke-width="4.2"/></g>
-</symbol>
-<symbol id="i-up" viewBox="0 0 64 64">
-<path d="M32 5c1.5 0 2.8.6 3.8 1.7l19.5 22c2.5 2.9.5 7.3-3.3 7.3H44v18.5c0 2.5-2 4.5-4.5 4.5h-15c-2.5 0-4.5-2-4.5-4.5V36h-8c-3.8 0-5.8-4.4-3.3-7.3l19.5-22C29.2 5.6 30.5 5 32 5z" fill="url(#gGreen)" stroke="#17602a" stroke-width="4.4" stroke-linejoin="round"/>
-<path d="M33 8l20 23c.6 1 .2 2.5-1.3 2.5H41.5v20.7c0 1.3-1 2.3-2.3 2.3H33z" fill="#1f9a35" opacity=".38"/>
-<path d="M29 12.5L13.8 29.8M25.5 37v14" stroke="#f8ffe0" stroke-width="4" stroke-linecap="round" fill="none"/>
-</symbol>
-<symbol id="i-album" viewBox="0 0 64 64">
-<g stroke="#6a2450" stroke-width="3.6" stroke-linejoin="round"><rect x="21" y="7" width="36" height="42" rx="4.5" transform="rotate(12 39 28)" fill="#f1c4d6"/><rect x="7" y="12" width="38" height="45" rx="4.5" transform="rotate(-7 26 34)" fill="url(#gCream)"/></g>
-<g transform="rotate(-7 26 34)"><rect x="12" y="17" width="28" height="26" rx="2.5" fill="url(#gSky)" stroke="#2a5f9e" stroke-width="2.4"/><circle cx="26" cy="27" r="6" fill="#ffe0c4"/><path d="M20 27c-1-7 2.5-9.5 6-9.5s7 2.5 6 9.5c-1-3-3-4.5-6-4.5S21 24 20 27z" fill="#6b3018"/><path d="M15.5 41.8c.6-6 4.8-8.6 10.5-8.6s9.9 2.6 10.5 8.6z" fill="url(#gPink)"/><path d="M14.5 24v-3c0-1 .7-1.7 1.7-1.7H20" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M26 54.5c-3.8-2.4-5.3-4.2-5.3-6.2 0-1.6 1.2-2.7 2.6-2.7 1.1 0 2.1.6 2.7 1.7.6-1.1 1.6-1.7 2.7-1.7 1.4 0 2.6 1.1 2.6 2.7 0 2-1.5 3.8-5.3 6.2z" fill="#f4447f"/></g>
-</symbol>
-<symbol id="i-x" viewBox="0 0 64 64">
-<path d="M18 18l28 28M46 18L18 46" stroke="#7a1235" stroke-width="17" stroke-linecap="round"/>
-<path d="M18 18l28 28M46 18L18 46" stroke="#fff" stroke-width="9.5" stroke-linecap="round"/>
-</symbol>
-<symbol id="i-clock" viewBox="0 0 64 64">
-<path d="M26 5h12M32 5v7M50 13l5 5" stroke="#5b2550" stroke-width="6" stroke-linecap="round"/>
-<circle cx="32" cy="36" r="23.5" fill="url(#gPink)" stroke="#5b2550" stroke-width="4"/>
-<circle cx="32" cy="36" r="16" fill="url(#gCream)" stroke="#9c1f56" stroke-width="2.6"/>
-<path d="M32 26v10.5l6.5 4" fill="none" stroke="#5b2550" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M15.5 27c1.5-4 4.5-7 8.5-8.5" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>
-</symbol>
-<symbol id="i-goal" viewBox="0 0 64 64">
-<path d="M14 7v52" stroke="#5e2c12" stroke-width="9.5" stroke-linecap="round"/><path d="M14 7v52" stroke="#e8a45c" stroke-width="3.8" stroke-linecap="round"/>
-<path d="M16 9c10-6 18 5 29 1.5 3-1 7-1.5 9-1.5 2 0 3 2 2 4l-6 11 6 11c1 2-.4 4-2.4 4-9.6 0-9.6 3-17.6 3S24 37 16 41z" fill="url(#gRed)" stroke="#7c1220" stroke-width="4" stroke-linejoin="round"/>
-<path d="M20 15.5c6-2.2 11 1 16 1.8" stroke="#fff" stroke-width="3.6" stroke-linecap="round" fill="none" opacity=".9"/>
-</symbol>
-<symbol id="i-gift" viewBox="0 0 64 64">
-<path d="M32 18C24 18 16 16 16 10c0-3.5 2.6-5.5 5.5-5.5C27 4.5 31 11 32 18c1-7 5-13.5 10.5-13.5C45.4 4.5 48 6.5 48 10c0 6-8 8-16 8z" fill="url(#gGold)" stroke="#8a450c" stroke-width="4" stroke-linejoin="round"/>
-<path d="M9 30h46v25c0 2.8-2.2 5-5 5H14c-2.8 0-5-2.2-5-5z" fill="url(#gTeal)" stroke="#0c5560" stroke-width="4" stroke-linejoin="round"/>
-<path d="M8 18h48c2.2 0 4 1.8 4 4v5c0 2.2-1.8 4-4 4H8c-2.2 0-4-1.8-4-4v-5c0-2.2 1.8-4 4-4z" fill="url(#gTeal)" stroke="#0c5560" stroke-width="4"/>
-<path d="M11 33h42v5c-14 3-28 3-42 0z" fill="#0f7f88" opacity=".5"/>
-<path d="M26.5 18h11v42h-11z" fill="url(#gGold)" stroke="#8a450c" stroke-width="3"/>
-<path d="M9 23h11M14.5 42v11" stroke="#f1fffb" stroke-width="3.6" stroke-linecap="round"/>
-</symbol>
-<symbol id="i-check" viewBox="0 0 64 64">
-<path d="M12 34l14 14 27-31" fill="none" stroke="#17602a" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M12 34l14 14 27-31" fill="none" stroke="#8be651" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M13 32.5l13 13 25-28.5" fill="none" stroke="#e9ffc4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-</symbol>
-<symbol id="i-lock" viewBox="0 0 64 64">
-<path d="M20 30V20c0-7.5 5-13 12-13s12 5.5 12 13v10" fill="none" stroke="#4b1c3e" stroke-width="11"/><path d="M20 30V20c0-7.5 5-13 12-13s12 5.5 12 13v10" fill="none" stroke="#dcc3d6" stroke-width="4.6"/>
-<rect x="10" y="27" width="44" height="32" rx="8" fill="url(#gGold)" stroke="#7a3208" stroke-width="4"/>
-<path d="M17 34v14" stroke="#fffbe0" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="41" r="5" fill="#7a3208"/><path d="M32 43v7" stroke="#7a3208" stroke-width="5" stroke-linecap="round"/>
-</symbol>
-<symbol id="i-swap" viewBox="0 0 64 64">
-<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 24h36M36 12l12 12-12 12M56 42H20M28 30L16 42l12 12" transform="translate(0 -1)" stroke="#43258c" stroke-width="15"/><path d="M8 23h36M36 11l12 12-12 12" stroke="#c6adff" stroke-width="7.5"/><path d="M56 41H20M28 29L16 41l12 12" stroke="#fff" stroke-width="7.5"/></g>
-</symbol>
-<symbol id="i-music" viewBox="0 0 64 64">
-<path d="M24 47V14.5c0-2 1.3-3.6 3.2-4.1l22-5.5c2.4-.6 4.8 1.2 4.8 3.7V41" fill="none" stroke="#7d1543" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
-<ellipse cx="16.5" cy="48.5" rx="11" ry="9" transform="rotate(-16 16.5 48.5)" fill="url(#gPink)" stroke="#7d1543" stroke-width="4"/><ellipse cx="46" cy="42.5" rx="11" ry="9" transform="rotate(-16 46 42.5)" fill="url(#gPink)" stroke="#7d1543" stroke-width="4"/>
-<path d="M24 47V14.5c0-2 1.3-3.6 3.2-4.1l22-5.5c2.4-.6 4.8 1.2 4.8 3.7V41" fill="none" stroke="#ff7fae" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M28 13.5l20-5" stroke="#ffe1ec" stroke-width="3" stroke-linecap="round"/><path d="M10 47c1-2.5 3-4 5.5-4.5M39.5 41c1-2.5 3-4 5.5-4.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-</symbol>
-<symbol id="i-sound" viewBox="0 0 64 64">
-<path d="M9 23h9L31.5 10.5c2-1.8 5-.4 5 2.3v38.4c0 2.7-3 4.1-5 2.3L18 41H9c-2.2 0-4-1.8-4-4V27c0-2.2 1.8-4 4-4z" fill="url(#gSky)" stroke="#1d4f94" stroke-width="4" stroke-linejoin="round"/>
-<path d="M11 28.5h9L30 19" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M44.5 23c4.5 5 4.5 13 0 18M52.5 15c9 9.5 9 24.5 0 34" fill="none" stroke="#1d4f94" stroke-width="9" stroke-linecap="round"/><path d="M44.5 23c4.5 5 4.5 13 0 18M52.5 15c9 9.5 9 24.5 0 34" fill="none" stroke="#a8dfff" stroke-width="3.6" stroke-linecap="round"/>
-</symbol>
-<symbol id="i-sun" viewBox="0 0 64 64">
-<g stroke-linecap="round"><path d="M32 5v6M32 53v6M5 32h6M53 32h6M13 13l4.2 4.2M46.8 46.8L51 51M51 13l-4.2 4.2M17.2 46.8L13 51" stroke="#8a450c" stroke-width="10"/><path d="M32 5v6M32 53v6M5 32h6M53 32h6M13 13l4.2 4.2M46.8 46.8L51 51M51 13l-4.2 4.2M17.2 46.8L13 51" stroke="#ffd34d" stroke-width="4.6"/></g>
-<circle cx="32" cy="32" r="14.5" fill="url(#gGold)" stroke="#8a450c" stroke-width="4"/><path d="M23.5 30c.6-3.3 2.5-5.5 5.6-6.3" stroke="#fffdf0" stroke-width="3.6" stroke-linecap="round" fill="none"/>
-</symbol>
-<symbol id="i-heart" viewBox="0 0 64 64">
-<path d="M32 57C14 45.5 5 35 5 23.5 5 14 12 7.5 20 7.5c5 0 9.5 2.6 12 7.2 2.5-4.6 7-7.2 12-7.2 8 0 15 6.5 15 16C59 35 50 45.5 32 57z" fill="url(#gPink)" stroke="#8a1746" stroke-width="4.2" stroke-linejoin="round"/>
-<path d="M54.5 20C55 34 46 44.5 30 53l2 1.3C48.5 43.5 56.5 34 56.5 23.5c0-1.2-.7-2.5-2-3.5z" fill="#b81c5e" opacity=".55"/><path d="M12.5 22.5c.5-4.3 3-7 7-7.5" stroke="#fff" stroke-width="4.4" stroke-linecap="round" fill="none"/>
-</symbol>
-<symbol id="i-fire" viewBox="0 0 64 64">
-<path d="M33 4c3 9 17 16 19 32 1.5 13-7.5 24-20 24S10.5 50 12 37c.7-6 4-10 6.5-14.5C21 25 21.5 28 22.5 30 28 24 31.5 14 33 4z" fill="url(#gRed)" stroke="#8a1a1a" stroke-width="4" stroke-linejoin="round"/>
-<path d="M33 27c2 6 10 9.5 10 18.5C43 52 38 56.5 32 56.5S21 52 21 45.5c0-4 2-6.5 3.5-8.5 1.5 1.5 2 3 2.5 4 3-3.5 5.5-8.5 6-14z" fill="url(#gGold)"/><path d="M18 35c-1.5 3.5-1.8 6-1.5 9" stroke="#ffe0cf" stroke-width="3" stroke-linecap="round" fill="none"/>
-</symbol>
-<symbol id="i-cam" viewBox="0 0 64 64">
-<path d="M22 14l3-5c.7-1.2 2-2 3.4-2h7.2c1.4 0 2.7.8 3.4 2l3 5h11c3.3 0 6 2.7 6 6v28c0 3.3-2.7 6-6 6H11c-3.3 0-6-2.7-6-6V20c0-3.3 2.7-6 6-6z" fill="url(#gViolet)" stroke="#43258c" stroke-width="4" stroke-linejoin="round"/>
-<path d="M11 21c0-1.7 1-2.5 2.5-2.5H22" stroke="#fff" stroke-width="3.6" stroke-linecap="round" fill="none"/><circle cx="32" cy="34" r="14" fill="url(#gCream)" stroke="#43258c" stroke-width="4"/><circle cx="32" cy="34" r="8" fill="#2f5fb8"/><path d="M27 33c.4-2.4 2-4 4.3-4.4" stroke="#d6f1ff" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="51" cy="22" r="3" fill="#ffd34d"/>
-</symbol>
-<symbol id="i-trophy" viewBox="0 0 64 64">
-<path d="M17 13H7c-1.5 13 4 19 13 20M47 13h10c1.5 13-4 19-13 20" fill="none" stroke="#86420b" stroke-width="9"/><path d="M17 13H7.5c-1 12 4 17.5 12.5 18.5M47 13h9.5c1 12-4 17.5-12.5 18.5" fill="none" stroke="#ffcf4a" stroke-width="3.6"/>
-<path d="M28 38h8v10h-8z" fill="#e88f18" stroke="#86420b" stroke-width="4"/>
-<path d="M15 5.5h34v14c0 12-6 21.5-17 21.5S15 31.5 15 19.5z" fill="url(#gGold)" stroke="#86420b" stroke-width="4" stroke-linejoin="round"/>
-<path d="M41 7.5h6v12c0 10-4.5 17.5-11 19 4-7 5.5-18 5-31z" fill="#ec8414" opacity=".5"/><path d="M21 12v8c0 4 1 7 2.5 9.5" stroke="#fffce6" stroke-width="4" stroke-linecap="round" fill="none"/>
-<path d="M17 47h30c2 0 3.5 1.5 3.5 3.5V60h-37v-9.5c0-2 1.5-3.5 3.5-3.5z" fill="url(#gInk)" stroke="#3a1030" stroke-width="4" stroke-linejoin="round"/>
-<path d="M32 13.5l2.2 4.5 5 .7-3.6 3.5.8 5-4.4-2.4-4.4 2.4.8-5-3.6-3.5 5-.7z" fill="#fff6cf"/>
-</symbol>
-</svg>
+  <div id="boot" role="status"><canvas id="titleArt" role="img" aria-label="LIUU JOO"></canvas><div class="wait" id="bootWait"><div class="bar"><i></i></div><span>Opening the store…</span></div><div id="titleActions" hidden><p>From cardboard box to crown</p><button type="button" class="btn green lg" id="continueBtn">Continue</button><button type="button" class="btn pink lg" id="newGameBtn">New Game</button><button type="button" class="btn green lg" id="playBtn">Play</button></div></div>
+<!--ICONS--><svg id="icons" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-coin" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABZUlEQVR4AayToU4DURBFBwQJWQEfgMCCxeLbT8HAf2CpAInjF1pPgkYACQrBB2A2KFLeme59mX0dVtH07Ju9c+dmus3u2j9/JgOX86N1xtQOaaBCNDhbXJtzc+JS23dxuGwFYqbnAUNQf3BmzuFiE1x0PPJSi1FgZsDYfV2a6F9uDc4vjmlZO1MDY4Pt3L2+N4OHHzMoYne6X67jb5ytgbKMwoq4unqz1dP7hlIXyRTKloAmRoGz4aH7VsVBWDkMHailKVQnPfDAuDLPh0YGoe1G8inDAyW2p4bZSrSe9n4yEDNbATU83n1w/Eka2L9+1wFqqEIo2udHywPny88dbrJBNgL6LfgBXRkeiABxECMbxJ9LDXjpc8YZ7keBCNHAEPDnADUendGLDjVQKyNmRnTIwuJsDcQcG4RC97xnETTAD3GG+1EgQmuor93w+uERrRd9KxARI1Bn0IOslwbKyFCG+tn5CwAA///NMGKZAAAABklEQVQDAJI93ynJinU+AAAAAElFTkSuQmCC"/></symbol><symbol id="i-star" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABLklEQVR4AbyRvY5BURCAZ7fYRrvlFlsJlVoi2qvwGAoN8RpaGqV4ChKlRK0hUSk8gEYkGnxzjczl+I2QfPfMmZ8v495vefPv88J+6W/nufeHPrshm0XtpiitrC5HToMrj5sb/lbK8diuG58PPC+EbGBkio2EInJbWk+i4XBRoRU5Dzn9i4XekFDkuN16uhEoVP8F4qIIMwY5FRIAG/C+iFOrmgBxCKTAjK8nhFo4bqTxCw8VlvrLL2YH9RnHU9iMOVSIwRLa8OCWo86CUbFZLichFyuolMQNQjLaE0ISEOXT+kX5qgZ5Dz3+bnFQaMVXzqBwndvedV3rCQq9jXfl8bVQHBSmJj8CiBjiYwExOWrA/ZygcDCeCyABGyIGamB5f14IGTB8o4+tzunzxHsAAAD//9iipKUAAAAGSURBVAMApmWeKT0OG4QAAAAASUVORK5CYII="/></symbol><symbol id="i-income" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABWElEQVR4AaySq0tDYRiH3xm0DAxGBZsMLCZBNLthGpq8BMEmbNUkZquaxaJ/gEG2ZYfYxCIMkzdkTZzVueeD39l3buxsOHjOe384gzNm//wbSTi5tdZNe4+hhZIpRsVDCaOSaI08s9A/bpwsGyDw+9SZhP6RRBwr9+cDhf6yBMiEetobKIweqk6LMWGtNNP10eFqtWl7502Vdth6dNAPmr0kEErS61lhfzegsTBuZ1Md23xpM7L53w0X/cfX1U0O6DkhMori6bHBbOHexGL5x3YqEza9nWfFwdu5JOHhhOrXKwdm3QuVI8WQEEO9+mRJvF92GIf4uP0O1RQxYXFpzoAhkAN5FmLC+l3L3SEBCvXI15+PCKnEhGwi8KEn+Jvi9UHdfkwU9sfhbOW6bUgEnwr4W05Yqr3l/GZSXs5/GiAQSXtOyAApkEehL6KzaB0INdChHzXLEv8AAAD//z7DBfUAAAAGSURBVAMASdepKeXPwKAAAAAASUVORK5CYII="/></symbol><symbol id="i-gear" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABzklEQVR4AbyTTShEcRTFLwslZCWllCR2oqyIrBAr+VjIQmQnNliMwigrNnZKaoqsfKzkYyVig4jFpCQ2NlYTUjbj/W7d5/9m3sRCpjnvnnfOvaf7/m8mW/748/+Bs/ldSRc/PdCvNpx53RRAGOHUTEgLZCDSPphsqenXzcIGrYc+uNsTCDRzfndVDq7WdCvbjCG4gR60z6ZCio9A4FlFrow/zPumkZWFJQF2b5XQsuZqsUXQA4H19x+yEdtHV0x1DAl4PLoRAAdqepf3lzvZ3LiQ2betLO9Wv4FAVUIubAFCrDRJA1mZAy6Zbgw0WAjbAUzT4HlFVXrWzPIS0TQQMtpbKcMTYwoeJVrQjRwKPHrM5CzrSnL01g9cHjkXmgBO6rZoBvPoBXJ6a5ZooHuovuMRe0yP+t8wLdoWlZzjhPZoIIzQxfIpqKJvoE1r2MX1mGEW0Psd6P1nU3+kkdikcLa8CACPeBqDBmZ4qXbvB5qQl7gUF8UNpTLcWaSAux7c5qz6gazMOURrtwW09uxZT1rFW9l50T5mmLUmPxDBNQ6v17MIBk/xuAA4wHueO2Ek8C9BCAQiEAqMU2N9cQFw1zOObkgLNMMqQy5Mz1S/AAAA//9Hdlm8AAAABklEQVQDAIuM8CkyG8FhAAAAAElFTkSuQmCC"/></symbol><symbol id="i-market" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABrUlEQVR4AayUv0tCURiGXwukMBrCwcEgxByKaIkgaCw0gpBoagjaaggKIlr6AwIDqyGHwAahRSSCQGoJsikbLCiCiAahSIeQJDDKei+cc8+5+QMp4bnnvd93vudeDnKb8M+/usK54YGySr3n1xQmA+7y6koAoUTMgJm1WtKqQg76t9eRL+WRmhkxYGaNvWrSqsJct8eY2Q2nEUhmbYSZRdFjtlJV6OvswGXmDJFU2iaGmFljT9SsqyZUDz96mAXfSK0xs8Yes0CVasJg2zN2oksGsxNuEHEvVtZIaLkFhDMVhXyacTbeaaM/GCyCGDfKpdeXB1FK4Ky4195Qnk15T/QBZgVHTyuIuUFPmpCtYu6Oi0Z8tAsq2P+Uff+QT2YGTdjscbFm8rIB/DC1OA6V68S9uceSNKHT7oTjdcHccvEAELNSN+nCr1M5ULx5Rzx8hKfYsQYKW+ib9Jr7+ksyM2hCFigizOQ8/8FFo2iRqE0ptP6fuGls85YLKCXta1eoJFNnpdCYrHChVFCh/aukCR0ZOxolFXnUpFJ48ObC/EmhYThHhFUK+SX5C0L4DQAA///cndnwAAAABklEQVQDANygDji1GaU/AAAAAElFTkSuQmCC"/></symbol><symbol id="i-serve" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABQUlEQVR4AayUrU4DQRRGL4SAoIIgUAgckKAJogpDwzOgCCGY8gQIAg6JQvMC2CVBAYIHIAUcQSCq2qRNXbc5k9zJndlpu/1LTvrtnfudWdF0Ueb8KSXsNL9zKHN3ICxbsuK4EwhZjBeYPd2eC5Atqd1AWNnYWbAFclbbzPkGm3mGuBMIUwvMTuorAmRLLOOsIGSo6Bs9X34JMNcZOUVSSAm0cHS/KwozzoAcUxDaxerji4AtIdZnu6uzglAP+F5t1QXIFqTViy078jkQpm70m0NC3AmEdLhd4XkUqbf0wvimbqMno7AX2a4XXjX6boefB7w//EoZKGmX7IQHspcv/a3LdbY2FXRxeCEBTu/OZByHx/uSgj64NyTUKtvyf/M2luXXtqTAAV6YdX5kFpCBE37IZ+FfhsNJUIcTUmQwCzhgAAAA//8lxuvJAAAABklEQVQDAJFlDThgLiK3AAAAAElFTkSuQmCC"/></symbol><symbol id="i-sell" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABeElEQVR4AaySv0vDQBTHn4KbiyC6CII6uDipKHQWShcFZ0FXRfQ/SMHNyVGcXR3cgrOC0tFFFychBFf3mM8z70wulzZgC9+79+P7Pr27dlLG/Pk3MO4uZMjO1RrYn97PfL1c7mWrx4fKMuhIoEGYii4OxLR89EVJBqepPD9uSTf+nKAwFAgMk9PmkkiudOZNdtZ7sji3LZ3ZKdcmaATWYLgHH6wyv9Jz0kJpCQJ9WBRHelWdK6AaB5YaMATTufyqXFdjoCYt/C0VYA2W/whq7ayJmLTQvDhgI4zZp1eRq3uiipLbh0pO4oAk9pdgr10PQ0kGu3lPpf99p38Z2gr0T0dDdb6rm8LzN0w2TgQQouHDqP0Ci2/AaBIeHQdQ3o+4pBCMtgIJODYmYiferVBydu3K+PC7QilwQGqYMBPbSW2nhujjIw6pAsSAmSFiX9Tp+/VyXgPSZIhhYhM5dcub9iAQM8NATOTUR6kRyCAQE3kbDQW2AfieHwAAAP//H56fUwAAAAZJREFUAwBvQLsp4D7u5AAAAABJRU5ErkJggg=="/></symbol><symbol id="i-up" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABEklEQVR4AdSSPQ8BQRCGh178Aq1GIjqFf6CkU6r9BVHoRUSr1WkVao1OJBrRCb3ofTyXzGbt3e4d0bjcezs7M+9zt7eblx9fmYDFTvOBsrw7FQioVBNBxGnQIFABs25DEDDNESfJC1TjeTySyr0deeu9QjRqLZo4j0Sga9jnF8aWBo0BfbD+YZcJGgMa1ytYTRqvZ/KtX+pW34D214VgCgFqe8gbIAWOBpuQBYYZ4cFLjAyQCWodB8L/ckXN1mV9E2TniA3wOl/mTluRzfRmNCxXBdFoix56VXi1boAkKKiYh6R9jHbfG9AufBv/OVB3+pPlB5fMbnI0bJELvcAL1N3To6EjMK0Ru/ICacSYJGo+PQEAAP//ZD9V8gAAAAZJREFUAwCTQZQpP1AVoQAAAABJRU5ErkJggg=="/></symbol><symbol id="i-album" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACLklEQVR4AaySTUiUQRjH/y4V2RtIGH1B9nWPooOV9OUhlhCDoogtoYJOGRmIbArtrpR0CPFQIEh6yCAoDYSWENbvFRZRUdCDiAqKoh5kRUUXQf0/OuP7ruOyB4f9zTzzfPyfmdnXhT0eSQn6Dz9cS7ZvQkEKFd97uXbqww1w5d4ODCOhYHx+7GYaCBsQexOVqwXtnWkzmUVnb1+U3FuPy/Gg0ge1f3U9G5+KC+D77wMHa7hqQXbOGSzHta/fYdXk48iLPMaFH+c8+GjF8C6SCgoRCRgmLcjOzZERpGdHcSfzPNJG+9DTUCvkYgCvsw5JeeNwBgLugNimSQuOtfTr+PC+dKSO18Nb5BYoroMGg7fzL9SlMKQFuSEU47r/fRBHrz4TPM/d+BZeohv9Vq+s9ulAW1RvXcpSTlWo/KaVJzL56dOC3CgoSqyhGEg4eEKFZOV7V3U2iR0/7RBcCs1LTttEJ9A1Ityda4HsNyK/Qqc35u1fSVkF1PvR6xDMW4zQB4pO1TbCzp+KfzjZXIMLrjrkHluG/U+Uoq3JIdgwc3DLDRRknsFP7yPN2BcPirxPUO2/r3NoqLenTRyCdLSWroKwsHAiiqeffwuFlyZxZaUDVrQbx7M2r236HrUg34HXYIGCDXZDnYx19hwtaHdqO2cRrjcZwnR4HFV/Z1HyNiQwJ16MPocgu6qCwOV6kMr8LigmS9tRFqxOISaxHYJMYjKhbYJFiXCcMFFisrF1AAAA//8fjn4LAAAABklEQVQDAEuJ/CnuKKKAAAAAAElFTkSuQmCC"/></symbol><symbol id="i-x" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABA0lEQVR4AdSRQQ4BQRREmzUXcBen4ArWVrYMWytrV+AU7uIC7JmXTE3qz3yJyGyIyq+uql/SelwG/vxpYTVZvMCnfwMPZH7vyh50rmXXnMsPhQrsHpcCCElzjgdcg4NQiODwJRVL85zzUFg9ryM34RTMtvMC4GiO7k4oJEhgP11CW6w26wJaoSZkyNY0fHuFuARZOB9PHAPQ8MgEozmkhY3300gL9QDda/IL0pRBc/QKFfQH4JpAi/KUlc4MhQpogQC4H24FwAVltCM9FEr0qQfgEeDuZTwUskSIRUEaOlw6UxpTCIWILDGBc87ANed4oFeISBDAM+CBzEsLs+C32uCFbwAAAP//mTz7EQAAAAZJREFUAwAkZoYp+gNDNAAAAABJRU5ErkJggg=="/></symbol><symbol id="i-clock" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABk0lEQVR4AayRO0tDQRCFR9uIgmKhYKuF/8FOUAsbC0UQRLA1NjZpEpBUNj4QxCBYiCAiKvgI9mlES4t0YhPEByixMWDMtzDL7r2b3CaB787smTMn99Epbf4lBua6ZuouSf+fGJgUEJ0nBuaqZx265PaqRWvLQH3U37EeAT0Toj2VsxIMxJSZWqpni1mBfGZVgD67viDMNICKnwqxQB3mrw+YSyW954GYH5+mWNxX4QVqmHFuXpqg7tsVcakc3Qlwp8YXuXiBzDDyaIXasww87Eqqf0SOD4sGerSr2WGsgtc0ziUWyIzHXF5L0wZhxl2GhjaQxx3t6w15WmrssKsmG6iC1p+3siiqFTa2YprOtNpAvtTTx6fqXp1fnBBA5H1SFXbY1bMNVKHZu2FOKNBDyBsLxAjfk9sCqa9HcaneXBgdTwgvkFvfL796vspcSe7PTw30fzsvdo6XHSs0Gi+wcRYMGOmVoZNBAT1T8eCld4kFMsTIApTea+KCBnjwRgkGYmIB+IouaIAnRNNANbPsonqz+g8AAP//7CQFhQAAAAZJREFUAwDU2+spYbAtOgAAAABJRU5ErkJggg=="/></symbol><symbol id="i-goal" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABNUlEQVR4AdSRMUsDQRCF34mVXiOIJo0WFtqpoJV2NmIhQVtrCam0sDbWNlrpn1BELLSwEyy0ECsRUgQCSRFIkzKQ5C07YTZ3myOXNDl49/bm5n2zy05hzE8EmN/dao8ywwEKjF4Mj9uiYQY4QAZ3NmeQ+VnG5UXD6HR1Eb/rSz24DOl3ZqkIkEWjvRugq+xtHgvnhR6cAygZaHrVyw9UTeFBznxlD/8gMgX7KjYfAruEH/h+BljN3hWkP9H9wIRo9XkNV9dz0LtjxAtkYJAYjpMXWG+9IElHK1/gbWuwF6ibktYaOjKQu9QDvcDH0ja0JKRrstYXEwGezE+jtlE2t8dGkQ5LTVyG0SNAFnNhjeYoLuw02I9YoP2XyiYQ+Pb5j6dmJtVxGXKOfP/xHey/VgI6f6ZRBwAA//9nj5vTAAAABklEQVQDAHz9pCmiTnVIAAAAAElFTkSuQmCC"/></symbol><symbol id="i-gift" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABjklEQVR4AayTMUsDQRCFJxZBEFQsgmBQS4OgjViJpSdiL1iIpRHs/CU2phQFBSsLFaOdpJIUplCwExvBTlEEQc77lptlb28DHiTcl33zZuYl3HF90uNP18Cr5WoM/u/hge9rHQx0F/6jNYwzGEgj2qsJoAkFNB6gQ3QNlJNf+Xr8loWtSbuHxqNnTU/YwKH1lVhZG5mR4ad+GTsdlFbj2a6g8egxo/OcOmQC1ZjfqIsPg1PbmwJov0+NrxkmEIPGdbQqLvgwUasJoCtzi+LDLj2wgRRLzXNxwTPEByKQFG/tW/FJbHvZwLvDfQlhJ1MRmsFL22IC348vS2rw913U19PtodXXDBOIiVGeHUcWgh12dckGqhFF0wLcePX8k57i93KB1deKnWHJFqkIeWnLHLlA4yZf+iQTad4Y84Ykhfp6JlbmCgY2mw+ZoSJFLnDnaLfIfm42E/jTeTED950LUTAGOmUBtPp66g49yATy+BlwOfsclfrNhwHt9tDsEKRkAjEZcGm02iUXt4dmx+UPAAD//yOGu1UAAAAGSURBVAMAy50DOOHKwpcAAAAASUVORK5CYII="/></symbol><symbol id="i-check" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABDElEQVR4AdyRPQ4BURRGL71YgVYjER2JXqHVqSRaUdiCXsQCRKXTKvSTKDVWIBZgA8iZ5HuZX/OTqUiOee+79568eVO3in9/LmxOxx+hmyv9yoj6i4ZBqyedWSkhMhTrdteAtbLCQg1edkM8MQoJ02SPm9nreK5hDwkZEBSDkLOPnmy09JyMuhMywAUDBfY8QessGb1OyJfigkGDElFTxhBET0YGTsg9EAgJkF5nG+u8JypZmowGJ2RDI0+B9LndaGvzvefjgoSFE+orRaXM3OsnGxxWLI03Ua8fRP6ckFyNQSkyapAloyckJEiSkueR0RcTEgalnBaUUf9FopABBEHI8pAqzDOc1FO58AsAAP//iZV3ogAAAAZJREFUAwAAwn0p/Gq2lwAAAABJRU5ErkJggg=="/></symbol><symbol id="i-lock" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABbklEQVR4AayRIUgEURCGZw2CeAg2MYloEcOFQwwrgsFwyWSWS2cRg0HOIAYvidi8dJjMWgTNCxouiahRDGIyiIdiWfcfmGXevll3wx37v5n3zz/fHuwQDfhXCFyk+Vir6P25QEBa9UZ8cBbRbXTOQg8PszxwLnClvpDu7LVPCBJDz8STagLxD5bXjzmzvxFS+6obQOjZTA5kkuI9JnCsWqXVmVcO39FDwE1ySH/Y2iZkEst7TGBtcpiDvbdfrvoQTzJ6ht4EYgBNV55RHFmeDnjAZliLPz7vaXO3wTnctWBihgx83LUcoAROu+NURgDJDnrIAcIACLWMrKwHZNDsDRc5rreeCJL7f9UGqo3+4zddfE2w0KuR2XpAa2mt8k5QlmBlPWB2aXRuJLV0n5qZxgT2L5cIbxfJjtyliq+rCdQB9GFziiD0RXKAnagX7Bz9UNR5KSVksaNf4gAxQEC+alFFFjtaHhBDBMsI2az+AAAA//9dZwx3AAAABklEQVQDAALPzymISCF1AAAAAElFTkSuQmCC"/></symbol><symbol id="i-swap" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABS0lEQVR4AcSRK04DURRAb2cDJCAwQMsGasABBlEWMIEEQVAUUxyesAAUNcwSIBgcaBAkYLqC/kxNk66gzbnJnUw67zOiSZuczn33c+a9N4ms+LceYb3+Oof20bM+Q4eqvMPssSXpzZW6kGvg+KsstFnExD5pLqTBB4L2wxcPJSRVISI6aQxBj0Efsc0SgwrPdiZiDSSr4ppR4ed4WzhSrzeVIohb1xuydTrL8+RCqHAwuKjR1H3/E+P+aV+QkYdmc1OA2GATNmu5xAIKYOviM7v8KC41RkbAHQIx5EIWVuj3z1nmvHx39NgcnSTX0kkPpYjNJjRU4WB3T4Br4DqW4cPiiQr/R0OJ0Wi8CR+2JHTdIbtKT34lBCKbLe2QAm+kaRlqPqy3JKTAkE9KPYRTyIBJb4+7YhdOPoZXyCDS7OeuBsTkYgSFsWFXfQEAAP//4WfWUwAAAAZJREFUAwD90skpFOmwIQAAAABJRU5ErkJggg=="/></symbol><symbol id="i-music" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABNUlEQVR4AeyToU7DUBSGT9EoEARFgkGQ4HBoDIaESpCg4QEII7zA9Cw4QEzM7BWmJ2aWuWViU/Nbv5v8J7dNu7XTW/L13N1z/q9bc3tgO35ahw8rKMZrCwmL37Pn1cvFiQFr9iXeKGQQCH18PZlIX+/s9PE2wFoyaqUQEQNIPHR9biay5l+7l13NLo+PQuVSKaSJjOqSwdiSm6sk8HafhF7hslHILL8iCBBVSJgTW4UarFv3wu1PiuMkyqYbPUNEknCk0uyA67tqTkiAtwLiw8owPSogo5bhQgXSSce4M5QFYtn0p28wnC981IW+0+76Ml60lv/hzUAg6HdGM1OP7zmh7q4ANb47AQQxsYx+Tvj5/h3+Ag0gSBWEi6in6kIG2UQi2AP26+JCAoRj2GtKTtg0XDa/BgAA///KQtILAAAABklEQVQDAHd3nSmXaeGlAAAAAElFTkSuQmCC"/></symbol><symbol id="i-sound" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABWElEQVR4AdyRLU9CURjHH5wW3CwatEix2TRa3Eza1eIHcLNqMdjdrG76ETRaTE4KIzD4BAReAgUKG2wk4He2/91z73ZfAgnGj3Oel/O7z7ls2Io/ayKsVL7nIu8N5V4ZUZrk9L49B1/PFEr2Wr8y8Af93ktThZJ1Otd2e7Bt/VojciCgPvxtRTligkhIgkaBCGiCHztmMfrYHL6dW7d7U2IPe5cnLBaENJF4etm3z+etQKguf+5GY4PlNnwleTgrBzlTli92DGgIQjaivblr8DWYxESqsyJhZQg9gBhiwvfa1Dy9/5kJmosQExY5QA+TsTIpr4u9CELGpth7rJpQQ3KVgJtwDvn0b2xAbxCyoehBTD4JPeSoI9efwUDkIyGBh4McUk4TEDc/jkrUNR05YtZUIUWakHoZ+SQ8QLlMIU1IuQ4QexCBz+UKaUYqiLMoJMwSJGsrFy4AAAD///xy160AAAAGSURBVAMAjVG+KfzbWlUAAAAASUVORK5CYII="/></symbol><symbol id="i-sun" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABQ0lEQVR4AazSMU7DQBCF4YUCCfkKFLRwBJSeHIWGy1BRUHGKIFEiUdNQUFFwABpECfk2mmh2ZccpEuX3vp1589ZxfFwO/NkrcLU8+8M+Z88GClrcnBfQc6FNoIFgbjB81uxtAnMjjMvV19HL/WcBzRM9umcyMIx5OOvo92sTGHcQpgjw/KAeNRr9TBMYhmxaPD6XcvVQhsvTcn13wVLhQd2kyzbQydCLtYatC8P37fq6+UZoeKzYdEupgQp+EmhN2prD7BE9Xhq0Xg0kxhgLG/PlWg30LLwWoBnon/ffMoYeDy8NWq0GEgoIbd1F9obm3wbawLMA7WQMbycFNPR4QGeawN4QJz+9fhQYjBqNfqYJZOjJAVn3vthPBsawO/BagDYYPbqnCWQMemO/D58195rA3AhtwB8BOupT62ygQUGg5/gHAAD//4cMTDgAAAAGSURBVAMAoEDSKXovwFoAAAAASUVORK5CYII="/></symbol><symbol id="i-heart" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABSklEQVR4AbySoU4DQRRFH9gSBISQKmQF/4FBIECChKBIf4BsCT8AFgsogkBB8Cg0CRgsIQEUDlF6XnKnO9PdTLdp2vTOvPfm3jPTpPM25c9sgL2F7b6U/gDN2dMz+uiFmG7W9vsHnVWT6Jkjas3Z6ZkDkgJQBzvdTVu8P3K1dzeMfn15yRB1+/zQJHpAylIHII2ru2WtlY6XWggi75/fzaTBoDjdG6zDrwO5gRcUD0U4aV2/hjpXkIWBz4EULm4+uzNDPmi+xMDmefu4eoxSDuz93s69fP9EB00asjDIOJBiEqWvgxGA3HByfMlsLAl28fZpZBUKQA2AYs5J/nSPgOWbUmNVn74OTwRkABQjdZ04R3hTzwgQA0YCiL4szfCU56orgRwSQACevv4MUTNDeKpUC5SZMP8zRK153Z4FEgSEqHMaC5iDlM//AQAA///UXarYAAAABklEQVQDAG/lsCnceaikAAAAAElFTkSuQmCC"/></symbol><symbol id="i-fire" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABDklEQVR4AayPvQ3CQAyFzc8INDRUFDTAELQRBR0zMAQrsAUdBWIRiISQQBRpaGgRDRLk6eLId+dTXBDpxT77vS+XNv35MQNP08HX8m0z0AKDxwTk23FFMCUTEOHxYohCTVAzEDQLtBEY3qgJqgIBgXAriCHoofCMGUsF8lJCeSarto+AoanXzSSj7lPzCIgEfgnyQssOUanHfkQQfJo8YHi7/vziMiXINfE7zHjA2j7buLYE9bdX11dvnJ+fA0HVyCsecHIsWt7WcAgzHpDz+SqjfHej1/mtin1aVYGa0TqLgPIX7usi4siZ9LIxAmIhjQBIYQ9JD84sFYglAhB6KcwgOZN9EsgmhKV4nqo/AAAA///agBUwAAAABklEQVQDAFxcbynyyOOkAAAAAElFTkSuQmCC"/></symbol><symbol id="i-cam" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABhUlEQVR4AbyQv0sDQRCFRxERLFKk0EJNJeQ/iGhnEUEri9hqZXrtFS1E0FIQTCUi+CMpI3iiCKIQSJXWFAkIxsJACrGwUL4lc7eXrKaI5OC7fftm5u3e9cs/P70PjMUuvm06fdCfNySIgKOtpABaPbSLUCDNNgzkHhISnW0Y0Hh2DxpP8QO1wE1s3u8iYmPX0ATpLNoEYsyNvUmlkpLkckRm5msGGmB10xNA2ySnU1I5jQuzZFAzgQjwjhsCj1ejcrg7iGXgIDCbDq9QYGuv/rvz1w/Zz96b/4hXKtUFvKdL8coToTFnYC5z4jeVB6JGn92OS3rny2hez4U8SxuhQE4Fu2tvuyZge6rpBd2zhgIxbOJDn/bWaJdnCs2XM3AysSB80triTbMtWPCo0RO4gXIGBmWR/FRWiusFA9quufSvgXqDjcywpFfqBjQhWkO3YgKr1aW+65eR1powCFpAg+51ZZYM9iYQAQe5orhgAFw1PGYVP5ATuqEtUI1uV/+G3Qbp/A8AAAD//yXD7X4AAAAGSURBVAMAsnDhKVA/3+4AAAAASUVORK5CYII="/></symbol><symbol id="i-trophy" viewBox="0 0 20 20"><image width="20" height="20" style="image-rendering:pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABSElEQVR4AbSPvUrEQBSFTyxsLNTOwsJWsFPEQiwWwcVnELEQtFmfwWewshR8ActUFhLEwsJCBDsLexV20S7mTLizd25mEoXdZb/M/f0ymcGEf9MX5v3lklwPdsoY7GnsB7ob2oHF3gYOzk6i7F2sYvt0xXvsrhOyq4eYj+bXeQDlVUhdDZ561wuDCZtkRwBB969bWIl4W9KtAwKhXP3j9nG8y08eZxi9fKusDovLtzqonk7Yz98zFklV83+51dznAMQ3IgEdLDshgxS8kSY1J3UvlDdIozjcBe6PJQ1O+yV61wu5wQZhTOyirXGWsC4EQilyiDCnVMMae4SxJSqUIS7dDJckBWPWfCESNIRbWCs1T8UPzvMFB2PdY2ydDaEM9PY30YbM2TMpnL37QhtWJHlSmA9f0YYI7JkU2sG/5g3hA56z/2Bf9AsAAP//2QUoJgAAAAZJREFUAwAURdkpDQACtwAAAABJRU5ErkJggg=="/></symbol></svg><!--/ICONS-->
   <div id="app" hidden>
     <header class="hud" id="hud">
       <div class="hud-main">
@@ -213,7 +67,7 @@
       <button type="button" class="actor-hit" id="catHit" aria-label="Shop cat"></button>
       <button type="button" class="actor-hit" id="infHit" aria-label="Visiting influencer" hidden></button>
       <div class="buffs" id="buffs" aria-live="polite"></div>
-      <div class="tip" id="tip" hidden><canvas id="tipCat" width="150" height="132" aria-hidden="true"></canvas><p id="tipText"></p><button type="button" class="tip-x" id="tipX" aria-label="Hide tip">×</button></div>
+      <div class="tip" id="tip" hidden><canvas id="tipCat" width="40" height="34" aria-hidden="true"></canvas><p id="tipText"></p><button type="button" class="tip-x" id="tipX" aria-label="Hide tip">×</button></div>
     </main>
 
     <nav class="dock" id="dock" aria-label="Store actions">
@@ -238,12 +92,11 @@
   <div class="toast" id="toast" role="status" hidden><span></span></div>
   <script src="./levels.js" defer></script>
   <script src="./logic.js" defer></script>
-  <script src="./art.js" defer></script>
-  <script src="./pack.js" defer></script>
-  <script src="./people.js" defer></script>
+  <script src="./pix.js" defer></script>
+  <script src="./pixel.js" defer></script>
+  <script src="./furniture.js" defer></script>
   <script src="./scenes.js" defer></script>
   <script src="./audio.js" defer></script>
-  <script src="./pixel.js" defer></script>
   <script src="./fx.js" defer></script>
   <script src="./crew.js" defer></script>
   <script src="./ui.js" defer></script>

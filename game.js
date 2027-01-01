@@ -1,8 +1,8 @@
 // The engine: saved state, actions, the room renderer and the main loop. Everything else plugs in through window.LIUU.
 (() => {
   "use strict";
-  const L = window.LIUULogic, A = window.LIUUArt;
-  const { LIUUCrew: Crew, LIUUUi: Ui, LIUUAudio: Audio, LIUUFx: Fx, LIUUScenes: Scenes, LIUUPeople: People } = window;
+  const L = window.LIUULogic, Pixel = window.LIUUPixel;
+  const { LIUUCrew: Crew, LIUUUi: Ui, LIUUAudio: Audio, LIUUFx: Fx, LIUUScenes: Scenes } = window;
   const SAVE = "liuuj-oo-save-v4", OLD_SAVES = ["liuuj-oo-save-v3", "liuuj-oo-save-v1"], SETTINGS = "liuuj-oo-settings-v1";
   const GATE_STORE = "liuuj-oo-k2", GATE_HASH = "397c527b61e10df5ab2ae88bcc3df758bbe3fe94d07341f39c73d0185eda5a77";
   const $ = (id) => document.getElementById(id);
@@ -10,19 +10,19 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   let settings = readSettings(), welcomeGift = false, state = null, hasSave = false;
-  let view = null, props = [], front = null, pen = null, room = null, tiers = {};
+  let view = null, brush = null, room = null, fill = {};
   let last = Date.now(), unsaved = 0, clock = 0, drawn = -1, entered = false, moving = false;
 
   // ---------------------------------------------------------------- storage
 
   function readSettings() {
-    const base = { music: 55, sfx: 80, bright: 100, chars: "original" };
+    const base = { music: 55, sfx: 80, bright: 100 };
     try { Object.assign(base, JSON.parse(localStorage.getItem(SETTINGS) || "{}")); } catch {}
     return clean(base);
   }
   function clean(s) {
     const n = (v, a, b, d) => (Number.isFinite(Number(v)) ? Math.max(a, Math.min(b, Number(v))) : d);
-    return { music: n(s.music, 0, 100, 55), sfx: n(s.sfx, 0, 100, 80), bright: n(s.bright, 70, 125, 100), chars: s.chars === "drawn" ? "drawn" : "original" };
+    return { music: n(s.music, 0, 100, 55), sfx: n(s.sfx, 0, 100, 80), bright: n(s.bright, 70, 125, 100) };
   }
   function readSave() {
     try {
@@ -103,89 +103,40 @@
 
   // ---------------------------------------------------------------- rooms
 
-  const loads = {};
-  const OLD_ROOM = { 5: 1, 8: 2, 11: 3 };
-  function loadRoom(level) {
-    const n = OLD_ROOM[level];
-    if (!n || A.rooms[n]) return Promise.resolve();
-    if (!loads[n]) loads[n] = new Promise((ok, fail) => {
-      const s = document.createElement("script");
-      s.src = "./room" + n + ".js";
-      s.onload = ok;
-      s.onerror = () => { delete loads[n]; s.remove(); fail(new Error("Room did not load")); };
-      document.head.appendChild(s);
-    });
-    return loads[n];
-  }
-  async function roomReady(level) {
-    for (;;) { try { await loadRoom(level); return; } catch { await new Promise((ok) => setTimeout(ok, 1500)); } }
-  }
-  const sized = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
-  // Redraws `draw` once on its own small canvas, aligned to device pixels.
-  function bake(box, draw) {
-    const s = view.k * view.d, left = Math.max(0, Math.floor(box.x * s)), top = Math.max(0, Math.floor(box.y * s));
-    const right = Math.min(scene.width, Math.ceil((box.x + box.w) * s)), bottom = Math.min(scene.height, Math.ceil((box.y + box.h) * s));
-    const img = sized(right - left, bottom - top), c = img.getContext("2d");
-    c.setTransform(s, 0, 0, s, -left, -top);
-    draw(new A.Pen(c, room.ink));
-    return { img, left, top };
-  }
-  // How full each rack looks. Only the racks that changed are painted again.
+  // How full each rack looks.
   function fullness(c) { const r = state.racks[c], k = r.stock / L.capacity(state, c); return !r.open ? "shut" : !r.stock ? -1 : k <= 0.34 ? 0 : k <= 0.7 ? 1 : 2; }
   const looks = () => Object.fromEntries(L.levelOf(state).cats.map((c) => [c, fullness(c)]));
-  const bakeProp = (o) => Object.assign(bake({ x: o.x - 28, y: o.y - o.h - 28, w: o.w + 56, h: o.h + 56 }, o.draw), { y: o.y, cat: o.cat });
-  function bakeProps() {
-    tiers = looks();
-    props = (room.props ? room.props(view, tiers) : []).map(bakeProp);
-  }
-  function stockCheck() {
-    if (!view || view.n !== state.level) return;
-    const now = looks(), changed = Object.keys(now).filter((c) => now[c] !== tiers[c]);
-    if (!changed.length) return;
-    tiers = now;
-    if (room.static) return;
-    room.props(view, now).forEach((o, i) => { if (changed.includes(o.cat)) props[i] = bakeProp(o); });
-    drawn = -1;
-  }
+  function stockCheck() { if (view && view.n === state.level) fill = looks(); }
   function paint() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h || !entered) return;
     room = Scenes.get(state.level);
-    const k = Math.min(h / room.h, w / room.minW), ratio = window.devicePixelRatio || 1, d = Math.min(2, ratio), sharp = Math.min(3, ratio, Math.sqrt(6e6 / (w * h)));
-    view = Object.assign(room.layout(w / k, h / k), { n: state.level, k, w, h, d });
-    back.width = Math.round(w * sharp); back.height = Math.round(h * sharp);
-    scene.width = Math.round(w * d); scene.height = Math.round(h * d);
-    const c = back.getContext("2d");
-    c.setTransform(k * sharp, 0, 0, k * sharp, 0, 0);
-    room.paint(new A.Pen(c, room.ink), view);
-    bakeProps();
-    front = room.front ? bake({ x: 0, y: 0, w: view.W, h: view.H }, (p) => room.front(p, view)) : null;
-    pen = new A.Pen(scene.getContext("2d"), room.ink);
+    // One pixel of art is a whole number of screen pixels, so every pixel has the same size and stays sharp.
+    const ratio = window.devicePixelRatio || 1, want = Math.min(h / room.h, w / room.minW) * Pixel.U * ratio, whole = want % 1 > 0.8 ? Math.ceil(want) : Math.max(1, Math.floor(want)), one = (whole < want * 0.72 ? want : whole) / ratio, cols = Math.ceil(w / one), rows = Math.ceil(h / one), k = one / Pixel.U;
+    view = Object.assign(room.layout(cols * Pixel.U, rows * Pixel.U), { n: state.level, k, w, h });
+    const still = room.paint(view);
+    [back, scene].forEach((c) => { c.width = cols; c.height = rows; c.style.width = cols * one + "px"; c.style.height = rows * one + "px"; });
+    back.getContext("2d").drawImage(still, 0, 0);
+    brush = Pixel.kit(0, 0, scene.getContext("2d"));
+    fill = looks();
     drawn = -1;
     Crew.layout(view);
     Ui.layout(view);
   }
   async function showLevel() {
     stage.classList.add("moving");
-    await roomReady(state.level);
+    await new Promise((ok) => setTimeout(ok, 30));
     paint();
     refresh();
     stage.classList.remove("moving");
     emit("level", { level: state.level });
-    const next = state.level + 1;
-    if (next <= L.MAX_LEVEL) loadRoom(next).catch(() => {});
   }
   function drawScene(t) {
-    const c = pen.c, v = view, still = calm.matches, s = v.k * v.d, units = () => c.setTransform(s, 0, 0, s, 0, 0), pixels = () => c.setTransform(1, 0, 0, 1, 0, 0);
-    pixels();
-    c.clearRect(0, 0, scene.width, scene.height);
-    const own = (fn) => { units(); c.save(); fn(); c.restore(); };
-    if (room.live) own(() => room.live(pen, v, t, still));
-    props.concat(Crew.items()).sort((a, b) => a.y - b.y).forEach((it) => {
-      if (it.img) { pixels(); c.drawImage(it.img, it.left, it.top); } else own(() => it.draw(c, pen));
-    });
-    if (front) { pixels(); c.drawImage(front.img, front.left, front.top); }
-    if (room.over) own(() => room.over(pen, v, t, still));
+    const k = brush, v = view;
+    k.c.clearRect(0, 0, scene.width, scene.height);
+    if (room.live && !calm.matches) room.live(k, v, t);
+    v.slots.map((q) => ({ y: q.y, draw() { Pixel.shadow(k, q.x, q.y, 112); const img = room.rack(q.cat, fill[q.cat]); k.put(img, Pixel.px(q.x) - img.width / 2, Pixel.px(q.y) - img.height); } }))
+      .concat(Crew.items(room)).sort((a, b) => a.y - b.y).forEach((it) => it.draw(k));
   }
 
   // ---------------------------------------------------------------- loop
@@ -257,7 +208,7 @@
 
   function title() {
     $("bootWait").hidden = true;
-    $("climb").replaceChildren(...["package", "ladder", "shopping-bags", "dress", "crown"].map((n) => People.icon(n)));
+    Scenes.title($("titleArt"), calm.matches);
     $("titleActions").hidden = false;
     $("continueBtn").hidden = $("newGameBtn").hidden = !hasSave;
     $("playBtn").hidden = hasSave;
@@ -273,7 +224,7 @@
     Fx.init(window.LIUU); Crew.init(window.LIUU); Ui.init(window.LIUU);
     const wake = () => Audio.start();
     ["pointerdown", "touchend", "keydown"].forEach((e) => addEventListener(e, wake, { once: true }));
-    await Promise.all([People.ready, roomReady(state.level), document.fonts ? document.fonts.ready.catch(() => {}) : 0]);
+    await Promise.all([Pixel.ready, document.fonts ? document.fonts.ready.catch(() => {}) : 0]);
     if ((await title()) === "new") state = L.fresh();
     entered = true;
     if (hasSave) L.applyAway(state);

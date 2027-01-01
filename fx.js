@@ -81,26 +81,20 @@
       bit({ x, y, wait: i * 0.045, size: 11, fade: 1.55, shape: "coin", spin: 9, turn: i, path: { x, y, cx: (x + end.x) / 2 + (Math.random() - 0.5) * 160, cy: Math.min(y, end.y) + Math.abs(y - end.y) * 0.25 - 40, ex: end.x, ey: end.y, home: !to } });
     }
   }
+  // Particles are made of square blocks on a 3-pixel grid, like the rest of the game.
+  const SHAPES = { star: ["..#..", "#####", ".###.", ".#.#."], heart: [".#.#.", "#####", "#####", ".###.", "..#.."], dot: ["##", "##"], paper: ["###", "###"] };
   function shape(c, b) {
-    const s = b.size;
+    if (b.shape === "coin") return c.drawImage(coin, -12, -12);
+    const rows = SHAPES[b.shape] || SHAPES.dot, u = b.size > 8 ? 4 : 3;
     c.fillStyle = b.colour;
-    if (b.shape === "coin") return c.drawImage(coin, -s, -s, s * 2, s * 2);
-    if (b.shape === "paper") return c.fillRect(-s / 2, -s / 3, s, s * 0.66);
-    c.beginPath();
-    if (b.shape === "dot") c.arc(0, 0, s / 2, 0, 7);
-    else if (b.shape === "heart") { c.moveTo(0, s * 0.8); c.bezierCurveTo(-s * 1.5, -s * 0.2, -s * 0.6, -s * 1.1, 0, -s * 0.35); c.bezierCurveTo(s * 0.6, -s * 1.1, s * 1.5, -s * 0.2, 0, s * 0.8); }
-    else for (let i = 0; i < 10; i++) { const r = i % 2 ? s * 0.45 : s, a = (i * Math.PI) / 5 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-    c.fill();
+    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === "#") c.fillRect((x - row.length / 2) * u, (y - rows.length / 2) * u, u, u); });
   }
   function prepare() {
     pen = $("fx").getContext("2d");
     coin = document.createElement("canvas");
-    coin.width = coin.height = 48;
-    const c = coin.getContext("2d"), g = c.createLinearGradient(0, 2, 0, 46);
-    g.addColorStop(0, "#fff2a6"); g.addColorStop(0.5, "#ffd040"); g.addColorStop(1, "#f6991c");
-    [[24, "#86420b"], [20.5, g], [14, "#e58d16"], [12, "#ffc42e"]].forEach(([r, fill]) => { c.fillStyle = fill; c.beginPath(); c.arc(24, 24, r, 0, 7); c.fill(); });
-    c.fillStyle = "#b65a0c"; c.fillRect(21.5, 16, 5, 16);
-    c.strokeStyle = "#fffbe0"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.arc(24, 24, 17, 3.5, 4.8); c.stroke();
+    coin.width = coin.height = 24;
+    const c = coin.getContext("2d");
+    ["..####..", ".#yyyy#.", "#ywwyyo#", "#ywyyoo#", "#yyyyoo#", "#yyyooo#", ".#yooo#.", "..####.."].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") { c.fillStyle = { "#": "#6a3410", y: "#ffda45", w: "#fff4b0", o: "#f4b03c" }[ch]; c.fillRect(x * 3, y * 3, 3, 3); } }));
   }
   function drawBits(dt) {
     if (!live) return;
@@ -127,10 +121,8 @@
         b.x += b.vx * step; b.y += b.vy * step;
       }
       if (b.life <= 0) continue;
-      const flip = b.shape === "coin" || b.shape === "paper" ? Math.max(0.2, Math.abs(Math.cos(b.turn))) : 1;
-      pen.setTransform(d, 0, 0, d, b.x * d, b.y * d);
-      if (b.shape !== "coin") pen.rotate(b.turn);
-      pen.scale(b.shape === "coin" ? flip : 1, b.shape === "paper" ? flip : 1);
+      const flip = b.shape === "coin" ? [1, 0.6, 0.2, 0.6][Math.floor(Math.abs(b.turn) * 1.2) % 4] : 1;
+      pen.setTransform(d * flip, 0, 0, d, Math.round(b.x / 3) * 3 * d, Math.round(b.y / 3) * 3 * d);
       pen.globalAlpha = b.path ? 1 : Math.min(1, b.life * 2.5);
       shape(pen, b);
     }

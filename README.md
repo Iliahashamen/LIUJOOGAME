@@ -22,8 +22,8 @@ On a computer, the space bar serves and the number keys refill racks.
 
 Plain HTML, CSS and JavaScript with no build step. Open the folder with any static server.
 
-- `levels.js` holds the content, `logic.js` the rules, `game.js` the engine, `crew.js` the characters, `ui.js` the interface, `scenes.js` the places and `pixel.js` the 16-bit style.
+- `levels.js` holds the content, `logic.js` the rules, `game.js` the engine, `crew.js` the characters, `ui.js` the interface, `scenes.js` the places, `furniture.js` the racks and signs, and `pixel.js` the 16-bit drawing kit.
 - `npm test` checks the rules and `npm run test:e2e` plays the game in a browser.
-- `node tools/balance.js` plays all 20 levels with a simulated player and tunes how long each one lasts. `node tools/build-pack.js` rebuilds the picture pack.
+- `node tools/balance.js` plays all 20 levels with a simulated player and tunes how long each one lasts. `node tools/bake.js` turns the source pictures in `tools/art` into the pixel art the game ships.
 
 Credits and licenses: see `LICENSES`.

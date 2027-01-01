@@ -14,9 +14,10 @@ describe("content", () => {
   });
   it("only uses pictures that are in the pack", () => {
     const vm = require("vm"), fs = require("fs"), w = { window: {} };
-    vm.runInNewContext(fs.readFileSync(__dirname + "../pack.js", "utf8"), w);
-    const names = new Set(w.window.LIUUPack.names), used = [...L.LEVELS.flatMap((l) => [l.icon, ...l.boosts.map((b) => b.i)]), ...Object.values(L.CATS).map((c) => c.i), ...L.STAFF.map((x) => x.i)];
+    vm.runInNewContext(fs.readFileSync(__dirname + "../pix.js", "utf8"), w);
+    const names = new Set(w.window.LIUUPix.names), used = [...L.LEVELS.flatMap((l) => [l.icon, ...l.boosts.map((b) => b.i)]), ...Object.values(L.CATS).map((c) => c.i), ...L.STAFF.map((x) => x.i)];
     expect(used.filter((n) => !names.has(n))).toEqual([]);
+    Object.keys(L.DESIGN).forEach((id) => [14, 20, 28, 34].forEach((s) => expect(w.window.LIUUPix.at[id + "@" + s], id).toBeTruthy()));
   });
 });
 
