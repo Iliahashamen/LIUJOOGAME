@@ -111,9 +111,9 @@ canvas, .pic, .art, .ico, .nap { image-rendering: pixelated; }
 .seg { background: #b88a68; box-shadow: 0 0 0 3px #8a5a48; }
 .mode-btn.on { background: #f4b03c; box-shadow: inset 0 3px 0 #ffe98a, inset 0 -4px 0 #c97820, 0 0 0 3px var(--k); text-shadow: 0 2px 0 #6a3410; }
 .wallet { background: #24103c; box-shadow: 0 0 0 3px var(--k); }
-input[type="range"]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #e6336a var(--v, 50%), #d8b088 0); box-shadow: 0 0 0 3px var(--k); }
-input[type="range"]::-moz-range-track { background: linear-gradient(90deg, #e6336a var(--v, 50%), #d8b088 0); box-shadow: 0 0 0 3px var(--k); }
-input[type="range"]::-webkit-slider-thumb { background: #ffe2b0; box-shadow: inset 0 3px 0 #fff, inset 0 -4px 0 #d8a868, 0 0 0 3px var(--k); }
-input[type="range"]::-moz-range-thumb { border-color: var(--k); background: #ffe2b0; }
+input[type="range"]::-webkit-slider-runnable-track { border-radius: 0; background: linear-gradient(90deg, #e6336a var(--v, 50%), #d8b088 0); box-shadow: 0 0 0 3px var(--k); }
+input[type="range"]::-moz-range-track { border-radius: 0; background: linear-gradient(90deg, #e6336a var(--v, 50%), #d8b088 0); box-shadow: 0 0 0 3px var(--k); }
+input[type="range"]::-webkit-slider-thumb { border-radius: 0; background: #ffe2b0; box-shadow: inset 0 3px 0 #fff, inset 0 -4px 0 #d8a868, 0 0 0 3px var(--k); }
+input[type="range"]::-moz-range-thumb { border-radius: 0; border-color: var(--k); background: #ffe2b0; }
 .save-box textarea { background: #ffecd0; box-shadow: 0 0 0 3px #8a5a48; }
 .ribbon.long span { font-size: 19px; }
