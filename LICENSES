@@ -10,14 +10,14 @@ License: original work of this project. Not CC-BY. Not a stock or “royalty-fre
 
 Art
 ---
-The store, clothing, and UI are drawn with Canvas, CSS, and inline SVG.
+The store, clothing, and UI are pixel art drawn with Canvas and CSS, or made from the sources in tools/art by tools/bake.js.
 License: original work of this project.
 
 Fonts
 -----
-Fredoka (fonts/fredoka-latin.woff2), Copyright 2016 The Fredoka Project Authors
-(https://github.com/hafontia/Fredoka-One).
-Bold weight only, cut down to Latin characters.
+Jersey 10 (fonts/jersey-10-latin.woff2), Copyright 2023 The Soft Type Project Authors
+(https://github.com/scfried/soft-type-jersey).
+Latin characters only.
 License: SIL Open Font License, Version 1.1. Full text: fonts/OFL.txt
 
 Third-party assets
@@ -26,3 +26,25 @@ Cat sprite: CraftPix.net freebie, used under the CraftPix freebie license
 
 Influencer sprites: CraftPix.net freebie, used under the CraftPix freebie license.
 The sprite sheets ship inside the game and are not offered as a standalone download.
+
+Pictures of props and icons (tools/art/pack.webp, and the pixel versions in pack.png and pix.png): Fluent Emoji, Copyright (c) Microsoft Corporation
+(https://github.com/microsoft/fluentui-emoji), redrawn as small pixel art with an outline.
+License: MIT.
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.

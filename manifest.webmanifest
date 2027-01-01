@@ -1,10 +1,17 @@
 {
   "name": "LIUU JOO",
   "short_name": "LIUU JOO",
+  "description": "Grow a fashion brand from a cardboard corner to a palace.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f6e4d4",
-  "theme_color": "#f4d7c3",
+  "background_color": "#43183c",
+  "theme_color": "#5c244c",
   "lang": "en",
-  "dir": "ltr"
+  "dir": "ltr",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
 }
