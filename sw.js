@@ -6,6 +6,7 @@ const ASSETS = [
   ...["levels", "logic", "art", "pack", "people", "scenes", "audio", "pixel", "fx", "crew", "ui", "game", "room1", "room2", "room3"].map((n) => "./" + n + ".js"),
   ...["Idle", "Walk", "Attack", "Hurt"].map((n) => "./cat/" + n + ".png"),
   ...[2, 3, 4, 6, 10].flatMap((id) => ["Idle", "Walk", "Special"].map((n) => "./influencers/" + id + "/" + n + ".png")),
+  ...[5, 9, 11, 12].flatMap((id) => ["Idle", "Walk"].map((n) => "./influencers/" + id + "/" + n + ".png")),
 ];
 
 self.addEventListener("install", (e) => {
